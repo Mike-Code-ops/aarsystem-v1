@@ -9,17 +9,40 @@ Solo lo que importa para el estudio:
 - Sesión: diez preguntas, conteo de aciertos, registro del tiempo.
 - Cola local: no pierde registros y no duplica al sincronizar.
 
-Las escenas 3D se prueban a mano en los tres dispositivos, con el checklist de la sección 4.
+Las escenas 3D se prueban a mano en los tres dispositivos, con el checklist de la sección 5.
 
-## 2. Pruebas unitarias
+## 2. Revisiones automáticas
 
-Vitest sobre la capa `src/core/`. Por definir en D1.
+Se corren desde la raíz del repositorio, después de `npm install`. Las cinco deben pasar antes
+de cada commit:
 
-## 3. Pruebas de integración
+```bash
+npm run typecheck
+npm run lint
+npm run format:check
+npm run test
+npm run build
+```
+
+| Herramienta | Comando                | Qué revisa                                                                                                                                                                        |
+| ----------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript  | `npm run typecheck`    | Tipos en modo estricto (`strict`), variables y parámetros sin usar y casos de `switch` que caen al siguiente sin `break`.                                                         |
+| ESLint      | `npm run lint`         | Errores comunes de JavaScript y reglas recomendadas de TypeScript (por ejemplo `any` explícito o variables sin usar). Las reglas de estilo se apagan para no chocar con Prettier. |
+| Prettier    | `npm run format:check` | Que todo el código y la documentación tengan el mismo formato. `npm run format` lo corrige.                                                                                       |
+| Vitest      | `npm run test`         | Pruebas unitarias en archivos `*.test.ts`. Mientras no haya pruebas, el comando termina sin error.                                                                                |
+| Vite        | `npm run build`        | Que el proyecto compile para producción (incluye la revisión de tipos).                                                                                                           |
+
+## 3. Pruebas unitarias
+
+Vitest sobre la capa `src/core/`, que no depende del navegador. Vitest toma cualquier archivo
+`*.test.ts` del proyecto. Las primeras pruebas reales llegan con el generador de ejercicios y
+la sesión en D3.
+
+## 4. Pruebas de integración
 
 Capa `src/data/` contra Supabase local. Por definir en D7.
 
-## 4. Checklist manual por dispositivo
+## 5. Checklist manual por dispositivo
 
 ### Escritorio (teclado y mouse)
 

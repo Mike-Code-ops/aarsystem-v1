@@ -28,12 +28,21 @@ npm run dev
 
 Abre la URL que muestra la terminal (por defecto `http://localhost:5173`).
 
-Otros comandos:
+## Scripts disponibles
 
-```bash
-npm run build     # compila a dist/
-npm run preview   # sirve la versión compilada
-```
+| Comando                | Qué hace                                                       |
+| ---------------------- | -------------------------------------------------------------- |
+| `npm run dev`          | Servidor de desarrollo con recarga automática.                 |
+| `npm run build`        | Revisa los tipos y compila la versión de producción a `dist/`. |
+| `npm run preview`      | Sirve la versión compilada para revisarla localmente.          |
+| `npm run typecheck`    | Revisa los tipos de TypeScript sin compilar.                   |
+| `npm run lint`         | Busca errores comunes con ESLint.                              |
+| `npm run format`       | Da formato a todo el repositorio con Prettier.                 |
+| `npm run format:check` | Comprueba el formato sin cambiar archivos.                     |
+| `npm run test`         | Corre las pruebas con Vitest.                                  |
+
+Antes de cada commit deben pasar `typecheck`, `lint`, `format:check`, `test` y `build`.
+El detalle está en [docs/pruebas.md](docs/pruebas.md).
 
 ## Estructura
 
