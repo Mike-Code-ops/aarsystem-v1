@@ -2,8 +2,9 @@
 
 ## 1. Qué hace el sistema
 
-Un entorno de realidad virtual donde un niño de tercer grado practica multiplicaciones de
-factores de una cifra. En cada pregunta ve la operación en un panel flotante y cuatro dianas
+Un entorno de realidad virtual donde un niño de tercer grado practica las tablas de
+multiplicar del 2 al 10, en tres grupos de dificultad (2-5-10, 3-4 y 6-7-8-9; ver
+[ADR-0016](adr/0016-grupos-de-factores.md)). En cada pregunta ve la operación en un panel flotante y cuatro dianas
 con posibles resultados; apunta y dispara a la que considera correcta. Una sesión tiene diez
 preguntas. Cada respuesta se registra con su tiempo para el estudio experimental.
 
@@ -62,7 +63,7 @@ Las decisiones de diseño están registradas como ADR en [adr/](adr/README.md).
 │ MouseInput · TouchInput (nipplejs) · XRInput             │
 ├──────────────────────────────────────────────────────────┤
 │ DOMINIO        src/core/  (sin Three.js ni Supabase)     │
-│ exercises · session · types                              │
+│ factorSets · exerciseLists · session · types             │
 ├──────────────────────────────────────────────────────────┤
 │ DATOS          src/data/                                 │
 │ localQueue · supabaseClient · sync                       │
@@ -78,12 +79,22 @@ entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación.
 
 ### Dominio
 
-- `core/exercises.ts` genera multiplicaciones con factores de 2 a 9 y cuatro opciones
-  distintas y positivas, con la correcta en una posición al azar. Recibe la función de azar
-  como parámetro, así que las pruebas usan una secuencia fija y reproducible.
-- `core/session.ts` maneja una sesión de diez preguntas como un estado inmutable: cada
-  respuesta produce un estado nuevo con su registro (opción elegida y si fue correcta).
-  Sabe cuándo terminó y rechaza respuestas después del final.
+- `core/factorSets.ts` define los tres grupos de factores, con su id, sus tablas y la
+  etiqueta de su botón.
+- `core/exerciseLists.ts` guarda las listas fijas como datos: 10 ejercicios por lista, con
+  las cuatro opciones en orden fijo. No se genera nada al azar al jugar.
+- `core/listGenerator.ts` y `core/listRules.ts` generan una lista a partir de una semilla
+  (`core/random.ts`) y revisan sus reglas: un factor del grupo y otro del 1 al 10, sin
+  repetidos, todas las tablas del grupo, a lo más un × 1, la correcta en posiciones
+  variadas y distractores cercanos. Se usan para crear listas nuevas y en las pruebas, que
+  comprueban que cada lista guardada sigue saliendo igual de su semilla.
+- `core/session.ts` maneja una sesión de diez preguntas como un estado inmutable, creada a
+  partir de una lista fija (guarda su id). `markQuestionShown` arranca el cronómetro cuando
+  aparece la pregunta y `submitAnswer` registra la opción elegida, si fue correcta y el
+  tiempo de respuesta en milisegundos. El reloj se recibe como parámetro, así que las pruebas
+  usan un reloj falso. Sabe cuándo terminó y rechaza respuestas después del final.
+- ESLint impide que `core/` importe Three.js u otras capas, o use `window`, `document`,
+  `navigator` o `localStorage`.
 
 ### Administrador de escenas
 
@@ -125,8 +136,10 @@ Toda la interfaz (paneles, textos, botones, contador y mira) se dibuja dentro de
   texto (`scenes/ui/TextPanel.ts`). Los botones y las dianas se seleccionan con
   raycasting (`scenes/AimController.ts`), que también coloca la mira donde pega el rayo y la
   escala con la distancia para que se vea siempre del mismo tamaño.
-- **Colores:** la paleta (`scenes/ui/palette.ts`) no tiene rojo. Al responder, la diana
-  elegida recibe un resaltado neutro (un aro blanco) que no distingue entre acierto y error.
+- **Colores y retroalimentación:** la paleta (`scenes/ui/palette.ts`) no tiene rojo. Después
+  de cada disparo, la diana correcta brilla en verde durante 1.5 s y el panel dice
+  "¡Muy bien!" o "¡Casi! 7 × 8 = 56". La diana elegida nunca se marca. Detalle en
+  [ADR-0004](adr/0004-retroalimentacion-positiva.md).
 
 ## 5. Diagrama general
 
@@ -180,8 +193,6 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 - Soporte de Cardboard: viabilidad de WebXR en celulares y mecánica sin controles.
 - Captura de pretest y postest: pantalla en la app o archivo que se importa.
 - Si se registra un cuestionario de caritas (Smileyometer) para la parte cualitativa.
-- Los factores de la tabla del 10 tienen dos cifras: ajustar la descripción de la sección 1
-  o el conjunto 2-5-10.
 
 ## Referencias
 

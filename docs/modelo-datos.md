@@ -29,17 +29,17 @@ Quién puede usar el sistema.
 
 Una sesión de juego (solo grupo experimental).
 
-| Campo                 | Tipo        | Notas                                                                                                               |
-| --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| id                    | uuid, PK    | Generado en el dispositivo.                                                                                         |
-| participant_id        | uuid, FK    |                                                                                                                     |
-| session_number        | int         | 1, 2, 3… para seguir el progreso.                                                                                   |
-| factor_set            | text        | `2-5-10`, `3-4` o `6-7-8-9`.                                                                                        |
-| exercise_list         | text        | Identificador de la lista fija de multiplicaciones usada. Es la misma que recibe el grupo de control en esa sesión. |
-| device                | text        | `xr`, `mobile`, `desktop`, `cardboard`.                                                                             |
-| goal                  | int         | Meta de aciertos configurada (por ejemplo 7).                                                                       |
-| app_version           | text        | Versión del juego usada.                                                                                            |
-| started_at / ended_at | timestamptz |                                                                                                                     |
+| Campo                 | Tipo        | Notas                                                                                                                                                          |
+| --------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                    | uuid, PK    | Generado en el dispositivo.                                                                                                                                    |
+| participant_id        | uuid, FK    |                                                                                                                                                                |
+| session_number        | int         | 1, 2, 3… para seguir el progreso.                                                                                                                              |
+| factor_set            | text        | `2-5-10`, `3-4` o `6-7-8-9`.                                                                                                                                   |
+| exercise_list         | text        | Id de la lista fija usada, con formato `<grupo>-<variante>` (por ejemplo `2-5-10-A`; ver sección 2). Es la misma que recibe el grupo de control en esa sesión. |
+| device                | text        | `xr`, `mobile`, `desktop`, `cardboard`.                                                                                                                        |
+| goal                  | int         | Meta de aciertos configurada (por ejemplo 7).                                                                                                                  |
+| app_version           | text        | Versión del juego usada.                                                                                                                                       |
+| started_at / ended_at | timestamptz |                                                                                                                                                                |
 
 ### responses
 
@@ -52,7 +52,7 @@ Una fila por pregunta respondida.
 | question_index     | int         | 1 a 10.                                                      |
 | factor_a, factor_b | int         |                                                              |
 | correct_answer     | int         |                                                              |
-| options            | int[]       | Las cuatro opciones mostradas.                               |
+| options            | int[]       | Las cuatro opciones mostradas, en el orden fijo de la lista. |
 | chosen             | int         | Opción elegida.                                              |
 | is_correct         | boolean     |                                                              |
 | response_ms        | int         | Tiempo desde que aparece la pregunta hasta el disparo.       |
@@ -90,7 +90,24 @@ Hoja de ejercicios del grupo de control, por sesión.
 Lo que no se guarda: promedios, varianzas ni índices. Se calculan en el análisis a partir de
 los datos crudos.
 
-## 2. Relaciones
+## 2. Listas fijas de ejercicios
+
+Las multiplicaciones de cada sesión no se guardan en una tabla: vienen de listas fijas
+definidas en el código (`src/core/exerciseLists.ts`), ver
+[ADR-0016](adr/0016-grupos-de-factores.md).
+
+- **Id de lista:** `<grupo>-<variante>`. El grupo es el id del conjunto de factores
+  (`2-5-10`, `3-4` o `6-7-8-9`) y la variante es una letra (`A`, `B`...). Hoy existe una
+  variante por grupo: `2-5-10-A`, `3-4-A` y `6-7-8-9-A`. Más adelante se pueden agregar
+  variantes por número de sesión.
+- **Contenido fijo:** cada lista tiene 10 ejercicios con sus factores, su resultado y las
+  cuatro opciones **en un orden fijo**. Todos los niños que juegan una lista ven exactamente
+  las mismas preguntas y las mismas opciones, en el mismo orden.
+- Por eso `sessions.exercise_list` basta para saber qué se preguntó, y `responses.options`
+  repite las opciones de la lista para que cada respuesta se pueda analizar sola.
+- El grupo de control recibe en papel la misma lista (`control_sheets.exercise_list`).
+
+## 3. Relaciones
 
 ```
 researchers            (controla el acceso)
@@ -100,21 +117,20 @@ participants ─┬─< sessions ─< responses
               └─< control_sheets
 ```
 
-## 3. Reglas de acceso (RLS)
+## 4. Reglas de acceso (RLS)
 
 - RLS activado en todas las tablas.
 - Política única por tabla: permitido si `auth.uid()` existe en `researchers`.
 - Sin políticas para el rol `anon`: sin sesión no se lee ni escribe nada.
 - La llave `anon` del frontend es pública por diseño; la protección real son estas reglas.
 
-## 4. Exportación
+## 5. Exportación
 
 Una vista o consulta que une `participants`, `sessions` y `responses` y se descarga en CSV
 para el análisis. Solo contiene códigos.
 
-## 5. Pendientes
+## 6. Pendientes
 
 - Confirmar si habrá cuestionario de caritas (Smileyometer) y agregar su tabla.
-- Definir dónde viven las listas fijas de ejercicios (archivo en el código o tabla propia).
 - Definir cuánto tiempo se conservan los datos y cuándo se borran.
 - Verificar la ley de protección de datos aplicable.

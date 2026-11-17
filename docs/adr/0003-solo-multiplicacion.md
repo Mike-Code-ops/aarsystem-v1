@@ -2,6 +2,7 @@
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-10-22
+- **Nota:** el pendiente de la tabla del 10 se resolvió en [ADR-0016](0016-grupos-de-factores.md).
 
 ## Contexto
 

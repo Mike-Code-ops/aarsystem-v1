@@ -9,8 +9,9 @@ El juego es de tiro con arco: el niño ve una multiplicación en un panel flotan
 la diana que tiene el resultado correcto. Funciona en Meta Quest (WebXR), en celular
 (joystick táctil) y en escritorio (teclado y mouse).
 
-Estado: en desarrollo. Ya se puede jugar una sesión completa de diez preguntas en
-escritorio, con el mouse y figuras simples.
+Estado: en desarrollo. Ya se puede jugar en escritorio, con el mouse y figuras simples:
+se elige un grupo de tablas (2-5-10, 3-4 o 6-7-8-9) y se responde una lista fija de diez
+multiplicaciones, con retroalimentación positiva después de cada disparo.
 
 Versión en línea: se publicará en Vercel al final del desarrollo. Mientras tanto, el
 proyecto se corre en local.
@@ -55,9 +56,13 @@ El detalle está en [docs/pruebas.md](docs/pruebas.md).
 ```
 src/
 ├─ core/                 dominio, sin Three.js ni navegador
-│  ├─ types.ts           Exercise, SessionState, AnswerRecord
-│  ├─ exercises.ts       generador de multiplicaciones y opciones
-│  ├─ session.ts         sesión de diez preguntas
+│  ├─ types.ts           Exercise, ExerciseList, SessionState, AnswerRecord
+│  ├─ factorSets.ts      grupos de tablas: 2-5-10, 3-4 y 6-7-8-9
+│  ├─ exerciseLists.ts   listas fijas de ejercicios (datos)
+│  ├─ listGenerator.ts   genera listas con semilla (para crearlas y probarlas)
+│  ├─ listRules.ts       reglas de las listas y distractores cercanos
+│  ├─ random.ts          azar con semilla
+│  ├─ session.ts         sesión de diez preguntas con tiempo de respuesta
 │  └─ *.test.ts          pruebas unitarias
 ├─ input/                entrada
 │  ├─ types.ts           interfaz común de apuntar y disparar
@@ -73,6 +78,7 @@ src/
 │  └─ ui/                paneles, botones y paleta dibujados dentro de la escena
 ├─ data/                 cola local, cliente de Supabase y sincronización (desde D7)
 └─ main.ts               arma el renderer, el administrador de escenas y el bucle
+public/      archivos estáticos (ícono)
 docs/        documentación del proyecto
 .github/     flujo de CI (GitHub Actions)
 ```

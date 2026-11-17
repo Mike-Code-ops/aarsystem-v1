@@ -1,0 +1,61 @@
+# ADR-0016: Grupos de factores, tabla del 10 incluida y segundo factor del 1 al 10
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-17
+
+## Contexto
+
+El juego trabaja solo la multiplicación ([ADR-0003](0003-solo-multiplicacion.md)). Desde el
+inicio se planearon tres conjuntos de tablas (`2-5-10`, `3-4` y `6-7-8-9`), pero quedaban
+abiertos dos puntos:
+
+- La descripción original hablaba de "factores de una cifra", y la tabla del 10 tiene un
+  factor de dos cifras.
+- No estaba definido el rango del otro factor de cada multiplicación.
+
+Además, el grupo experimental y el de control deben practicar exactamente las mismas
+multiplicaciones en cada sesión, uno en el juego y otro en papel.
+
+## Decisión
+
+- Tres grupos de factores, de fácil a difícil:
+  - `2-5-10`: tablas del 2, 5 y 10.
+  - `3-4`: tablas del 3 y 4.
+  - `6-7-8-9`: tablas del 6, 7, 8 y 9.
+- **La tabla del 10 se queda.** Lo que se ajusta es el texto de la tesis, fuera del código.
+- Cada multiplicación usa un factor del grupo y otro del 1 al 10 (por ejemplo, en `2-5-10`:
+  2 × 7, 5 × 3, 10 × 4).
+- Las multiplicaciones vienen de **listas fijas** guardadas como datos en el código
+  (`src/core/exerciseLists.ts`), con las cuatro opciones en un orden fijo. No se generan al
+  azar al jugar. Cada lista tiene 10 ejercicios y cumple estas reglas:
+  - Sin ejercicios repetidos (a × b y b × a cuentan como el mismo).
+  - Usa todas las tablas del grupo, repartidas.
+  - A lo más una multiplicación por 1.
+  - La respuesta correcta aparece al menos dos veces en cada posición, y nunca tres veces
+    seguidas en la misma.
+  - Distractores cercanos: productos vecinos de la misma tabla (a × (b ± 1), a × (b ± 2)) o
+    del factor vecino ((a ± 1) × b), siempre positivos y distintos.
+- Las listas se generan una sola vez con una semilla y se guardan; una prueba comprueba que
+  la semilla sigue produciendo exactamente la misma lista.
+- Mientras no exista la pantalla del investigador (D9), el grupo se elige con tres botones
+  en la bienvenida.
+
+## Alternativas consideradas
+
+- Quitar la tabla del 10 para respetar "factores de una cifra". Se descarta: la tabla del 10
+  es parte del grupo más fácil y se prefiere ajustar el texto de la tesis.
+- Generar las multiplicaciones al azar en cada sesión. Se descarta porque el grupo de control
+  no recibiría las mismas multiplicaciones, y cada niño vería opciones distintas.
+- Guardar las listas en una tabla de la base de datos. Se descarta por ahora: un archivo en
+  el código se versiona, se prueba y funciona sin conexión.
+
+## Consecuencias
+
+- Todos los niños que juegan una lista ven las mismas preguntas y opciones en el mismo orden.
+- El grupo de control recibirá en papel exactamente las mismas multiplicaciones (se imprimen
+  en D9).
+- Por ahora hay una lista por grupo (variante `A`). La estructura permite agregar variantes
+  `B`, `C`... para distintas sesiones.
+- El id de la lista se guarda con cada sesión (`exercise_list`), ver
+  [modelo de datos](../modelo-datos.md).
+- La descripción "factores de una cifra" de la tesis debe ajustarse fuera del repositorio.
