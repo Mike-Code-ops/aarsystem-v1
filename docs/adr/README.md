@@ -22,3 +22,4 @@ Consecuencias.
 | [0012](0012-typescript-6.md)                     | TypeScript 6.0 en lugar de TypeScript 7                         | Aceptado | 2026-11-16           |
 | [0013](0013-node-24.md)                          | Node.js 24 en desarrollo, CI y Vercel                           | Aceptado | 2026-11-16           |
 | [0014](0014-desarrollo-local-vercel-al-final.md) | Desarrollo y pruebas en local; publicación en Vercel al final   | Aceptado | 2026-11-16           |
+| [0015](0015-entrada-como-rayo.md)                | La entrada se abstrae como un rayo de apuntado                  | Aceptado | 2026-11-16           |

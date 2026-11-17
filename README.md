@@ -9,7 +9,8 @@ El juego es de tiro con arco: el niño ve una multiplicación en un panel flotan
 la diana que tiene el resultado correcto. Funciona en Meta Quest (WebXR), en celular
 (joystick táctil) y en escritorio (teclado y mouse).
 
-Estado: en desarrollo. Por ahora el proyecto muestra una escena mínima con cielo y piso.
+Estado: en desarrollo. Ya se puede jugar una sesión completa de diez preguntas en
+escritorio, con el mouse y figuras simples.
 
 Versión en línea: se publicará en Vercel al final del desarrollo. Mientras tanto, el
 proyecto se corre en local.
@@ -53,11 +54,25 @@ El detalle está en [docs/pruebas.md](docs/pruebas.md).
 
 ```
 src/
-├─ scenes/   presentación: escenas de Three.js
-├─ input/    entrada: mouse, táctil y controles de XR
-├─ core/     dominio: ejercicios y sesión, sin Three.js ni Supabase
-├─ data/     cola local, cliente de Supabase y sincronización
-└─ main.ts   punto de entrada
+├─ core/                 dominio, sin Three.js ni navegador
+│  ├─ types.ts           Exercise, SessionState, AnswerRecord
+│  ├─ exercises.ts       generador de multiplicaciones y opciones
+│  ├─ session.ts         sesión de diez preguntas
+│  └─ *.test.ts          pruebas unitarias
+├─ input/                entrada
+│  ├─ types.ts           interfaz común de apuntar y disparar
+│  └─ MouseInput.ts      implementación con mouse
+├─ scenes/               presentación con Three.js
+│  ├─ SceneManager.ts    cambia de escena y libera la memoria de la anterior
+│  ├─ flow.ts            orden de las pantallas
+│  ├─ WelcomeScene.ts    bienvenida
+│  ├─ GameScene.ts       preguntas y dianas
+│  ├─ ResultsScene.ts    aciertos y "Jugar de nuevo"
+│  ├─ AimController.ts   mira y selección por raycasting
+│  ├─ objects/           objetos del juego (dianas)
+│  └─ ui/                paneles, botones y paleta dibujados dentro de la escena
+├─ data/                 cola local, cliente de Supabase y sincronización (desde D7)
+└─ main.ts               arma el renderer, el administrador de escenas y el bucle
 docs/        documentación del proyecto
 .github/     flujo de CI (GitHub Actions)
 ```

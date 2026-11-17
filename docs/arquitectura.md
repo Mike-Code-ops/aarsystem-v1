@@ -73,7 +73,60 @@ Las decisiones de diseño están registradas como ADR en [adr/](adr/README.md).
 ```
 
 Regla de dependencias: presentación y entrada usan `core`; `data` recibe los registros que
-produce `core`. `core` no conoce a ninguna otra capa.
+produce `core`. `core` no conoce a ninguna otra capa. Las escenas dependen de la interfaz de
+entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación.
+
+### Dominio
+
+- `core/exercises.ts` genera multiplicaciones con factores de 2 a 9 y cuatro opciones
+  distintas y positivas, con la correcta en una posición al azar. Recibe la función de azar
+  como parámetro, así que las pruebas usan una secuencia fija y reproducible.
+- `core/session.ts` maneja una sesión de diez preguntas como un estado inmutable: cada
+  respuesta produce un estado nuevo con su registro (opción elegida y si fue correcta).
+  Sabe cuándo terminó y rechaza respuestas después del final.
+
+### Administrador de escenas
+
+`scenes/SceneManager.ts` muestra una escena a la vez (bienvenida, juego, resultados) y la
+dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
+
+- Un cambio de escena se pide con `show()` y se aplica al inicio del siguiente cuadro, nunca
+  dentro de un manejador de entrada.
+- Al salir de una escena se liberan sus geometrías, materiales, texturas y luces, y la
+  escena cancela sus suscripciones a la entrada.
+- `scenes/flow.ts` define el orden de las pantallas. Cada escena solo conoce sus propias
+  acciones (por ejemplo, `onStart` o `onFinish`), no a las demás escenas.
+- La cámara es una sola, compartida por todas las escenas, a la altura de los ojos de un
+  niño. En VR la moverá el visor.
+
+### Interfaz de entrada
+
+`input/types.ts` define `AimInput`, la interfaz común de apuntar y disparar:
+
+- `aim(raycaster, camera)` orienta un rayo hacia donde apunta el jugador.
+- `onShoot(listener)` avisa de cada disparo.
+- `waitForRelease()` ignora los disparos hasta que se suelta el botón que esté presionado.
+  El administrador lo llama en cada cambio de escena, para que el clic que cambió de
+  pantalla no dispare nada en la escena nueva. No se usan retrasos fijos.
+
+Con un rayo como abstracción ([ADR-0015](adr/0015-entrada-como-rayo.md)), el mouse (D3), el
+joystick táctil (D5) y los controles del Quest (D6) se conectan sin cambiar las escenas. `input/MouseInput.ts` convierte la posición
+del mouse sobre el canvas en un rayo desde la cámara y dispara al presionar el botón
+izquierdo.
+
+### Interfaz dentro de la escena 3D
+
+Toda la interfaz (paneles, textos, botones, contador y mira) se dibuja dentro de la escena
+3D. El único elemento HTML es el canvas.
+
+- **Por qué:** en modo VR el navegador no muestra el HTML que esté encima del canvas. Si la
+  interfaz vive en la escena desde el inicio, la D6 no tiene que rehacerla.
+- **Cómo:** cada panel es un plano con una `CanvasTexture`, donde se dibujan el fondo y el
+  texto (`scenes/ui/TextPanel.ts`). Los botones y las dianas se seleccionan con
+  raycasting (`scenes/AimController.ts`), que también coloca la mira donde pega el rayo y la
+  escala con la distancia para que se vea siempre del mismo tamaño.
+- **Colores:** la paleta (`scenes/ui/palette.ts`) no tiene rojo. Al responder, la diana
+  elegida recibe un resaltado neutro (un aro blanco) que no distingue entre acierto y error.
 
 ## 5. Diagrama general
 
