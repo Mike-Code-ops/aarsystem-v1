@@ -51,14 +51,14 @@ jobs:
       - run: npm run build
 ```
 
-Scripts que se agregan a `package.json` en D1:
+Scripts de `package.json` que usa el CI:
 
 ```json
 "typecheck": "tsc --noEmit",
 "lint": "eslint .",
 "format": "prettier --write .",
 "format:check": "prettier --check .",
-"test": "vitest run"
+"test": "vitest run --passWithNoTests"
 ```
 
 ## 3. Vercel
