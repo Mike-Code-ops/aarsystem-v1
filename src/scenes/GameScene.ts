@@ -6,16 +6,16 @@ import {
   markQuestionShown,
   submitAnswer,
 } from '../core/session';
-import type { Clock, SessionState } from '../core/types';
+import type { Clock, Exercise, SessionState } from '../core/types';
 import { AimController, type ShootTarget } from './AimController';
 import { createOutdoorScene } from './environment';
 import { ArcheryTarget } from './objects/ArcheryTarget';
 import type { AppScene, SceneContext } from './types';
-import { TextPanel } from './ui/TextPanel';
+import { TextPanel, type TextLine } from './ui/TextPanel';
 
 const TARGET_X = [-2.7, -0.9, 0.9, 2.7];
 const TARGET_DISTANCE = 5;
-const HIGHLIGHT_SECONDS = 0.6;
+const FEEDBACK_SECONDS = 1.5;
 const clock: Clock = () => performance.now();
 
 export interface GameActions {
@@ -28,8 +28,8 @@ export class GameScene implements AppScene {
   private readonly question = new TextPanel(3.6, 1, [{ text: '', size: 0.6 }]);
   private readonly progress = new TextPanel(2.4, 0.45, [{ text: '', size: 0.5 }]);
   private readonly targets = TARGET_X.map(() => new ArcheryTarget());
-  private chosen?: ArcheryTarget;
-  private highlightLeft = 0;
+  private glowing?: ArcheryTarget;
+  private feedbackLeft = 0;
   private finished = false;
 
   constructor(
@@ -53,13 +53,13 @@ export class GameScene implements AppScene {
 
   update(deltaSeconds: number): void {
     this.aim.update();
-    if (!this.chosen) {
+    if (!this.glowing) {
       return;
     }
-    this.highlightLeft -= deltaSeconds;
-    if (this.highlightLeft <= 0) {
-      this.chosen.setHighlighted(false);
-      this.chosen = undefined;
+    this.feedbackLeft -= deltaSeconds;
+    if (this.feedbackLeft <= 0) {
+      this.glowing.setGlowing(false);
+      this.glowing = undefined;
       this.advance();
     }
   }
@@ -72,20 +72,27 @@ export class GameScene implements AppScene {
     return {
       hitObject: target.face,
       onHoverChange: (hovered) => target.setHovered(hovered),
-      onHit: () => this.answer(target, index),
+      onHit: () => this.answer(index),
     };
   }
 
-  private answer(target: ArcheryTarget, index: number): void {
+  private answer(index: number): void {
     const exercise = currentExercise(this.session);
-    if (!exercise || this.chosen) {
+    if (!exercise || this.glowing) {
       return;
     }
-    this.session = submitAnswer(this.session, exercise.options[index], clock);
-    this.chosen = target;
-    this.highlightLeft = HIGHLIGHT_SECONDS;
-    target.setHighlighted(true);
+    const chosen = exercise.options[index];
+    this.session = submitAnswer(this.session, chosen, clock);
+    this.showFeedback(exercise, chosen === exercise.answer);
+  }
+
+  /** The correct target always glows green; the one the child chose is never marked. */
+  private showFeedback(exercise: Exercise, isCorrect: boolean): void {
+    this.glowing = this.targets[exercise.options.indexOf(exercise.answer)];
+    this.glowing.setGlowing(true);
+    this.feedbackLeft = FEEDBACK_SECONDS;
     this.aim.setEnabled(false);
+    this.question.setLines([feedbackLine(exercise, isCorrect)]);
   }
 
   private advance(): void {
@@ -115,4 +122,10 @@ export class GameScene implements AppScene {
     exercise.options.forEach((option, index) => this.targets[index].setNumber(option));
     this.session = markQuestionShown(this.session, clock);
   }
+}
+
+function feedbackLine({ factorA, factorB, answer }: Exercise, isCorrect: boolean): TextLine {
+  return isCorrect
+    ? { text: '¡Muy bien!', size: 0.6 }
+    : { text: `¡Casi! ${factorA} × ${factorB} = ${answer}`, size: 0.45 };
 }

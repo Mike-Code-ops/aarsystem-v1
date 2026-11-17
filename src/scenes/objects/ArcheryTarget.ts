@@ -16,6 +16,7 @@ const FACE_HEIGHT = 1.6;
 const POST_HEIGHT = 1.1;
 const TEXTURE_SIZE = 512;
 const HOVER_SCALE = 1.08;
+const GLOW_SCALE = 1.1;
 const RINGS = [PALETTE.ringOuter, PALETTE.ringLight, PALETTE.ringMid, PALETTE.ringCenter];
 
 /** A target on a wooden post with a number in the center. */
@@ -45,8 +46,8 @@ export class ArcheryTarget {
     this.face.position.y = FACE_HEIGHT;
 
     this.halo = new Mesh(
-      new RingGeometry(FACE_RADIUS * 1.04, FACE_RADIUS * 1.25, 48),
-      new MeshBasicMaterial({ color: PALETTE.highlight }),
+      new RingGeometry(FACE_RADIUS * 1.02, FACE_RADIUS * 1.4, 48),
+      new MeshBasicMaterial({ color: PALETTE.success }),
     );
     this.halo.position.set(0, FACE_HEIGHT, -0.01);
     this.halo.visible = false;
@@ -83,8 +84,9 @@ export class ArcheryTarget {
     this.face.scale.setScalar(hovered ? HOVER_SCALE : 1);
   }
 
-  /** Neutral highlight for the chosen target; it never tells right from wrong. */
-  setHighlighted(highlighted: boolean): void {
-    this.halo.visible = highlighted;
+  /** Green glow that marks the correct answer during the feedback. */
+  setGlowing(glowing: boolean): void {
+    this.halo.visible = glowing;
+    this.face.scale.setScalar(glowing ? GLOW_SCALE : 1);
   }
 }

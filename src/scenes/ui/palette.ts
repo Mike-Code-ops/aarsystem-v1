@@ -12,7 +12,7 @@ export const PALETTE = {
   ringLight: '#9fd3f5',
   ringMid: '#3a86d4',
   ringCenter: '#ffd23f',
-  highlight: 0xffffff,
+  success: 0x34c759,
   reticle: 0xffffff,
   reticleOutline: 0x1d3557,
 } as const;
