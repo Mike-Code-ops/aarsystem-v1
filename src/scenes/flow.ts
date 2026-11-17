@@ -1,5 +1,5 @@
-import { generateExercises } from '../core/exercises';
-import { QUESTIONS_PER_SESSION, createSession } from '../core/session';
+import { listForFactorSet } from '../core/exerciseLists';
+import { createSession } from '../core/session';
 import type { SessionState } from '../core/types';
 import { GameScene } from './GameScene';
 import { ResultsScene } from './ResultsScene';
@@ -13,7 +13,7 @@ export function showWelcome(manager: SceneManager): void {
 
 function showGame(manager: SceneManager): void {
   manager.show((context) => {
-    const session = createSession(generateExercises(QUESTIONS_PER_SESSION, Math.random));
+    const session = createSession(listForFactorSet('2-5-10'));
     return new GameScene(context, session, {
       onFinish: (finished) => showResults(manager, finished),
     });

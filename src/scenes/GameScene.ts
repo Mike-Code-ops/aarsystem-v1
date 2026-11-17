@@ -1,6 +1,12 @@
 import type { Scene } from 'three';
-import { currentExercise, currentQuestionNumber, isFinished, submitAnswer } from '../core/session';
-import type { SessionState } from '../core/types';
+import {
+  currentExercise,
+  currentQuestionNumber,
+  isFinished,
+  markQuestionShown,
+  submitAnswer,
+} from '../core/session';
+import type { Clock, SessionState } from '../core/types';
 import { AimController, type ShootTarget } from './AimController';
 import { createOutdoorScene } from './environment';
 import { ArcheryTarget } from './objects/ArcheryTarget';
@@ -10,6 +16,7 @@ import { TextPanel } from './ui/TextPanel';
 const TARGET_X = [-2.7, -0.9, 0.9, 2.7];
 const TARGET_DISTANCE = 5;
 const HIGHLIGHT_SECONDS = 0.6;
+const clock: Clock = () => performance.now();
 
 export interface GameActions {
   onFinish(session: SessionState): void;
@@ -74,7 +81,7 @@ export class GameScene implements AppScene {
     if (!exercise || this.chosen) {
       return;
     }
-    this.session = submitAnswer(this.session, exercise.options[index]);
+    this.session = submitAnswer(this.session, exercise.options[index], clock);
     this.chosen = target;
     this.highlightLeft = HIGHLIGHT_SECONDS;
     target.setHighlighted(true);
@@ -106,5 +113,6 @@ export class GameScene implements AppScene {
       },
     ]);
     exercise.options.forEach((option, index) => this.targets[index].setNumber(option));
+    this.session = markQuestionShown(this.session, clock);
   }
 }
