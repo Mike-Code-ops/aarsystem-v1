@@ -1,5 +1,7 @@
 # aarsystem-v1
 
+[![CI](https://github.com/Mike-Code-ops/aarsystem-v1/actions/workflows/ci.yml/badge.svg)](https://github.com/Mike-Code-ops/aarsystem-v1/actions/workflows/ci.yml)
+
 Prototipo de entorno de realidad virtual para practicar multiplicación con alumnos de tercer
 grado de primaria. Es parte de una tesis de maestría.
 
@@ -8,6 +10,8 @@ la diana que tiene el resultado correcto. Funciona en Meta Quest (WebXR), en cel
 (joystick táctil) y en escritorio (teclado y mouse).
 
 Estado: en desarrollo. Por ahora el proyecto muestra una escena mínima con cielo y piso.
+
+Versión en línea: por agregar al conectar Vercel.
 
 ## Stack
 
@@ -19,7 +23,7 @@ Estado: en desarrollo. Por ahora el proyecto muestra una escena mínima con ciel
 
 ## Cómo correrlo
 
-Requiere Node.js 22.12 o superior.
+Requiere Node.js 22.12 o superior (la versión de referencia está en `.nvmrc`).
 
 ```bash
 npm install
@@ -54,6 +58,7 @@ src/
 ├─ data/     cola local, cliente de Supabase y sincronización
 └─ main.ts   punto de entrada
 docs/        documentación del proyecto
+.github/     flujo de CI (GitHub Actions)
 ```
 
 ## Documentación
