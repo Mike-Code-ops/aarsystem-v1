@@ -19,7 +19,7 @@ Estado: en desarrollo. Por ahora el proyecto muestra una escena mínima con ciel
 
 ## Cómo correrlo
 
-Requiere Node.js 22 o superior.
+Requiere Node.js 22.12 o superior.
 
 ```bash
 npm install
