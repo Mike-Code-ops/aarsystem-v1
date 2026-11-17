@@ -31,7 +31,7 @@ El flujo está en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
   ("Run workflow").
 - Solo tiene permiso de lectura sobre el repositorio (`contents: read`).
 - Si llega un push nuevo mientras otra ejecución sigue en curso, la vieja se cancela.
-- Usa la versión de Node de `.nvmrc` (22) y guarda en caché las dependencias de npm.
+- Usa la versión de Node de `.nvmrc` (24) y guarda en caché las dependencias de npm.
 - Pasos, en este orden: `npm ci`, `npm run typecheck`, `npm run lint`,
   `npm run format:check`, `npm run test` y `npm run build`.
 
@@ -90,11 +90,11 @@ producción hasta que se suba la corrección.
 
 ### Versión de Node
 
-La versión de Node la define `engines.node` en `package.json`, y tiene prioridad sobre la
-que se elija en el panel (**Settings → Build and Deployment → Node.js Version**). Con el
-valor actual, `>=22.12`, Vercel usa la versión mayor más reciente que ofrezca, que puede ser
-más nueva que la 22 del CI. Para que Vercel use 22 igual que el CI, `engines.node` tendría
-que limitar la versión mayor (por ejemplo `^22.12.0`).
+El proyecto usa Node.js 24 en desarrollo, CI y Vercel (ver
+[ADR-0013](adr/0013-node-24.md)). En Vercel la versión la define `engines.node` en
+`package.json` (`^24.0.0`), que tiene prioridad sobre la del panel. Para que el panel no
+muestre otra cosa, elige también **24.x** en **Settings → Build and Deployment → Node.js
+Version**.
 
 ### Rama de producción
 

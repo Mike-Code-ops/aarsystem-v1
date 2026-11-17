@@ -23,7 +23,7 @@ Versión en línea: por agregar al conectar Vercel.
 
 ## Cómo correrlo
 
-Requiere Node.js 22.12 o superior (la versión de referencia está en `.nvmrc`).
+Requiere Node.js 24, definido en `.nvmrc` (con nvm basta `nvm use`).
 
 ```bash
 npm install
