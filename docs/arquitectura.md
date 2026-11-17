@@ -21,32 +21,32 @@ El análisis de datos se hace fuera del sistema, a partir de una exportación.
 
 ### Por qué esta arquitectura
 
-| Necesidad | Decisión | Razón |
-|---|---|---|
-| Correr en Quest, celular y laptop sin instalar nada | Aplicación web con WebXR | Una sola base de código para las tres modalidades; el navegador del Quest soporta WebXR. |
-| WebXR exige HTTPS | Hosting en Vercel | HTTPS automático; cada push a `main` publica la versión que se prueba en los lentes. |
-| Guardar resultados sin mantener un servidor | Supabase | PostgreSQL administrado con API y autenticación integradas; reglas de acceso por fila. |
-| Escuelas con conexión inestable | Cola local en el dispositivo | Las respuestas se guardan primero en el dispositivo y se suben cuando hay red. |
-| Probar la lógica y defenderla | Capa `core` sin dependencias | El generador de ejercicios y la sesión se prueban sin navegador ni base de datos. |
-| Pocos niños a la vez (2) | Plan gratuito de Supabase | La carga es mínima. Riesgo: el proyecto se pausa tras 7 días sin actividad. |
+| Necesidad                                           | Decisión                     | Razón                                                                                    |
+| --------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
+| Correr en Quest, celular y laptop sin instalar nada | Aplicación web con WebXR     | Una sola base de código para las tres modalidades; el navegador del Quest soporta WebXR. |
+| WebXR exige HTTPS                                   | Hosting en Vercel            | HTTPS automático; cada push a `main` publica la versión que se prueba en los lentes.     |
+| Guardar resultados sin mantener un servidor         | Supabase                     | PostgreSQL administrado con API y autenticación integradas; reglas de acceso por fila.   |
+| Escuelas con conexión inestable                     | Cola local en el dispositivo | Las respuestas se guardan primero en el dispositivo y se suben cuando hay red.           |
+| Probar la lógica y defenderla                       | Capa `core` sin dependencias | El generador de ejercicios y la sesión se prueban sin navegador ni base de datos.        |
+| Pocos niños a la vez (2)                            | Plan gratuito de Supabase    | La carga es mínima. Riesgo: el proyecto se pausa tras 7 días sin actividad.              |
 
 Las decisiones de diseño están registradas como ADR en [adr/](adr/README.md).
 
 ## 3. Stack tecnológico
 
-| Capa | Tecnología | Uso |
-|---|---|---|
-| Lenguaje | TypeScript | Tipado estático en todo el cliente. |
-| Gráficos 3D | Three.js | Escenas, dianas, panel flotante, raycasting. |
-| Realidad virtual | WebXR (vía Three.js) | Modo inmersivo en Meta Quest. |
-| Entrada táctil | nipplejs | Joystick virtual en celular. |
-| Empaquetado | Vite | Servidor de desarrollo y compilación. |
-| Pruebas | Vitest | Pruebas de la capa `core` y de `data`. |
-| Calidad | ESLint | Errores comunes y reglas de TypeScript. |
-| Formato | Prettier | Formato uniforme del código. |
-| Backend | Supabase (PostgreSQL, Auth, API REST) | Datos del estudio, cuenta del investigador. |
-| CI | GitHub Actions | Tipos, estilo, formato, pruebas y compilación en cada push a `main`. |
-| Hosting | Vercel (plan Hobby) | Producción con HTTPS desde `main`. |
+| Capa             | Tecnología                            | Uso                                                                  |
+| ---------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| Lenguaje         | TypeScript                            | Tipado estático en todo el cliente.                                  |
+| Gráficos 3D      | Three.js                              | Escenas, dianas, panel flotante, raycasting.                         |
+| Realidad virtual | WebXR (vía Three.js)                  | Modo inmersivo en Meta Quest.                                        |
+| Entrada táctil   | nipplejs                              | Joystick virtual en celular.                                         |
+| Empaquetado      | Vite                                  | Servidor de desarrollo y compilación.                                |
+| Pruebas          | Vitest                                | Pruebas de la capa `core` y de `data`.                               |
+| Calidad          | ESLint                                | Errores comunes y reglas de TypeScript.                              |
+| Formato          | Prettier                              | Formato uniforme del código.                                         |
+| Backend          | Supabase (PostgreSQL, Auth, API REST) | Datos del estudio, cuenta del investigador.                          |
+| CI               | GitHub Actions                        | Tipos, estilo, formato, pruebas y compilación en cada push a `main`. |
+| Hosting          | Vercel (plan Hobby)                   | Producción con HTTPS desde `main`.                                   |
 
 ## 4. Capas del cliente
 
@@ -112,12 +112,12 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 
 ## 7. Modalidades de interacción
 
-| Dispositivo | Detección | Apuntar | Disparar |
-|---|---|---|---|
-| Meta Quest | `navigator.xr.isSessionSupported('immersive-vr')` | Control o mano (rayo) | Gatillo |
-| Celular | Pantalla táctil | Joystick de nipplejs | Botón en pantalla |
-| Escritorio | Por defecto | Ratón | Clic |
-| Cardboard | Por definir | Mirada | Por investigar (sin controles) |
+| Dispositivo | Detección                                         | Apuntar               | Disparar                       |
+| ----------- | ------------------------------------------------- | --------------------- | ------------------------------ |
+| Meta Quest  | `navigator.xr.isSessionSupported('immersive-vr')` | Control o mano (rayo) | Gatillo                        |
+| Celular     | Pantalla táctil                                   | Joystick de nipplejs  | Botón en pantalla              |
+| Escritorio  | Por defecto                                       | Ratón                 | Clic                           |
+| Cardboard   | Por definir                                       | Mirada                | Por investigar (sin controles) |
 
 ## 8. Pendientes que afectan la arquitectura
 
@@ -129,4 +129,4 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 
 ## Referencias
 
-- Martin, R. C. (2017). *Clean Architecture: A Craftsman's Guide to Software Structure and Design*. Prentice Hall.
+- Martin, R. C. (2017). _Clean Architecture: A Craftsman's Guide to Software Structure and Design_. Prentice Hall.
