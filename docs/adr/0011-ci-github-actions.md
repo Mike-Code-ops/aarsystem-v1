@@ -2,6 +2,7 @@
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-09
+- **Nota:** la versión de Node pasó de 22 a 24 en [ADR-0013](0013-node-24.md).
 
 ## Contexto
 

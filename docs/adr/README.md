@@ -20,3 +20,4 @@ Consecuencias.
 | [0010](0010-desarrollo-en-main.md)          | Desarrollo directo en `main`, sin ramas                         | Aceptado | 2026-11-16           |
 | [0011](0011-ci-github-actions.md)           | CI con GitHub Actions                                           | Aceptado | 2026-11-09           |
 | [0012](0012-typescript-6.md)                | TypeScript 6.0 en lugar de TypeScript 7                         | Aceptado | 2026-11-16           |
+| [0013](0013-node-24.md)                     | Node.js 24 en desarrollo, CI y Vercel                           | Aceptado | 2026-11-16           |
