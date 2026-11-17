@@ -11,7 +11,8 @@ la diana que tiene el resultado correcto. Funciona en Meta Quest (WebXR), en cel
 
 Estado: en desarrollo. Por ahora el proyecto muestra una escena mínima con cielo y piso.
 
-Versión en línea: por agregar al conectar Vercel.
+Versión en línea: se publicará en Vercel al final del desarrollo. Mientras tanto, el
+proyecto se corre en local.
 
 ## Stack
 

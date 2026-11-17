@@ -7,6 +7,9 @@ factores de una cifra. En cada pregunta ve la operación en un panel flotante y 
 con posibles resultados; apunta y dispara a la que considera correcta. Una sesión tiene diez
 preguntas. Cada respuesta se registra con su tiempo para el estudio experimental.
 
+El niño juega en primera persona: no hay personaje visible, solo la mira con la que apunta.
+El arco y la flecha se agregan con el ambiente visual (D6B).
+
 Fuera de alcance de esta tesis: la plataforma para docentes y los reportes en línea.
 El análisis de datos se hace fuera del sistema, a partir de una exportación.
 
@@ -21,14 +24,14 @@ El análisis de datos se hace fuera del sistema, a partir de una exportación.
 
 ### Por qué esta arquitectura
 
-| Necesidad                                           | Decisión                     | Razón                                                                                    |
-| --------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
-| Correr en Quest, celular y laptop sin instalar nada | Aplicación web con WebXR     | Una sola base de código para las tres modalidades; el navegador del Quest soporta WebXR. |
-| WebXR exige HTTPS                                   | Hosting en Vercel            | HTTPS automático; cada push a `main` publica la versión que se prueba en los lentes.     |
-| Guardar resultados sin mantener un servidor         | Supabase                     | PostgreSQL administrado con API y autenticación integradas; reglas de acceso por fila.   |
-| Escuelas con conexión inestable                     | Cola local en el dispositivo | Las respuestas se guardan primero en el dispositivo y se suben cuando hay red.           |
-| Probar la lógica y defenderla                       | Capa `core` sin dependencias | El generador de ejercicios y la sesión se prueban sin navegador ni base de datos.        |
-| Pocos niños a la vez (2)                            | Plan gratuito de Supabase    | La carga es mínima. Riesgo: el proyecto se pausa tras 7 días sin actividad.              |
+| Necesidad                                           | Decisión                     | Razón                                                                                        |
+| --------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Correr en Quest, celular y laptop sin instalar nada | Aplicación web con WebXR     | Una sola base de código para las tres modalidades; el navegador del Quest soporta WebXR.     |
+| WebXR exige HTTPS                                   | Hosting en Vercel            | HTTPS automático para la versión final. Durante el desarrollo se prueba en local (ADR-0014). |
+| Guardar resultados sin mantener un servidor         | Supabase                     | PostgreSQL administrado con API y autenticación integradas; reglas de acceso por fila.       |
+| Escuelas con conexión inestable                     | Cola local en el dispositivo | Las respuestas se guardan primero en el dispositivo y se suben cuando hay red.               |
+| Probar la lógica y defenderla                       | Capa `core` sin dependencias | El generador de ejercicios y la sesión se prueban sin navegador ni base de datos.            |
+| Pocos niños a la vez (2)                            | Plan gratuito de Supabase    | La carga es mínima. Riesgo: el proyecto se pausa tras 7 días sin actividad.                  |
 
 Las decisiones de diseño están registradas como ADR en [adr/](adr/README.md).
 

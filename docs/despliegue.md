@@ -4,6 +4,10 @@
 
 Un solo desarrollador, una sola rama (`main`). No hay ramas de trabajo ni pull requests.
 
+Todo el desarrollo y las pruebas se hacen en local (ver [pruebas](pruebas.md)). El CI de
+GitHub corre en cada push desde ahora; la publicación en Vercel se conecta hasta la D11
+([ADR-0014](adr/0014-desarrollo-local-vercel-al-final.md)).
+
 ```
 commit local en main
    │  (antes del commit: typecheck · lint · format:check · test · build)
@@ -13,14 +17,14 @@ validación del desarrollador
    ▼  push a main
 GitHub Actions (CI) ──► typecheck · lint · format:check · test · build
    │
-Vercel ──► compila y publica producción con HTTPS
-           (la URL que se abre en el Quest y en el celular)
+Vercel (desde D11) ──► compila y publica producción con HTTPS
+                       (la URL final para el Quest y el celular)
 ```
 
 - Las revisiones se hacen antes del push: los commits se validan localmente.
 - `main` no se protege con pull requests obligatorios, porque bloquearía el push directo.
   Si el CI falla, se corrige con un commit nuevo.
-- Riesgo: un push roto llega directo a producción. Por eso nada se sube sin pasar las
+- Riesgo (desde D11): un push roto llega directo a producción. Por eso nada se sube sin pasar las
   revisiones locales.
 
 ## 2. GitHub Actions
@@ -62,10 +66,13 @@ npm run build
 4. No se reescribe el historial: nada de `git commit --amend`, `rebase`, `reset` ni
    `push --force` sobre commits que ya se subieron.
 
-El CI no detiene el despliegue en Vercel: si un push roto llega a `main`, también llega a
-producción hasta que se suba la corrección.
+Cuando Vercel esté conectado (D11), el CI no detendrá el despliegue: si un push roto llega a
+`main`, también llegará a producción hasta que se suba la corrección.
 
 ## 3. Vercel
+
+La publicación en Vercel ocurre en la D11, al final del desarrollo. Los pasos de esta
+sección se siguen en ese momento; antes, la aplicación solo corre en local.
 
 - Proyecto conectado al repositorio `Mike-Code-ops/aarsystem-v1`, en la cuenta personal.
 - Producción: cada push a `main`, con HTTPS automático (WebXR lo exige).

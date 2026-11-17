@@ -44,6 +44,19 @@ Capa `src/data/` contra Supabase local. Por definir en D7.
 
 ## 5. Checklist manual por dispositivo
 
+Todas las pruebas manuales se hacen en local, con el servidor de desarrollo; la versión
+publicada en Vercel llega hasta la D11.
+
+- **Escritorio:** `npm run dev` y abrir `http://localhost:5173`.
+- **Celular y Meta Quest:** con el dispositivo en la misma red Wi-Fi que la computadora,
+  correr `npm run dev -- --host` y abrir en el dispositivo la dirección **Network** que
+  muestra la terminal (del tipo `http://192.168.x.x:5173`).
+
+Pendiente para D5 y D6: WebXR solo funciona en un contexto seguro (HTTPS o `localhost`). Por
+la red local la dirección es `http://`, así que el modo VR no estará disponible así. Hay
+dos caminos a evaluar: un certificado local en Vite para servir por HTTPS, o conectar el
+Quest por USB y reenviar el puerto para que lo vea como `localhost`.
+
 ### Escritorio (teclado y mouse)
 
 Por definir en D3.

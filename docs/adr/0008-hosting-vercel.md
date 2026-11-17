@@ -2,6 +2,7 @@
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-11
+- **Nota:** la conexión de Vercel se movió a la D11 en [ADR-0014](0014-desarrollo-local-vercel-al-final.md).
 
 ## Contexto
 
