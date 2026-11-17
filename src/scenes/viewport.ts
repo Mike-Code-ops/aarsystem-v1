@@ -9,7 +9,7 @@ export function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer {
   return renderer;
 }
 
-/** First-person camera at a child's eye level, looking at the play area. */
+/** First-person camera looking at the play area. In VR the headset sets its pose. */
 export function createCamera(): PerspectiveCamera {
   const camera = new PerspectiveCamera(60, 1, 0.1, 200);
   camera.position.set(0, EYE_HEIGHT, 0);

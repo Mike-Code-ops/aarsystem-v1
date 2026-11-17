@@ -96,8 +96,8 @@ dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
   escena cancela sus suscripciones a la entrada.
 - `scenes/flow.ts` define el orden de las pantallas. Cada escena solo conoce sus propias
   acciones (por ejemplo, `onStart` o `onFinish`), no a las demás escenas.
-- La cámara es una sola, compartida por todas las escenas, a la altura de los ojos de un
-  niño. En VR la moverá el visor.
+- La cámara es una sola, compartida por todas las escenas, en primera persona a 1.6 m del
+  suelo. En VR la posición y la altura las dará el visor.
 
 ### Interfaz de entrada
 
