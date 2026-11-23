@@ -6,7 +6,8 @@ import { TextPanel } from './ui/TextPanel';
 export function createRotateNotice(camera: PerspectiveCamera): Scene {
   const scene = new Scene();
   scene.background = new Color(PALETTE.sky);
-  const panel = new TextPanel(3, 1.4, [
+  // As wide as fits in portrait (about 5.5 units at this distance), so it reads well.
+  const panel = new TextPanel(4.6, 2, [
     { text: 'Gira tu celular', size: 0.3 },
     { text: 'Para jugar, ponlo en horizontal', size: 0.15 },
   ]);
