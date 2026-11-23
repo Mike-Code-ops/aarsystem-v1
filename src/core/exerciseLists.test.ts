@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EXERCISE_LISTS, getExerciseList, listForFactorSet } from './exerciseLists';
 import { FACTOR_SETS, getFactorSet } from './factorSets';
 import { generateExerciseList } from './listGenerator';
-import { findRuleViolations, nearProducts } from './listRules';
+import { findRuleViolations, isTableProduct, nearProducts } from './listRules';
 
 describe('EXERCISE_LISTS', () => {
   it('has unique ids', () => {
@@ -39,17 +39,21 @@ describe('EXERCISE_LISTS', () => {
     expect(list.exercises.filter(({ factorB }) => factorB === 1).length).toBeLessThanOrEqual(1);
   });
 
-  it.each(EXERCISE_LISTS)('$id only uses near, positive, distinct distractors', (list) => {
-    for (const { factorA, factorB, answer, options } of list.exercises) {
-      expect(new Set(options).size).toBe(4);
-      expect(options.filter((option) => option === answer)).toHaveLength(1);
-      const near = nearProducts(factorA, factorB);
-      for (const option of options.filter((value) => value !== answer)) {
-        expect(option).toBeGreaterThan(0);
-        expect(near).toContain(option);
+  it.each(EXERCISE_LISTS)(
+    '$id only uses near, positive, distinct distractors from the tables 1 to 10',
+    (list) => {
+      for (const { factorA, factorB, answer, options } of list.exercises) {
+        expect(new Set(options).size).toBe(4);
+        expect(options.filter((option) => option === answer)).toHaveLength(1);
+        const near = nearProducts(factorA, factorB);
+        for (const option of options.filter((value) => value !== answer)) {
+          expect(option).toBeGreaterThan(0);
+          expect(near).toContain(option);
+          expect(isTableProduct(option), `${option} in ${factorA} × ${factorB}`).toBe(true);
+        }
       }
-    }
-  });
+    },
+  );
 
   it.each(EXERCISE_LISTS)('$id puts the answer in every position', (list) => {
     const positions = new Set(list.exercises.map((e) => e.options.indexOf(e.answer)));

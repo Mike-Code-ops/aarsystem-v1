@@ -8,18 +8,74 @@ export const MIN_USES_PER_POSITION = 2;
 /** The answer must not sit in the same position more than this many times in a row. */
 export const MAX_SAME_POSITION_IN_A_ROW = 2;
 
-/** Products next to a × b: same table (b ± 1, b ± 2) or neighbour factor (a ± 1). */
+/** Distractors may only be products x × y with both factors in the tables from 1 to 10. */
+export const TABLE_FACTOR_MIN = 1;
+export const TABLE_FACTOR_MAX = 10;
+const DISTRACTORS_PER_EXERCISE = OPTIONS_PER_EXERCISE - 1;
+
+type FactorPair = readonly [number, number];
+
+// Closest neighbours first; the later groups are only used when the earlier ones fall short.
+function neighbourGroups(a: number, b: number): FactorPair[][] {
+  return [
+    [
+      [a, b + 1],
+      [a, b - 1],
+      [a, b + 2],
+      [a, b - 2],
+      [a + 1, b],
+      [a - 1, b],
+    ],
+    [
+      [a, b + 3],
+      [a, b - 3],
+    ],
+    [
+      [a + 2, b],
+      [a - 2, b],
+    ],
+  ];
+}
+
+/**
+ * Products next to a × b, from the tables 1 to 10 only: same table (b ± 1, b ± 2) or
+ * neighbour factor (a ± 1). When that gives fewer than three, it widens to b ± 3 and then
+ * a ± 2. Always positive and different from the answer.
+ */
 export function nearProducts(factorA: number, factorB: number): number[] {
   const answer = factorA * factorB;
-  const candidates = [
-    factorA * (factorB + 1),
-    factorA * (factorB - 1),
-    factorA * (factorB + 2),
-    factorA * (factorB - 2),
-    (factorA + 1) * factorB,
-    (factorA - 1) * factorB,
-  ];
-  return [...new Set(candidates)].filter((value) => value > 0 && value !== answer);
+  const products: number[] = [];
+  for (const group of neighbourGroups(factorA, factorB)) {
+    for (const [x, y] of group) {
+      const product = x * y;
+      if (
+        isTableFactor(x) &&
+        isTableFactor(y) &&
+        product !== answer &&
+        !products.includes(product)
+      ) {
+        products.push(product);
+      }
+    }
+    if (products.length >= DISTRACTORS_PER_EXERCISE) {
+      break;
+    }
+  }
+  return products;
+}
+
+/** True when value is x × y for some x and y between 1 and 10. */
+export function isTableProduct(value: number): boolean {
+  for (let x = TABLE_FACTOR_MIN; x <= TABLE_FACTOR_MAX; x++) {
+    if (value % x === 0 && isTableFactor(value / x)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isTableFactor(value: number): boolean {
+  return Number.isInteger(value) && value >= TABLE_FACTOR_MIN && value <= TABLE_FACTOR_MAX;
 }
 
 /** Returns every broken rule; an empty array means the list is valid. */
@@ -64,6 +120,10 @@ function exerciseViolations(exercise: Exercise, set: FactorSet): string[] {
   const farDistractors = options.filter((option) => option !== answer && !near.includes(option));
   if (farDistractors.length > 0) {
     problems.push(`distractors ${farDistractors.join(', ')} are not near ${answer}`);
+  }
+  const outsideTables = options.filter((option) => option !== answer && !isTableProduct(option));
+  if (outsideTables.length > 0) {
+    problems.push(`distractors ${outsideTables.join(', ')} are not in the tables 1 to 10`);
   }
   return problems;
 }
