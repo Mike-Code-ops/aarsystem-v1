@@ -12,7 +12,7 @@ const renderer = createRenderer(canvas);
 const camera = createCamera();
 fitToWindow(renderer, camera);
 
-const scenes = new SceneManager(renderer, { camera, input: new MouseInput(canvas) });
+const scenes = new SceneManager(renderer, camera, new MouseInput(canvas));
 showWelcome(scenes);
 
 // setAnimationLoop instead of requestAnimationFrame: WebXR requires it.
