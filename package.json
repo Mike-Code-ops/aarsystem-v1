@@ -25,6 +25,7 @@
     "vitest": "^5.1.0"
   },
   "dependencies": {
+    "nipplejs": "^1.0.4",
     "three": "^0.187.0"
   },
   "engines": {
