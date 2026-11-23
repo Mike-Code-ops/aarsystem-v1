@@ -35,6 +35,12 @@ multiplicaciones en cada sesión, uno en el juego y otro en papel.
     seguidas en la misma.
   - Distractores cercanos: productos vecinos de la misma tabla (a × (b ± 1), a × (b ± 2)) o
     del factor vecino ((a ± 1) × b), siempre positivos y distintos.
+  - **Los distractores solo salen de las tablas del 1 al 10:** cada uno es un producto
+    x × y con x e y entre 1 y 10. Si con los vecinos anteriores no alcanzan tres (por
+    ejemplo en 10 × 10), se amplía en orden a a × (b ± 3) y luego a (a ± 2) × b, con la misma
+    condición. Así no aparecen números como 110 (10 × 11), 55 (5 × 11) o 44 (11 × 4), que el
+    niño descartaría sin pensar porque no vienen de ninguna tabla que practica (decisión del
+    17 nov 2026).
 - Las listas se generan una sola vez con una semilla y se guardan; una prueba comprueba que
   la semilla sigue produciendo exactamente la misma lista.
 - Mientras no exista la pantalla del investigador (D9), el grupo se elige con tres botones
@@ -51,6 +57,10 @@ multiplicaciones en cada sesión, uno en el juego y otro en papel.
 
 ## Consecuencias
 
+- Las listas se regeneraron con la regla de distractores del 1 al 10 usando las mismas
+  semillas (2510, 34 y 6789), que siguen cumpliendo todas las reglas. En `2-5-10-A` y `3-4-A`
+  cambiaron también algunas multiplicaciones, porque la secuencia del azar con semilla
+  depende de cuántos candidatos hay; `6-7-8-9-A` quedó igual.
 - Todos los niños que juegan una lista ven las mismas preguntas y opciones en el mismo orden.
 - El grupo de control recibirá en papel exactamente las mismas multiplicaciones (se imprimen
   en D9).

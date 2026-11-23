@@ -86,7 +86,7 @@ entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación.
 - `core/listGenerator.ts` y `core/listRules.ts` generan una lista a partir de una semilla
   (`core/random.ts`) y revisan sus reglas: un factor del grupo y otro del 1 al 10, sin
   repetidos, todas las tablas del grupo, a lo más un × 1, la correcta en posiciones
-  variadas y distractores cercanos. Se usan para crear listas nuevas y en las pruebas, que
+  variadas y distractores cercanos, siempre de las tablas del 1 al 10. Se usan para crear listas nuevas y en las pruebas, que
   comprueban que cada lista guardada sigue saliendo igual de su semilla.
 - `core/session.ts` maneja una sesión de diez preguntas como un estado inmutable, creada a
   partir de una lista fija (guarda su id). `markQuestionShown` arranca el cronómetro cuando
