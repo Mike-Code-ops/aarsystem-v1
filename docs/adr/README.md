@@ -24,3 +24,4 @@ Consecuencias.
 | [0014](0014-desarrollo-local-vercel-al-final.md) | Desarrollo y pruebas en local; publicación en Vercel al final          | Aceptado | 2026-11-16           |
 | [0015](0015-entrada-como-rayo.md)                | La entrada se abstrae como un rayo de apuntado                         | Aceptado | 2026-11-16           |
 | [0016](0016-grupos-de-factores.md)               | Grupos de factores, tabla del 10 incluida y segundo factor del 1 al 10 | Aceptado | 2026-11-17           |
+| [0017](0017-controles-tactiles-en-html.md)       | Controles táctiles en HTML como excepción a la interfaz en 3D          | Aceptado | 2026-11-23           |

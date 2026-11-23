@@ -34,8 +34,9 @@ npm run build
 
 ## 3. Pruebas unitarias
 
-Vitest sobre la capa `src/core/`, que no depende del navegador. Cada módulo tiene su prueba
-al lado, con el mismo nombre y terminación `.test.ts`. El azar se reemplaza por una secuencia
+Vitest sobre la capa `src/core/`, que no depende del navegador, y sobre las funciones puras
+de `src/input/` y `src/scenes/` (detección de modalidad, movimiento de la mira, filtro de
+entrada y campo de visión). Cada módulo tiene su prueba al lado, con el mismo nombre y terminación `.test.ts`. El azar se reemplaza por una secuencia
 fija con semilla, así que una falla siempre se puede reproducir.
 
 | Archivo                          | Qué comprueba                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -45,6 +46,10 @@ fija con semilla, así que una falla siempre se puede reproducir.
 | `src/core/listGenerator.test.ts` | Los distractores cercanos son positivos, distintos de la respuesta, salen de las tablas del 1 al 10 y siempre alcanzan tres para cada tabla de cada grupo y b del 1 al 10; solo se amplía a b ± 3 y a ± 2 cuando hace falta; `isTableProduct` distingue productos de las tablas; con 300 semillas por grupo, toda lista generada cumple las reglas; producto correcto y cuatro opciones distintas; la misma semilla da la misma lista y semillas distintas dan listas distintas. |
 | `src/core/exerciseLists.test.ts` | Ids de lista únicos y una lista por grupo; cada lista guardada cumple todas las reglas (10 ejercicios, un factor del grupo y otro del 1 al 10, sin repetidos ni a × b / b × a, a lo más un × 1, todas las tablas del grupo, la correcta en las cuatro posiciones y distractores cercanos de las tablas del 1 al 10); cada lista es exactamente la que produce su semilla.                                                                                                        |
 | `src/core/session.test.ts`       | La sesión tiene 10 preguntas, guarda el id de la lista y empieza en la primera; mide el tiempo de respuesta con un reloj falso, lo reinicia en cada pregunta y lo redondea; no acepta respuestas antes de mostrar la pregunta ni después de terminar; registra la opción elegida y si fue correcta; no modifica el estado anterior; cuenta bien los aciertos; termina justo después de la décima.                                                                                |
+| `src/input/modality.test.ts`     | Celular (táctil sin puntero preciso) usa táctil; escritorio y laptop con pantalla táctil usan mouse; sin datos, mouse; `?input=` fuerza táctil o mouse; valores desconocidos y `xr` se ignoran hasta la D6.                                                                                                                                                                                                                                                                      |
+| `src/input/aimMotion.test.ts`    | La mira va en la dirección del joystick; a fondo recorre la velocidad configurada; más inclinación y más tiempo mueven más; misma velocidad visual en pantallas anchas; no se mueve dentro de la zona muerta ni sin tiempo; nunca sale de la pantalla; una inclinación mayor a 1 cuenta como 1.                                                                                                                                                                                  |
+| `src/input/InputGate.test.ts`    | Abierto deja pasar disparos y apuntado; cerrado los descarta y al reabrir vuelven a pasar; reenvía `waitForRelease` y la cancelación de la suscripción.                                                                                                                                                                                                                                                                                                                          |
+| `src/scenes/fieldOfView.test.ts` | En pantallas anchas se queda en 60°; en angostas se amplía lo justo para que quepa el área de juego; en cualquier pantalla horizontal el área de juego cabe; nunca pasa de 100°.                                                                                                                                                                                                                                                                                                 |
 
 ## 4. Pruebas de integración
 
@@ -60,10 +65,16 @@ publicada en Vercel llega hasta la D11.
   correr `npm run dev -- --host` y abrir en el dispositivo la dirección **Network** que
   muestra la terminal (del tipo `http://192.168.x.x:5173`).
 
-Pendiente para D5 y D6: WebXR solo funciona en un contexto seguro (HTTPS o `localhost`). Por
-la red local la dirección es `http://`, así que el modo VR no estará disponible así. Hay
-dos caminos a evaluar: un certificado local en Vite para servir por HTTPS, o conectar el
-Quest por USB y reenviar el puerto para que lo vea como `localhost`.
+El juego táctil del celular funciona por `http://` en la red local; no necesita HTTPS.
+
+Pendiente para D6: WebXR solo funciona en un contexto seguro (HTTPS o `localhost`). Por la
+red local la dirección es `http://`, así que el modo VR no estará disponible así. Hay dos
+caminos a evaluar: un certificado local en Vite para servir por HTTPS, o conectar el Quest
+por USB y reenviar el puerto para que lo vea como `localhost`.
+
+Para probar los controles táctiles en la computadora (por ejemplo, con la vista de
+dispositivo de Chrome), se puede forzar la entrada con `?input=touch` al final de la URL;
+`?input=mouse` fuerza el mouse.
 
 ### Escritorio (teclado y mouse)
 
@@ -124,7 +135,49 @@ consola del navegador antes de empezar.
 
 ### Celular (joystick táctil)
 
-Por definir en D5.
+**Preparación (en la computadora):**
+
+1. Conecta la computadora y el celular a la **misma red Wi-Fi**.
+2. En la carpeta del proyecto, corre `npm run dev -- --host`.
+3. La terminal muestra dos direcciones: `Local` y `Network`. Copia la de **Network** (del
+   tipo `http://192.168.1.23:5173`). Si aparece más de una, usa la que empieza igual que la
+   IP de tu red Wi-Fi.
+4. Si macOS pregunta si permite conexiones entrantes para `node`, responde que sí.
+
+**En el celular:**
+
+1. Abre el navegador (Safari en iPhone, Chrome en Android) y escribe la dirección
+   **Network** completa, con `http://` y `:5173`.
+2. Si no carga: revisa que los dos equipos estén en la misma red, que el servidor siga
+   corriendo y que la red no aísle a los dispositivos (algunas redes de escuela u hotel lo
+   hacen).
+
+**Checklist:**
+
+- [ ] **Vertical:** con el celular en vertical se ve un panel "Gira tu celular" sobre el
+      cielo y no hay controles. Tocar la pantalla no hace nada.
+- [ ] **Horizontal:** al girar se ve la bienvenida completa (título y los tres botones) con
+      el botón amarillo "Disparar" abajo a la izquierda y el joystick abajo a la derecha.
+- [ ] La mira empieza en el centro. Al mover el joystick, la mira se mueve en esa
+      dirección: más rápido cuanto más se inclina, y se detiene al soltarlo.
+- [ ] La mira no sale de la pantalla aunque se empuje el joystick contra un borde.
+- [ ] Al pasar la mira sobre un botón, el botón se aclara y crece un poco.
+- [ ] Al tocar "Disparar" con la mira sobre un botón de grupo, empieza el juego con ese
+      grupo. Tocar "Disparar" con la mira en el cielo no hace nada.
+- [ ] El toque que eligió el grupo no contó como respuesta: el contador dice
+      "Pregunta 1 de 10".
+- [ ] Las cuatro dianas, el panel de la pregunta y el contador se ven completos.
+- [ ] Al disparar a la diana correcta: brilla en verde y el panel dice "¡Muy bien!".
+- [ ] Al fallar a propósito: la diana correcta brilla en verde, la elegida no cambia y el
+      panel dice "¡Casi! a × b = c". Nada rojo ni "incorrecto".
+- [ ] Mientras dura la retroalimentación, "Disparar" no cuenta.
+- [ ] Se pueden jugar las 10 preguntas y llegar a "¡Buen trabajo!" con los aciertos.
+- [ ] "Jugar de nuevo" regresa a la bienvenida.
+- [ ] Mover el joystick y disparar al mismo tiempo (dos dedos) funciona.
+- [ ] En ningún momento la página hace scroll, zoom, selecciona texto ni abre un menú al
+      dejar el dedo presionado.
+- [ ] Girar a vertical a mitad de una pregunta muestra el aviso; al volver a horizontal el
+      juego sigue en la misma pregunta.
 
 ### Meta Quest (WebXR)
 

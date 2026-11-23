@@ -9,9 +9,10 @@ El juego es de tiro con arco: el niño ve una multiplicación en un panel flotan
 la diana que tiene el resultado correcto. Funciona en Meta Quest (WebXR), en celular
 (joystick táctil) y en escritorio (teclado y mouse).
 
-Estado: en desarrollo. Ya se puede jugar en escritorio, con el mouse y figuras simples:
-se elige un grupo de tablas (2-5-10, 3-4 o 6-7-8-9) y se responde una lista fija de diez
-multiplicaciones, con retroalimentación positiva después de cada disparo.
+Estado: en desarrollo. Ya se puede jugar con figuras simples en escritorio (mouse) y en
+celular (joystick y botón "Disparar", en horizontal): se elige un grupo de tablas (2-5-10,
+3-4 o 6-7-8-9) y se responde una lista fija de diez multiplicaciones, con retroalimentación
+positiva después de cada disparo. El juego elige solo la entrada según el dispositivo.
 
 Versión en línea: se publicará en Vercel al final del desarrollo. Mientras tanto, el
 proyecto se corre en local.
@@ -34,6 +35,11 @@ npm run dev
 ```
 
 Abre la URL que muestra la terminal (por defecto `http://localhost:5173`).
+
+Para jugar en un celular conectado a la misma red Wi-Fi, corre `npm run dev -- --host` y
+abre en el celular la dirección **Network** que muestra la terminal. Los pasos completos
+están en [docs/pruebas.md](docs/pruebas.md). Para probar los controles táctiles en la
+computadora, agrega `?input=touch` a la URL.
 
 ## Scripts disponibles
 
@@ -66,7 +72,11 @@ src/
 │  └─ *.test.ts          pruebas unitarias
 ├─ input/                entrada
 │  ├─ types.ts           interfaz común de apuntar y disparar
-│  └─ MouseInput.ts      implementación con mouse
+│  ├─ modality.ts        elige mouse o táctil según el dispositivo
+│  ├─ MouseInput.ts      implementación con mouse
+│  ├─ TouchInput.ts      joystick (nipplejs) y botón "Disparar" en celular
+│  ├─ aimMotion.ts       movimiento de la mira con el joystick
+│  └─ InputGate.ts       pausa la entrada (celular en vertical)
 ├─ scenes/               presentación con Three.js
 │  ├─ SceneManager.ts    cambia de escena y libera la memoria de la anterior
 │  ├─ flow.ts            orden de las pantallas
@@ -74,6 +84,8 @@ src/
 │  ├─ GameScene.ts       preguntas y dianas
 │  ├─ ResultsScene.ts    aciertos y "Jugar de nuevo"
 │  ├─ AimController.ts   mira y selección por raycasting
+│  ├─ fieldOfView.ts     campo de visión para pantallas angostas
+│  ├─ RotateNotice.ts    aviso "Gira tu celular"
 │  ├─ objects/           objetos del juego (dianas)
 │  └─ ui/                paneles, botones y paleta dibujados dentro de la escena
 ├─ data/                 cola local, cliente de Supabase y sincronización (desde D7)

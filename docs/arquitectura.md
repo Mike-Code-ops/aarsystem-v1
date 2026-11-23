@@ -121,14 +121,53 @@ dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
   pantalla no dispare nada en la escena nueva. No se usan retrasos fijos.
 
 Con un rayo como abstracción ([ADR-0015](adr/0015-entrada-como-rayo.md)), el mouse (D3), el
-joystick táctil (D5) y los controles del Quest (D6) se conectan sin cambiar las escenas. `input/MouseInput.ts` convierte la posición
-del mouse sobre el canvas en un rayo desde la cámara y dispara al presionar el botón
-izquierdo.
+joystick táctil (D5) y los controles del Quest (D6) se conectan sin cambiar las escenas.
+
+- `input/MouseInput.ts` convierte la posición del mouse sobre el canvas en un rayo desde la
+  cámara y dispara al presionar el botón izquierdo.
+- `input/TouchInput.ts` (celular) usa un joystick de nipplejs en la esquina inferior derecha
+  para mover la mira y un botón "Disparar" grande en la esquina inferior izquierda. El
+  movimiento de la mira lo calcula `input/aimMotion.ts`, una función pura con pruebas: zona
+  muerta, velocidad según la inclinación y el tiempo, misma velocidad visual en los dos
+  ejes y sin salir de la pantalla. El botón produce el mismo evento que el clic, incluido
+  `waitForRelease`.
+- `input/InputGate.ts` envuelve cualquier entrada y descarta sus disparos mientras está
+  cerrado. El administrador de escenas lo usa para pausar el juego.
+
+#### Detección de modalidad
+
+`input/modality.ts` decide la entrada con una función pura, `detectModality`, a partir de
+las capacidades del dispositivo:
+
+| Pantalla táctil | Puntero preciso (mouse o trackpad) | Entrada |
+| --------------- | ---------------------------------- | ------- |
+| Sí              | No                                 | Táctil  |
+| Sí              | Sí (laptop con pantalla táctil)    | Mouse   |
+| No              | Cualquiera                         | Mouse   |
+
+`readCapabilities` lee esos datos del navegador (`navigator.maxTouchPoints` y la consulta
+`(pointer: fine)`). Para probar, `?input=touch` o `?input=mouse` en la URL fuerzan la
+entrada. El caso `xr` está reservado para la D6: se detectará con `navigator.xr` antes que
+los otros dos. `main.ts` crea la entrada que corresponde; nada más en el código conoce el
+dispositivo.
+
+#### Celular: orientación y campo de visión
+
+- En vertical, el administrador de escenas pausa el juego y muestra dentro de la escena 3D
+  un panel "Gira tu celular"; la entrada se cierra con `InputGate` y los controles táctiles
+  se ocultan. Al girar a horizontal, el juego sigue donde estaba.
+- `scenes/fieldOfView.ts` ajusta el campo de visión vertical de la cámara: con pantallas
+  anchas se queda en 60°, y si la ventana es angosta lo amplía (hasta 100°) para que las
+  cuatro dianas, el panel y los botones de la bienvenida quepan siempre.
+- La página no hace zoom ni scroll: el viewport desactiva el zoom y el canvas usa
+  `touch-action: none`.
 
 ### Interfaz dentro de la escena 3D
 
 Toda la interfaz (paneles, textos, botones, contador y mira) se dibuja dentro de la escena
-3D. El único elemento HTML es el canvas.
+3D. El único elemento HTML es el canvas, con una excepción: en celular, el joystick y el
+botón "Disparar" son HTML ([ADR-0017](adr/0017-controles-tactiles-en-html.md)), porque el
+celular nunca se usa con lentes.
 
 - **Por qué:** en modo VR el navegador no muestra el HTML que esté encima del canvas. Si la
   interfaz vive en la escena desde el inicio, la D6 no tiene que rehacerla.
@@ -181,12 +220,12 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 
 ## 7. Modalidades de interacción
 
-| Dispositivo | Detección                                         | Apuntar               | Disparar                       |
-| ----------- | ------------------------------------------------- | --------------------- | ------------------------------ |
-| Meta Quest  | `navigator.xr.isSessionSupported('immersive-vr')` | Control o mano (rayo) | Gatillo                        |
-| Celular     | Pantalla táctil                                   | Joystick de nipplejs  | Botón en pantalla              |
-| Escritorio  | Por defecto                                       | Ratón                 | Clic                           |
-| Cardboard   | Por definir                                       | Mirada                | Por investigar (sin controles) |
+| Dispositivo     | Detección                                          | Apuntar                                         | Disparar                                      |
+| --------------- | -------------------------------------------------- | ----------------------------------------------- | --------------------------------------------- |
+| Meta Quest (D6) | `navigator.xr.isSessionSupported('immersive-vr')`  | Control o mano (rayo)                           | Gatillo                                       |
+| Celular (D5)    | Pantalla táctil y puntero no preciso               | Joystick de nipplejs (esquina inferior derecha) | Botón "Disparar" (esquina inferior izquierda) |
+| Escritorio (D3) | Por defecto, o pantalla táctil con puntero preciso | Mouse                                           | Clic izquierdo                                |
+| Cardboard       | Por definir                                        | Mirada                                          | Por investigar (sin controles)                |
 
 ## 8. Pendientes que afectan la arquitectura
 
