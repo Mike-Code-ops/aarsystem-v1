@@ -34,22 +34,28 @@ npm run build
 
 ## 3. Pruebas unitarias
 
-Vitest sobre la capa `src/core/`, que no depende del navegador, y sobre las funciones puras
-de `src/input/` y `src/scenes/` (detección de modalidad, movimiento de la mira, filtro de
-entrada y campo de visión). Cada módulo tiene su prueba al lado, con el mismo nombre y terminación `.test.ts`. El azar se reemplaza por una secuencia
+Vitest sobre la capa `src/core/`, que no depende del navegador, y sobre la lógica pura
+de `src/input/` y `src/scenes/` (detección de modalidad, movimiento de la mira, rayo del
+control, controles de RV, selector y filtro de entrada, campo de visión, ajuste de altura
+en RV y contador de FPS). Cada módulo tiene su prueba al lado, con el mismo nombre y terminación `.test.ts`. El azar se reemplaza por una secuencia
 fija con semilla, así que una falla siempre se puede reproducir.
 
-| Archivo                          | Qué comprueba                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/core/factorSets.test.ts`    | Los tres grupos en orden de dificultad; ids y etiquetas únicos; el id coincide con sus tablas; la tabla del 10 está en el primer grupo.                                                                                                                                                                                                                                                                                                                                          |
-| `src/core/random.test.ts`        | La misma semilla da la misma secuencia; valores en [0, 1); `randomInt` respeta los extremos; `shuffle` da una permutación sin tocar la entrada.                                                                                                                                                                                                                                                                                                                                  |
-| `src/core/listGenerator.test.ts` | Los distractores cercanos son positivos, distintos de la respuesta, salen de las tablas del 1 al 10 y siempre alcanzan tres para cada tabla de cada grupo y b del 1 al 10; solo se amplía a b ± 3 y a ± 2 cuando hace falta; `isTableProduct` distingue productos de las tablas; con 300 semillas por grupo, toda lista generada cumple las reglas; producto correcto y cuatro opciones distintas; la misma semilla da la misma lista y semillas distintas dan listas distintas. |
-| `src/core/exerciseLists.test.ts` | Ids de lista únicos y una lista por grupo; cada lista guardada cumple todas las reglas (10 ejercicios, un factor del grupo y otro del 1 al 10, sin repetidos ni a × b / b × a, a lo más un × 1, todas las tablas del grupo, la correcta en las cuatro posiciones y distractores cercanos de las tablas del 1 al 10); cada lista es exactamente la que produce su semilla.                                                                                                        |
-| `src/core/session.test.ts`       | La sesión tiene 10 preguntas, guarda el id de la lista y empieza en la primera; mide el tiempo de respuesta con un reloj falso, lo reinicia en cada pregunta y lo redondea; no acepta respuestas antes de mostrar la pregunta ni después de terminar; registra la opción elegida y si fue correcta; no modifica el estado anterior; cuenta bien los aciertos; termina justo después de la décima.                                                                                |
-| `src/input/modality.test.ts`     | Celular (táctil sin puntero preciso) usa táctil; escritorio y laptop con pantalla táctil usan mouse; sin datos, mouse; `?input=` fuerza táctil o mouse; valores desconocidos y `xr` se ignoran hasta la D6.                                                                                                                                                                                                                                                                      |
-| `src/input/aimMotion.test.ts`    | La mira va en la dirección del joystick; a fondo recorre la velocidad configurada; más inclinación y más tiempo mueven más; misma velocidad visual en pantallas anchas; no se mueve dentro de la zona muerta ni sin tiempo; nunca sale de la pantalla; una inclinación mayor a 1 cuenta como 1.                                                                                                                                                                                  |
-| `src/input/InputGate.test.ts`    | Abierto deja pasar disparos y apuntado; cerrado los descarta y al reabrir vuelven a pasar; reenvía `waitForRelease` y la cancelación de la suscripción.                                                                                                                                                                                                                                                                                                                          |
-| `src/scenes/fieldOfView.test.ts` | En pantallas anchas se queda en 60°; en angostas se amplía lo justo para que quepa el área de juego; en cualquier pantalla horizontal el área de juego cabe; nunca pasa de 100°.                                                                                                                                                                                                                                                                                                 |
+| Archivo                            | Qué comprueba                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/factorSets.test.ts`      | Los tres grupos en orden de dificultad; ids y etiquetas únicos; el id coincide con sus tablas; la tabla del 10 está en el primer grupo.                                                                                                                                                                                                                                                                                                                                          |
+| `src/core/random.test.ts`          | La misma semilla da la misma secuencia; valores en [0, 1); `randomInt` respeta los extremos; `shuffle` da una permutación sin tocar la entrada.                                                                                                                                                                                                                                                                                                                                  |
+| `src/core/listGenerator.test.ts`   | Los distractores cercanos son positivos, distintos de la respuesta, salen de las tablas del 1 al 10 y siempre alcanzan tres para cada tabla de cada grupo y b del 1 al 10; solo se amplía a b ± 3 y a ± 2 cuando hace falta; `isTableProduct` distingue productos de las tablas; con 300 semillas por grupo, toda lista generada cumple las reglas; producto correcto y cuatro opciones distintas; la misma semilla da la misma lista y semillas distintas dan listas distintas. |
+| `src/core/exerciseLists.test.ts`   | Ids de lista únicos y una lista por grupo; cada lista guardada cumple todas las reglas (10 ejercicios, un factor del grupo y otro del 1 al 10, sin repetidos ni a × b / b × a, a lo más un × 1, todas las tablas del grupo, la correcta en las cuatro posiciones y distractores cercanos de las tablas del 1 al 10); cada lista es exactamente la que produce su semilla.                                                                                                        |
+| `src/core/session.test.ts`         | La sesión tiene 10 preguntas, guarda el id de la lista y empieza en la primera; mide el tiempo de respuesta con un reloj falso, lo reinicia en cada pregunta y lo redondea; no acepta respuestas antes de mostrar la pregunta ni después de terminar; registra la opción elegida y si fue correcta; no modifica el estado anterior; cuenta bien los aciertos; termina justo después de la décima.                                                                                |
+| `src/input/modality.test.ts`       | Celular (táctil sin puntero preciso) usa táctil; escritorio y laptop con pantalla táctil usan mouse; sin datos, mouse; con soporte de `immersive-vr` la modalidad es `xr`, sin importar el puntero; sin soporte nunca es `xr`; `?input=` fuerza táctil o mouse (y desactiva la RV); `xr` no se puede forzar; `screenModality` conserva la regla de pantalla aunque haya RV.                                                                                                      |
+| `src/input/aimMotion.test.ts`      | La mira va en la dirección del joystick; a fondo recorre la velocidad configurada; más inclinación y más tiempo mueven más; misma velocidad visual en pantallas anchas; no se mueve dentro de la zona muerta ni sin tiempo; nunca sale de la pantalla; una inclinación mayor a 1 cuenta como 1.                                                                                                                                                                                  |
+| `src/input/InputGate.test.ts`      | Abierto deja pasar disparos y apuntado; cerrado los descarta y al reabrir vuelven a pasar; reenvía `waitForRelease` y la cancelación de la suscripción.                                                                                                                                                                                                                                                                                                                          |
+| `src/scenes/fieldOfView.test.ts`   | En pantallas anchas se queda en 60°; en angostas se amplía lo justo para que quepa el área de juego; en cualquier pantalla horizontal el área de juego cabe; nunca pasa de 100°.                                                                                                                                                                                                                                                                                                 |
+| `src/input/controllerRay.test.ts`  | El rayo sale de la posición del control, apunta a su -Z y sigue su orientación; la dirección siempre mide 1; puede escribir en un rayo existente.                                                                                                                                                                                                                                                                                                                                |
+| `src/input/XRInput.test.ts`        | Agrega los dos controles con su línea al jugador; sin control conectado no hay rayo; el rayo sale del control activo y respeta el movimiento del jugador; empieza con la mano derecha y cambia al gatillo que se jale; cada gatillo dispara; `waitForRelease` espera a que se suelten todos; si se desconecta el control activo usa el otro; al liberarse quita los controles.                                                                                                   |
+| `src/input/InputSwitch.test.ts`    | Empieza con la entrada de pantalla; dentro de la RV solo cuentan los controles y al salir vuelve la pantalla; al cambiar ignora el botón presionado; cancela ambas suscripciones y libera ambas entradas.                                                                                                                                                                                                                                                                        |
+| `src/scenes/vrCalibration.test.ts` | Sube al jugador para un niño de pie o sentado, lo baja para alguien más alto, centra la cabeza y la deja exactamente a la altura de diseño.                                                                                                                                                                                                                                                                                                                                      |
+| `src/scenes/frameRate.test.ts`     | Reporta 72 y 45 FPS con cuadros a ese ritmo; reporta una vez por ventana de tiempo; necesita un primer cuadro para empezar.                                                                                                                                                                                                                                                                                                                                                      |
 
 ## 4. Pruebas de integración
 
@@ -61,16 +67,24 @@ Todas las pruebas manuales se hacen en local, con el servidor de desarrollo; la 
 publicada en Vercel llega hasta la D11.
 
 - **Escritorio:** `npm run dev` y abrir `http://localhost:5173`.
-- **Celular y Meta Quest:** con el dispositivo en la misma red Wi-Fi que la computadora,
-  correr `npm run dev -- --host` y abrir en el dispositivo la dirección **Network** que
-  muestra la terminal (del tipo `http://192.168.x.x:5173`).
+- **Celular:** con el celular en la misma red Wi-Fi que la computadora, correr
+  `npm run dev -- --host` y abrir en el celular la dirección **Network** que muestra la
+  terminal (del tipo `http://192.168.x.x:5173`).
+- **Meta Quest:** con el Quest en la misma red Wi-Fi, correr `npm run dev:https -- --host` y
+  abrir en el navegador del Quest la dirección **Network**, que ahora empieza con
+  `https://` (del tipo `https://192.168.x.x:5173`).
 
 El juego táctil del celular funciona por `http://` en la red local; no necesita HTTPS.
 
-Pendiente para D6: WebXR solo funciona en un contexto seguro (HTTPS o `localhost`). Por la
-red local la dirección es `http://`, así que el modo VR no estará disponible así. Hay dos
-caminos a evaluar: un certificado local en Vite para servir por HTTPS, o conectar el Quest
-por USB y reenviar el puerto para que lo vea como `localhost`.
+La realidad virtual sí necesita HTTPS: WebXR solo existe en un contexto seguro (HTTPS o
+`localhost`). `npm run dev:https` usa un certificado local generado por Vite
+(`@vitejs/plugin-basic-ssl`). Como ese certificado no lo firma una autoridad conocida, **la
+primera vez** el navegador del Quest muestra un aviso de sitio no seguro: hay que elegir
+"Avanzado" (o "Detalles") y luego "Continuar al sitio". No hace falta cable ni modo
+desarrollador. `npm run dev` sigue sirviendo por `http://` como antes.
+
+Para medir el rendimiento, agrega `?debug=fps` al final de la URL: aparece un contador de
+cuadros por segundo abajo a la izquierda de la vista, también dentro de los lentes.
 
 Para probar los controles táctiles en la computadora (por ejemplo, con la vista de
 dispositivo de Chrome), se puede forzar la entrada con `?input=touch` al final de la URL;
@@ -181,4 +195,43 @@ consola del navegador antes de empezar.
 
 ### Meta Quest (WebXR)
 
-Por definir en D6.
+**Preparación (en la computadora):**
+
+1. Conecta la computadora y el Quest a la **misma red Wi-Fi**.
+2. En la carpeta del proyecto, corre `npm run dev:https -- --host`.
+3. Copia la dirección **Network** que muestra la terminal (del tipo
+   `https://192.168.1.23:5173`).
+4. Si macOS pregunta si permite conexiones entrantes para `node`, responde que sí.
+
+**En el Quest:**
+
+1. Abre el navegador del Quest y escribe la dirección completa, con `https://` y `:5173`.
+2. La primera vez aparece un aviso de conexión no privada: elige "Avanzado" y luego
+   "Continuar al sitio".
+
+**Checklist:**
+
+- [ ] Fuera de la RV se ve la bienvenida con los tres botones de grupo y, abajo al centro,
+      el botón amarillo "Entrar a realidad virtual".
+- [ ] Fuera de la RV el juego responde al puntero del navegador del Quest, como en la D5.
+- [ ] Al pulsar "Entrar a realidad virtual" se entra a los lentes sin errores. El botón HTML
+      no se ve dentro.
+- [ ] Dentro de la RV, las dianas quedan a la altura de los ojos y el panel un poco más
+      arriba, de frente. Funciona igual de pie y sentado.
+- [ ] De cada control sale una línea blanca, y en el punto donde pega el rayo se ve la mira.
+- [ ] Al apuntar a un botón o a una diana, se resalta.
+- [ ] El gatillo de cualquiera de los dos controles dispara; el rayo activo es el del
+      último gatillo usado.
+- [ ] El gatillo que eligió el grupo no contó como respuesta: el contador dice
+      "Pregunta 1 de 10".
+- [ ] Los textos del panel, el contador y los números de las dianas se leen sin esfuerzo.
+- [ ] Al acertar: la diana correcta brilla en verde y el panel dice "¡Muy bien!".
+- [ ] Al fallar a propósito: la diana correcta brilla en verde, la elegida no cambia y el
+      panel dice "¡Casi! a × b = c". Nada rojo ni "incorrecto".
+- [ ] Se juegan las 10 preguntas y se llega a "¡Buen trabajo!" con los aciertos.
+- [ ] "Jugar de nuevo" regresa a la bienvenida, dentro de la RV.
+- [ ] Al salir de la RV (botón del sistema del Quest), se vuelve a la vista normal del
+      navegador, sin errores, y el botón "Entrar a realidad virtual" reaparece.
+- [ ] Se puede volver a entrar a la RV y jugar otra vez.
+- [ ] Con `?debug=fps` en la URL, el contador se ve dentro de los lentes y marca alrededor
+      de 72 FPS durante toda la sesión.

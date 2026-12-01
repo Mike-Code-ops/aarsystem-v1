@@ -108,7 +108,8 @@ dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
 - `scenes/flow.ts` define el orden de las pantallas. Cada escena solo conoce sus propias
   acciones (por ejemplo, `onStart` o `onFinish`), no a las demás escenas.
 - La cámara es una sola, compartida por todas las escenas, en primera persona a 1.6 m del
-  suelo. En VR la posición y la altura las dará el visor.
+  suelo. Vive dentro de un grupo "jugador" que el administrador agrega a la escena que
+  muestra y quita antes de liberarla; en RV ese grupo también lleva los controles.
 
 ### Interfaz de entrada
 
@@ -131,13 +132,22 @@ joystick táctil (D5) y los controles del Quest (D6) se conectan sin cambiar las
   muerta, velocidad según la inclinación y el tiempo, misma velocidad visual en los dos
   ejes y sin salir de la pantalla. El botón produce el mismo evento que el clic, incluido
   `waitForRelease`.
+- `input/XRInput.ts` (Quest, dentro de la RV) toma el rayo del control que jaló el gatillo
+  por última vez, de cualquiera de las dos manos (empieza con la derecha). El gatillo
+  dispara, `waitForRelease` espera a que se suelten todos los gatillos y cada control
+  muestra una línea a lo largo de su rayo. La conversión de la pose del control en rayo
+  está en `input/controllerRay.ts`, una función pura con pruebas.
+- `input/InputSwitch.ts` usa la entrada de pantalla (mouse o táctil) fuera de la RV y los
+  controles dentro de ella, y descarta los disparos de la que no está en uso.
 - `input/InputGate.ts` envuelve cualquier entrada y descarta sus disparos mientras está
   cerrado. El administrador de escenas lo usa para pausar el juego.
 
 #### Detección de modalidad
 
-`input/modality.ts` decide la entrada con una función pura, `detectModality`, a partir de
-las capacidades del dispositivo:
+`input/modality.ts` decide la entrada con funciones puras a partir de las capacidades del
+dispositivo. `detectModality` responde `xr` si el navegador soporta sesiones
+`immersive-vr` (`navigator.xr.isSessionSupported`, que se lee antes y se pasa como dato).
+Si no, o fuera de la RV, `screenModality` aplica esta regla:
 
 | Pantalla táctil | Puntero preciso (mouse o trackpad) | Entrada |
 | --------------- | ---------------------------------- | ------- |
@@ -145,11 +155,28 @@ las capacidades del dispositivo:
 | Sí              | Sí (laptop con pantalla táctil)    | Mouse   |
 | No              | Cualquiera                         | Mouse   |
 
-`readCapabilities` lee esos datos del navegador (`navigator.maxTouchPoints` y la consulta
-`(pointer: fine)`). Para probar, `?input=touch` o `?input=mouse` en la URL fuerzan la
-entrada. El caso `xr` está reservado para la D6: se detectará con `navigator.xr` antes que
-los otros dos. `main.ts` crea la entrada que corresponde; nada más en el código conoce el
-dispositivo.
+`readCapabilities` lee esos datos del navegador (`navigator.maxTouchPoints`, la consulta
+`(pointer: fine)` y WebXR). Para probar, `?input=touch` o `?input=mouse` en la URL fuerzan
+la entrada (y desactivan la RV). `main.ts` crea la entrada que corresponde; nada más en el
+código conoce el dispositivo. Fuera de la RV, el navegador del Quest usa la misma regla que
+cualquier otro.
+
+#### Realidad virtual (Quest)
+
+- **Entrar:** si hay RV, aparece un botón HTML "Entrar a realidad virtual"
+  ([ADR-0018](adr/0018-boton-entrar-rv-en-html.md)). Pide una sesión `immersive-vr` con el
+  espacio de referencia `local-floor` (`scenes/VrSession.ts`). WebXR solo existe en un
+  contexto seguro, por eso en la red local se sirve con HTTPS (`npm run dev:https`).
+- **Dentro:** `InputSwitch` pasa a los controles. En el primer cuadro se ajusta la altura:
+  el jugador se mueve para que el visor quede a 1.6 m y centrado, así el área de juego se ve
+  igual que en pantalla sin importar la estatura o si el niño está sentado
+  ([ADR-0020](adr/0020-rv-jugador-fijo-y-altura.md)). No se camina; solo se gira la cabeza.
+- **Salir:** con el botón del sistema del Quest. El jugador y la cámara vuelven a su lugar,
+  se recalcula la proyección de la ventana, `InputSwitch` regresa a la entrada de pantalla y
+  el botón vuelve a aparecer.
+- **Rendimiento:** foveación al máximo (`setFoveation(1)`) y la resolución por defecto del
+  visor. Con `?debug=fps`, un contador de cuadros por segundo cuelga de la cámara y se ve
+  también dentro de los lentes. La meta es 72 FPS estables.
 
 #### Celular: orientación y campo de visión
 
@@ -165,12 +192,14 @@ dispositivo.
 ### Interfaz dentro de la escena 3D
 
 Toda la interfaz (paneles, textos, botones, contador y mira) se dibuja dentro de la escena
-3D. El único elemento HTML es el canvas, con una excepción: en celular, el joystick y el
-botón "Disparar" son HTML ([ADR-0017](adr/0017-controles-tactiles-en-html.md)), porque el
-celular nunca se usa con lentes.
+3D. El único elemento HTML es el canvas, con dos excepciones que nunca se ven dentro de los
+lentes: en celular, el joystick y el botón "Disparar"
+([ADR-0017](adr/0017-controles-tactiles-en-html.md)); y el botón "Entrar a realidad
+virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entrar-rv-en-html.md)).
 
-- **Por qué:** en modo VR el navegador no muestra el HTML que esté encima del canvas. Si la
-  interfaz vive en la escena desde el inicio, la D6 no tiene que rehacerla.
+- **Por qué:** en modo VR el navegador no muestra el HTML que esté encima del canvas. Como la
+  interfaz vive en la escena desde la D3, en RV se ve igual sin rehacerla: los textos miden
+  entre 0.2 y 0.6 m a 5 m de distancia, de sobra para leerse en los lentes.
 - **Cómo:** cada panel es un plano con una `CanvasTexture`, donde se dibujan el fondo y el
   texto (`scenes/ui/TextPanel.ts`). Los botones y las dianas se seleccionan con
   raycasting (`scenes/AimController.ts`), que también coloca la mira donde pega el rayo y la
@@ -220,16 +249,17 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 
 ## 7. Modalidades de interacción
 
-| Dispositivo     | Detección                                          | Apuntar                                         | Disparar                                      |
-| --------------- | -------------------------------------------------- | ----------------------------------------------- | --------------------------------------------- |
-| Meta Quest (D6) | `navigator.xr.isSessionSupported('immersive-vr')`  | Control o mano (rayo)                           | Gatillo                                       |
-| Celular (D5)    | Pantalla táctil y puntero no preciso               | Joystick de nipplejs (esquina inferior derecha) | Botón "Disparar" (esquina inferior izquierda) |
-| Escritorio (D3) | Por defecto, o pantalla táctil con puntero preciso | Mouse                                           | Clic izquierdo                                |
-| Cardboard       | Por definir                                        | Mirada                                          | Por investigar (sin controles)                |
+| Dispositivo            | Detección                                                                             | Apuntar                                         | Disparar                                      |
+| ---------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------- |
+| Meta Quest en RV (D6)  | `navigator.xr.isSessionSupported('immersive-vr')` y botón "Entrar a realidad virtual" | Rayo del control (cualquier mano)               | Gatillo                                       |
+| Meta Quest fuera de RV | Misma regla que los demás navegadores                                                 | Según la regla de pantalla                      | Según la regla de pantalla                    |
+| Celular (D5)           | Pantalla táctil y puntero no preciso                                                  | Joystick de nipplejs (esquina inferior derecha) | Botón "Disparar" (esquina inferior izquierda) |
+| Escritorio (D3)        | Por defecto, o pantalla táctil con puntero preciso                                    | Mouse                                           | Clic izquierdo                                |
+| Cardboard              | No soportado ([ADR-0019](adr/0019-cardboard.md), propuesto)                           | Mirada                                          | Botón del visor                               |
 
 ## 8. Pendientes que afectan la arquitectura
 
-- Soporte de Cardboard: viabilidad de WebXR en celulares y mecánica sin controles.
+- Cardboard: investigado; la recomendación es no usarlo en el estudio ([ADR-0019](adr/0019-cardboard.md)).
 - Captura de pretest y postest: pantalla en la app o archivo que se importa.
 - Si se registra un cuestionario de caritas (Smileyometer) para la parte cualitativa.
 

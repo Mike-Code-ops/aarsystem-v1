@@ -9,8 +9,9 @@ El juego es de tiro con arco: el niño ve una multiplicación en un panel flotan
 la diana que tiene el resultado correcto. Funciona en Meta Quest (WebXR), en celular
 (joystick táctil) y en escritorio (teclado y mouse).
 
-Estado: en desarrollo. Ya se puede jugar con figuras simples en escritorio (mouse) y en
-celular (joystick y botón "Disparar", en horizontal): se elige un grupo de tablas (2-5-10,
+Estado: en desarrollo. Ya se puede jugar con figuras simples en escritorio (mouse), en
+celular (joystick y botón "Disparar", en horizontal) y en los lentes Meta Quest (realidad
+virtual, apuntando y disparando con los controles): se elige un grupo de tablas (2-5-10,
 3-4 o 6-7-8-9) y se responde una lista fija de diez multiplicaciones, con retroalimentación
 positiva después de cada disparo. El juego elige solo la entrada según el dispositivo.
 
@@ -41,11 +42,18 @@ abre en el celular la dirección **Network** que muestra la terminal. Los pasos 
 están en [docs/pruebas.md](docs/pruebas.md). Para probar los controles táctiles en la
 computadora, agrega `?input=touch` a la URL.
 
+Para jugar en el **Meta Quest**, que necesita HTTPS para la realidad virtual, corre
+`npm run dev:https -- --host` y abre en el navegador del Quest la dirección **Network**, que
+empieza con `https://`. La primera vez hay que aceptar el aviso de sitio no seguro (el
+certificado es local). Luego pulsa "Entrar a realidad virtual". Con `?debug=fps` en la URL
+se ve un contador de cuadros por segundo.
+
 ## Scripts disponibles
 
 | Comando                | Qué hace                                                       |
 | ---------------------- | -------------------------------------------------------------- |
 | `npm run dev`          | Servidor de desarrollo con recarga automática.                 |
+| `npm run dev:https`    | Igual, pero con HTTPS y un certificado local (para el Quest).  |
 | `npm run build`        | Revisa los tipos y compila la versión de producción a `dist/`. |
 | `npm run preview`      | Sirve la versión compilada para revisarla localmente.          |
 | `npm run typecheck`    | Revisa los tipos de TypeScript sin compilar.                   |
@@ -72,10 +80,13 @@ src/
 │  └─ *.test.ts          pruebas unitarias
 ├─ input/                entrada
 │  ├─ types.ts           interfaz común de apuntar y disparar
-│  ├─ modality.ts        elige mouse o táctil según el dispositivo
+│  ├─ modality.ts        detecta realidad virtual y elige mouse o táctil
 │  ├─ MouseInput.ts      implementación con mouse
 │  ├─ TouchInput.ts      joystick (nipplejs) y botón "Disparar" en celular
 │  ├─ aimMotion.ts       movimiento de la mira con el joystick
+│  ├─ XRInput.ts         controles del Quest dentro de la realidad virtual
+│  ├─ controllerRay.ts   rayo a partir de la pose del control
+│  ├─ InputSwitch.ts     cambia entre la entrada de pantalla y la de RV
 │  └─ InputGate.ts       pausa la entrada (celular en vertical)
 ├─ scenes/               presentación con Three.js
 │  ├─ SceneManager.ts    cambia de escena y libera la memoria de la anterior
@@ -86,6 +97,9 @@ src/
 │  ├─ AimController.ts   mira y selección por raycasting
 │  ├─ fieldOfView.ts     campo de visión para pantallas angostas
 │  ├─ RotateNotice.ts    aviso "Gira tu celular"
+│  ├─ VrSession.ts       entrar y salir de la RV, botón y ajuste de altura
+│  ├─ vrCalibration.ts   cálculo del ajuste de altura en RV
+│  ├─ FpsMeter.ts        contador de FPS (?debug=fps)
 │  ├─ objects/           objetos del juego (dianas)
 │  └─ ui/                paneles, botones y paleta dibujados dentro de la escena
 ├─ data/                 cola local, cliente de Supabase y sincronización (desde D7)
