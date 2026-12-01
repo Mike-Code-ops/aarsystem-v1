@@ -4,6 +4,7 @@ import { TouchInput } from './input/TouchInput';
 import { XRInput } from './input/XRInput';
 import { detectModality, readCapabilities, screenModality } from './input/modality';
 import type { AimInput } from './input/types';
+import { FpsMeter } from './scenes/FpsMeter';
 import { SceneManager } from './scenes/SceneManager';
 import { VrSession } from './scenes/VrSession';
 import { showWelcome } from './scenes/flow';
@@ -48,8 +49,14 @@ const phoneInPortrait = (): boolean =>
 const scenes = new SceneManager({ renderer, camera, player, input, mustRotate: phoneInPortrait });
 showWelcome(scenes);
 
+const fps =
+  new URLSearchParams(window.location.search).get('debug') === 'fps'
+    ? new FpsMeter(camera)
+    : undefined;
+
 // setAnimationLoop instead of requestAnimationFrame: WebXR requires it.
 renderer.setAnimationLoop((time, frame) => {
   vr?.update(frame);
   scenes.frame(time);
+  fps?.tick(time);
 });
