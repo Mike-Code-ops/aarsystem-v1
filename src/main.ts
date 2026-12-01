@@ -4,7 +4,7 @@ import { readCapabilities, screenModality } from './input/modality';
 import type { AimInput } from './input/types';
 import { SceneManager } from './scenes/SceneManager';
 import { showWelcome } from './scenes/flow';
-import { createCamera, createRenderer, fitToWindow } from './scenes/viewport';
+import { createCamera, createPlayer, createRenderer, fitToWindow } from './scenes/viewport';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
 if (!canvas) {
@@ -13,6 +13,7 @@ if (!canvas) {
 
 const renderer = createRenderer(canvas);
 const camera = createCamera();
+const player = createPlayer(camera);
 fitToWindow(renderer, camera);
 
 const capabilities = await readCapabilities();
@@ -21,7 +22,7 @@ const input: AimInput = onScreen === 'touch' ? new TouchInput(canvas) : new Mous
 const phoneInPortrait = (): boolean =>
   onScreen === 'touch' && window.innerHeight > window.innerWidth;
 
-const scenes = new SceneManager(renderer, camera, input, phoneInPortrait);
+const scenes = new SceneManager({ renderer, camera, player, input, mustRotate: phoneInPortrait });
 showWelcome(scenes);
 
 // setAnimationLoop instead of requestAnimationFrame: WebXR requires it.
