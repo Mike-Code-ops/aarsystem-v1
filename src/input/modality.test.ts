@@ -1,33 +1,62 @@
 import { describe, expect, it } from 'vitest';
-import { detectModality } from './modality';
+import { detectModality, screenModality, type DeviceCapabilities } from './modality';
+
+const PHONE: DeviceCapabilities = { hasTouch: true, finePointer: false, immersiveVr: false };
+const DESKTOP: DeviceCapabilities = { hasTouch: false, finePointer: true, immersiveVr: false };
+const TOUCH_LAPTOP: DeviceCapabilities = { hasTouch: true, finePointer: true, immersiveVr: false };
+const UNKNOWN: DeviceCapabilities = { hasTouch: false, finePointer: false, immersiveVr: false };
 
 describe('detectModality', () => {
   it('uses touch on a phone or tablet: touch screen and coarse pointer', () => {
-    expect(detectModality({ hasTouch: true, finePointer: false })).toBe('touch');
+    expect(detectModality(PHONE)).toBe('touch');
   });
 
   it('uses the mouse on a desktop without touch', () => {
-    expect(detectModality({ hasTouch: false, finePointer: true })).toBe('mouse');
+    expect(detectModality(DESKTOP)).toBe('mouse');
   });
 
   it('keeps the mouse on a laptop with a touch screen', () => {
-    expect(detectModality({ hasTouch: true, finePointer: true })).toBe('mouse');
+    expect(detectModality(TOUCH_LAPTOP)).toBe('mouse');
   });
 
   it('falls back to the mouse when nothing is known', () => {
-    expect(detectModality({ hasTouch: false, finePointer: false })).toBe('mouse');
+    expect(detectModality(UNKNOWN)).toBe('mouse');
   });
 
-  it('lets ?input= force touch or mouse for testing', () => {
-    expect(detectModality({ hasTouch: false, finePointer: true, override: 'touch' })).toBe('touch');
-    expect(detectModality({ hasTouch: true, finePointer: false, override: 'mouse' })).toBe('mouse');
+  it('uses xr whenever immersive VR is supported, whatever the pointer looks like', () => {
+    expect(detectModality({ ...DESKTOP, immersiveVr: true })).toBe('xr');
+    expect(detectModality({ ...PHONE, immersiveVr: true })).toBe('xr');
+    expect(detectModality({ ...UNKNOWN, immersiveVr: true })).toBe('xr');
   });
 
-  it('ignores unknown overrides, and xr cannot be forced until D6', () => {
-    expect(detectModality({ hasTouch: true, finePointer: false, override: 'joystick' })).toBe(
-      'touch',
-    );
-    expect(detectModality({ hasTouch: false, finePointer: true, override: 'xr' })).toBe('mouse');
-    expect(detectModality({ hasTouch: true, finePointer: false, override: null })).toBe('touch');
+  it('does not use xr without immersive VR support', () => {
+    for (const capabilities of [PHONE, DESKTOP, TOUCH_LAPTOP, UNKNOWN]) {
+      expect(detectModality(capabilities)).not.toBe('xr');
+    }
+  });
+
+  it('lets ?input= force touch or mouse for testing, even with VR', () => {
+    expect(detectModality({ ...DESKTOP, override: 'touch' })).toBe('touch');
+    expect(detectModality({ ...PHONE, override: 'mouse' })).toBe('mouse');
+    expect(detectModality({ ...DESKTOP, immersiveVr: true, override: 'mouse' })).toBe('mouse');
+  });
+
+  it('ignores unknown overrides, and xr cannot be forced', () => {
+    expect(detectModality({ ...PHONE, override: 'joystick' })).toBe('touch');
+    expect(detectModality({ ...DESKTOP, override: 'xr' })).toBe('mouse');
+    expect(detectModality({ ...DESKTOP, immersiveVr: true, override: 'xr' })).toBe('xr');
+    expect(detectModality({ ...PHONE, override: null })).toBe('touch');
+  });
+});
+
+describe('screenModality', () => {
+  it('applies the same rule as before VR existed, ignoring VR support', () => {
+    expect(screenModality({ ...PHONE, immersiveVr: true })).toBe('touch');
+    expect(screenModality({ ...DESKTOP, immersiveVr: true })).toBe('mouse');
+    expect(screenModality({ ...TOUCH_LAPTOP, immersiveVr: true })).toBe('mouse');
+  });
+
+  it('respects ?input=', () => {
+    expect(screenModality({ ...DESKTOP, override: 'touch' })).toBe('touch');
   });
 });

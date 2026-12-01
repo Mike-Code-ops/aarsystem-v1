@@ -1,21 +1,31 @@
-/**
- * How the player aims and shoots. "xr" is reserved for D6 (Quest controllers): it will be
- * detected with navigator.xr before the other two. Until then it is never returned.
- */
+/** How the player aims and shoots. "xr" means virtual reality is available (Quest). */
 export type InputModality = 'mouse' | 'touch' | 'xr';
+/** Input used on a normal screen, which also covers a headset browser outside VR. */
+export type ScreenModality = Exclude<InputModality, 'xr'>;
 
 export interface DeviceCapabilities {
   /** The device has a touch screen. */
   readonly hasTouch: boolean;
   /** The main pointer is precise (mouse or trackpad), not a finger. */
   readonly finePointer: boolean;
+  /** navigator.xr.isSessionSupported('immersive-vr') answered yes. */
+  readonly immersiveVr: boolean;
   /** Value of ?input= in the URL, to force a modality while testing. */
   readonly override?: string | null;
 }
 
-const FORCEABLE: readonly InputModality[] = ['mouse', 'touch'];
+const FORCEABLE: readonly ScreenModality[] = ['mouse', 'touch'];
 
+/** "xr" when the device can enter VR; otherwise the screen modality. */
 export function detectModality(capabilities: DeviceCapabilities): InputModality {
+  if (!isForced(capabilities) && capabilities.immersiveVr) {
+    return 'xr';
+  }
+  return screenModality(capabilities);
+}
+
+/** Input outside VR: the same rule on every device, headset browsers included. */
+export function screenModality(capabilities: DeviceCapabilities): ScreenModality {
   const forced = FORCEABLE.find((modality) => modality === capabilities.override);
   if (forced) {
     return forced;
@@ -27,11 +37,25 @@ export function detectModality(capabilities: DeviceCapabilities): InputModality 
   return 'mouse';
 }
 
-/** Reads the capabilities of the current browser. */
-export function readCapabilities(): DeviceCapabilities {
+function isForced(capabilities: DeviceCapabilities): boolean {
+  return FORCEABLE.some((modality) => modality === capabilities.override);
+}
+
+/** Reads the capabilities of the current browser. Asks WebXR, so it is asynchronous. */
+export async function readCapabilities(): Promise<DeviceCapabilities> {
   return {
     hasTouch: navigator.maxTouchPoints > 0,
     finePointer: window.matchMedia('(pointer: fine)').matches,
+    immersiveVr: await supportsImmersiveVr(),
     override: new URLSearchParams(window.location.search).get('input'),
   };
+}
+
+async function supportsImmersiveVr(): Promise<boolean> {
+  try {
+    // navigator.xr only exists in secure contexts (https or localhost) on WebXR browsers.
+    return (await navigator.xr?.isSessionSupported('immersive-vr')) ?? false;
+  } catch {
+    return false;
+  }
 }
