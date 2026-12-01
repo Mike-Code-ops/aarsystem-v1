@@ -1,8 +1,11 @@
+import { InputSwitch } from './input/InputSwitch';
 import { MouseInput } from './input/MouseInput';
 import { TouchInput } from './input/TouchInput';
-import { readCapabilities, screenModality } from './input/modality';
+import { XRInput } from './input/XRInput';
+import { detectModality, readCapabilities, screenModality } from './input/modality';
 import type { AimInput } from './input/types';
 import { SceneManager } from './scenes/SceneManager';
+import { VrSession } from './scenes/VrSession';
 import { showWelcome } from './scenes/flow';
 import { createCamera, createPlayer, createRenderer, fitToWindow } from './scenes/viewport';
 
@@ -14,16 +17,39 @@ if (!canvas) {
 const renderer = createRenderer(canvas);
 const camera = createCamera();
 const player = createPlayer(camera);
-fitToWindow(renderer, camera);
+const resize = fitToWindow(renderer, camera);
 
 const capabilities = await readCapabilities();
 const onScreen = screenModality(capabilities);
-const input: AimInput = onScreen === 'touch' ? new TouchInput(canvas) : new MouseInput(canvas);
+const screenInput: AimInput =
+  onScreen === 'touch' ? new TouchInput(canvas) : new MouseInput(canvas);
+
+// With VR available, the screen input still works until the player enters VR.
+let input = screenInput;
+let vr: VrSession | undefined;
+if (detectModality(capabilities) === 'xr') {
+  const inputs = new InputSwitch(screenInput, new XRInput(renderer, player));
+  input = inputs;
+  vr = new VrSession({
+    renderer,
+    camera,
+    player,
+    onEnter: () => inputs.useXr(true),
+    onExit: () => {
+      inputs.useXr(false);
+      resize();
+    },
+  });
+}
+
 const phoneInPortrait = (): boolean =>
-  onScreen === 'touch' && window.innerHeight > window.innerWidth;
+  onScreen === 'touch' && !renderer.xr.isPresenting && window.innerHeight > window.innerWidth;
 
 const scenes = new SceneManager({ renderer, camera, player, input, mustRotate: phoneInPortrait });
 showWelcome(scenes);
 
 // setAnimationLoop instead of requestAnimationFrame: WebXR requires it.
-renderer.setAnimationLoop(scenes.frame);
+renderer.setAnimationLoop((time, frame) => {
+  vr?.update(frame);
+  scenes.frame(time);
+});
