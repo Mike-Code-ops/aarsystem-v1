@@ -1,0 +1,116 @@
+import { Group, PerspectiveCamera, Raycaster, Vector3, type WebGLRenderer } from 'three';
+import { describe, expect, it } from 'vitest';
+import { XRInput } from './XRInput';
+
+/** A renderer whose only WebXR part is getController, enough to drive XRInput. */
+function setup() {
+  const controllers = [new Group(), new Group()];
+  const renderer = { xr: { getController: (index: number) => controllers[index] } };
+  const player = new Group();
+  const input = new XRInput(renderer as unknown as WebGLRenderer, player);
+  let shots = 0;
+  input.onShoot(() => shots++);
+  // Event types belong to three's XR map; the cast keeps the helper short.
+  const fire = (index: number, type: string, handedness: XRHandedness = 'right') =>
+    controllers[index].dispatchEvent({ type, data: { handedness } } as never);
+  return { controllers, player, input, fire, shots: () => shots };
+}
+
+function aimFrom(input: XRInput): Raycaster | null {
+  const raycaster = new Raycaster();
+  return input.aim(raycaster, new PerspectiveCamera()) ? raycaster : null;
+}
+
+describe('XRInput', () => {
+  it('adds both controllers, each with a ray line, to the player', () => {
+    const { controllers, player } = setup();
+    for (const controller of controllers) {
+      expect(controller.parent).toBe(player);
+      expect(controller.children).toHaveLength(1);
+    }
+  });
+
+  it('has no aim until a controller connects', () => {
+    const { input, fire } = setup();
+    expect(aimFrom(input)).toBeNull();
+    fire(0, 'connected');
+    expect(aimFrom(input)).not.toBeNull();
+  });
+
+  it('aims from the active controller pose', () => {
+    const { controllers, input, fire } = setup();
+    controllers[1].position.set(0.2, 1.1, -0.3);
+    fire(1, 'connected');
+    const ray = aimFrom(input)!.ray;
+    expect(ray.origin.distanceTo(new Vector3(0.2, 1.1, -0.3))).toBeCloseTo(0);
+    expect(ray.direction.z).toBeCloseTo(-1);
+  });
+
+  it('prefers the right hand and switches to whichever trigger is pulled', () => {
+    const { controllers, input, fire } = setup();
+    controllers[0].position.set(-0.3, 1, 0);
+    controllers[1].position.set(0.3, 1, 0);
+    fire(0, 'connected', 'right');
+    fire(1, 'connected', 'left');
+    expect(aimFrom(input)!.ray.origin.x).toBeCloseTo(-0.3);
+    fire(1, 'selectstart', 'left');
+    expect(aimFrom(input)!.ray.origin.x).toBeCloseTo(0.3);
+  });
+
+  it('shoots on each trigger pull', () => {
+    const { fire, shots } = setup();
+    fire(0, 'connected');
+    fire(0, 'selectstart');
+    fire(0, 'selectend');
+    fire(0, 'selectstart');
+    expect(shots()).toBe(2);
+  });
+
+  it('waitForRelease ignores the held trigger until it is released', () => {
+    const { input, fire, shots } = setup();
+    fire(0, 'connected');
+    fire(0, 'selectstart');
+    input.waitForRelease();
+    fire(1, 'selectstart', 'left'); // another trigger while the first is still held
+    expect(shots()).toBe(1);
+    fire(0, 'selectend');
+    fire(1, 'selectend', 'left');
+    fire(0, 'selectstart');
+    expect(shots()).toBe(2);
+  });
+
+  it('waitForRelease does nothing when no trigger is held', () => {
+    const { input, fire, shots } = setup();
+    fire(0, 'connected');
+    input.waitForRelease();
+    fire(0, 'selectstart');
+    expect(shots()).toBe(1);
+  });
+
+  it('falls back to the other controller when the active one disconnects', () => {
+    const { controllers, input, fire } = setup();
+    controllers[1].position.set(0.5, 0, 0);
+    fire(0, 'connected', 'right');
+    fire(1, 'connected', 'left');
+    fire(0, 'disconnected');
+    expect(aimFrom(input)!.ray.origin.x).toBeCloseTo(0.5);
+    fire(1, 'disconnected', 'left');
+    expect(aimFrom(input)).toBeNull();
+  });
+
+  it('removes the controllers and stops shooting when disposed', () => {
+    const { controllers, player, input, fire, shots } = setup();
+    input.dispose();
+    expect(player.children).toHaveLength(0);
+    expect(controllers[0].children).toHaveLength(0);
+    fire(0, 'selectstart');
+    expect(shots()).toBe(0);
+  });
+
+  it('uses the player transform, so moving the player moves the ray', () => {
+    const { player, input, fire } = setup();
+    fire(0, 'connected');
+    player.position.set(0, 0.4, 0);
+    expect(aimFrom(input)!.ray.origin.y).toBeCloseTo(0.4);
+  });
+});
