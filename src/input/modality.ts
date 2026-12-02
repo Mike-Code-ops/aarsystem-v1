@@ -45,6 +45,14 @@ function isForced(capabilities: DeviceCapabilities): boolean {
   return FORCEABLE.some((modality) => modality === capabilities.override);
 }
 
+/**
+ * On a device with VR (Meta Quest) the game is only played inside VR: outside it the
+ * welcome shows a notice instead of the difficulties. ?input= turns the rule off for tests.
+ */
+export function mustEnterVrToPlay(capabilities: DeviceCapabilities, inVr: boolean): boolean {
+  return detectModality(capabilities) === 'xr' && !inVr;
+}
+
 /** Reads the capabilities of the current browser. Asks WebXR, so it is asynchronous. */
 export async function readCapabilities(): Promise<DeviceCapabilities> {
   return {

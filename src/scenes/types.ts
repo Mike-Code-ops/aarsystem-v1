@@ -5,6 +5,8 @@ import type { AimInput } from '../input/types';
 export interface SceneContext {
   readonly camera: PerspectiveCamera;
   readonly input: AimInput;
+  /** True on a device with VR while outside it: the game cannot be played there. */
+  readonly mustEnterVr: () => boolean;
 }
 
 export interface AppScene {

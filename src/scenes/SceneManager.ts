@@ -22,6 +22,8 @@ export interface SceneManagerOptions {
   readonly backdrop?: Backdrop;
   /** True while a phone is in portrait: the game pauses behind "Gira tu celular". */
   readonly mustRotate?: () => boolean;
+  /** True on a device with VR while outside it; the welcome then only shows a notice. */
+  readonly mustEnterVr?: () => boolean;
 }
 
 /**
@@ -41,13 +43,21 @@ export class SceneManager {
   private lastTime?: number;
   private rotateNotice?: Scene;
 
-  constructor({ renderer, camera, player, input, backdrop, mustRotate }: SceneManagerOptions) {
+  constructor({
+    renderer,
+    camera,
+    player,
+    input,
+    backdrop,
+    mustRotate,
+    mustEnterVr,
+  }: SceneManagerOptions) {
     this.renderer = renderer;
     this.player = player;
     this.backdrop = backdrop;
     this.mustRotate = mustRotate ?? (() => false);
     this.gate = new InputGate(input);
-    this.context = { camera, input: this.gate };
+    this.context = { camera, input: this.gate, mustEnterVr: mustEnterVr ?? (() => false) };
   }
 
   /** The change happens at the start of the next frame, never inside an input handler. */

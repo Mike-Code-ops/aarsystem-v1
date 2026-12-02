@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { detectModality, screenModality, type DeviceCapabilities } from './modality';
+import {
+  detectModality,
+  mustEnterVrToPlay,
+  screenModality,
+  type DeviceCapabilities,
+} from './modality';
 
 const PHONE: DeviceCapabilities = { hasTouch: true, finePointer: false, immersiveVr: false };
 const DESKTOP: DeviceCapabilities = { hasTouch: false, finePointer: true, immersiveVr: false };
@@ -67,5 +72,29 @@ describe('screenModality', () => {
   it('respects ?input=, also on a device with VR', () => {
     expect(screenModality({ ...DESKTOP, override: 'touch' })).toBe('touch');
     expect(screenModality({ ...PHONE, immersiveVr: true, override: 'touch' })).toBe('touch');
+  });
+});
+
+describe('mustEnterVrToPlay', () => {
+  const QUEST: DeviceCapabilities = { ...PHONE, immersiveVr: true };
+
+  it('blocks playing outside VR on a device with VR', () => {
+    expect(mustEnterVrToPlay(QUEST, false)).toBe(true);
+  });
+
+  it('lets the child play once inside VR', () => {
+    expect(mustEnterVrToPlay(QUEST, true)).toBe(false);
+  });
+
+  it('never blocks a phone or a computer without VR', () => {
+    for (const capabilities of [PHONE, DESKTOP, TOUCH_LAPTOP, UNKNOWN]) {
+      expect(mustEnterVrToPlay(capabilities, false)).toBe(false);
+    }
+  });
+
+  it('can be turned off with ?input= for testing on a computer with a VR emulator', () => {
+    expect(mustEnterVrToPlay({ ...DESKTOP, immersiveVr: true, override: 'mouse' }, false)).toBe(
+      false,
+    );
   });
 });

@@ -2,7 +2,12 @@ import { InputSwitch } from './input/InputSwitch';
 import { MouseInput } from './input/MouseInput';
 import { TouchInput } from './input/TouchInput';
 import { XRInput } from './input/XRInput';
-import { detectModality, readCapabilities, screenModality } from './input/modality';
+import {
+  detectModality,
+  mustEnterVrToPlay,
+  readCapabilities,
+  screenModality,
+} from './input/modality';
 import type { AimInput } from './input/types';
 import { FpsMeter } from './scenes/FpsMeter';
 import { SceneManager } from './scenes/SceneManager';
@@ -40,6 +45,8 @@ if (detectModality(capabilities) === 'xr') {
     onExit: () => {
       inputs.useXr(false);
       resize();
+      // Outside VR the game cannot be played on this device, so it goes back to the notice.
+      showWelcome(scenes);
     },
   });
 }
@@ -55,6 +62,7 @@ const scenes = new SceneManager({
   input,
   backdrop: createEnvironment(),
   mustRotate: phoneInPortrait,
+  mustEnterVr: () => mustEnterVrToPlay(capabilities, renderer.xr.isPresenting),
 });
 showWelcome(scenes);
 
