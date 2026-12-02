@@ -8,15 +8,22 @@ export function createSession(list: ExerciseList): SessionState {
       `A session needs ${QUESTIONS_PER_SESSION} exercises, list ${list.id} has ${list.exercises.length}`,
     );
   }
-  return { listId: list.id, exercises: [...list.exercises], answers: [] };
+  return {
+    listId: list.id,
+    exercises: [...list.exercises],
+    answers: [],
+    status: 'inProgress',
+    pausedMs: 0,
+  };
 }
 
+/** True once the session takes no more answers: complete or left early. */
 export function isFinished(state: SessionState): boolean {
-  return state.answers.length >= state.exercises.length;
+  return state.status !== 'inProgress';
 }
 
 export function currentExercise(state: SessionState): Exercise | undefined {
-  return state.exercises[state.answers.length];
+  return isFinished(state) ? undefined : state.exercises[state.answers.length];
 }
 
 /** 1-based number of the question on screen. */
@@ -30,10 +37,8 @@ export function correctCount(state: SessionState): number {
 
 /** Starts the response timer: call it when the current question appears on screen. */
 export function markQuestionShown(state: SessionState, clock: Clock): SessionState {
-  if (isFinished(state)) {
-    throw new Error('The session is already finished');
-  }
-  return { ...state, questionShownAt: clock() };
+  assertInProgress(state);
+  return { ...state, questionShownAt: clock(), pausedMs: 0, pausedAt: undefined };
 }
 
 export function submitAnswer(state: SessionState, chosen: number, clock: Clock): SessionState {
@@ -44,6 +49,9 @@ export function submitAnswer(state: SessionState, chosen: number, clock: Clock):
   if (state.questionShownAt === undefined) {
     throw new Error('The question has not been shown yet');
   }
+  if (state.pausedAt !== undefined) {
+    throw new Error('The timer is paused');
+  }
   if (!exercise.options.includes(chosen)) {
     throw new Error(`${chosen} is not one of the options`);
   }
@@ -51,7 +59,59 @@ export function submitAnswer(state: SessionState, chosen: number, clock: Clock):
     exercise,
     chosen,
     isCorrect: chosen === exercise.answer,
-    responseMs: Math.max(0, Math.round(clock() - state.questionShownAt)),
+    responseMs: Math.max(0, Math.round(clock() - state.questionShownAt - state.pausedMs)),
   };
-  return { ...state, answers: [...state.answers, record], questionShownAt: undefined };
+  const answers = [...state.answers, record];
+  return {
+    ...state,
+    answers,
+    status: answers.length >= state.exercises.length ? 'complete' : 'inProgress',
+    questionShownAt: undefined,
+    pausedMs: 0,
+  };
+}
+
+/** Stops the response timer, for example while the exit confirmation is open. */
+export function pauseQuestionTimer(state: SessionState, clock: Clock): SessionState {
+  if (isFinished(state) || state.questionShownAt === undefined || state.pausedAt !== undefined) {
+    return state;
+  }
+  return { ...state, pausedAt: clock() };
+}
+
+/** Restarts the response timer; the paused time does not count. */
+export function resumeQuestionTimer(state: SessionState, clock: Clock): SessionState {
+  if (state.pausedAt === undefined) {
+    return state;
+  }
+  return {
+    ...state,
+    pausedMs: state.pausedMs + Math.max(0, clock() - state.pausedAt),
+    pausedAt: undefined,
+  };
+}
+
+/**
+ * Leaves the session before the 10th answer. It becomes incomplete, keeps the answers
+ * already given and remembers the question the child was on. A finished session is kept as
+ * it is.
+ */
+export function endSessionEarly(state: SessionState): SessionState {
+  if (isFinished(state)) {
+    return state;
+  }
+  return {
+    ...state,
+    status: 'incomplete',
+    stoppedAtQuestion: currentQuestionNumber(state),
+    questionShownAt: undefined,
+    pausedMs: 0,
+    pausedAt: undefined,
+  };
+}
+
+function assertInProgress(state: SessionState): void {
+  if (isFinished(state)) {
+    throw new Error('The session is already finished');
+  }
 }

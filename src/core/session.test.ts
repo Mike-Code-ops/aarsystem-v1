@@ -5,8 +5,11 @@ import {
   createSession,
   currentExercise,
   currentQuestionNumber,
+  endSessionEarly,
   isFinished,
   markQuestionShown,
+  pauseQuestionTimer,
+  resumeQuestionTimer,
   submitAnswer,
 } from './session';
 import type { Clock, Exercise, ExerciseList, SessionState } from './types';
@@ -157,5 +160,119 @@ describe('end of session', () => {
     expect(() => submitAnswer(finished, exercises[0].answer, clock)).toThrow();
     expect(() => markQuestionShown(finished, clock)).toThrow();
     expect(finished.answers).toHaveLength(10);
+  });
+});
+
+describe('session status', () => {
+  it('starts in progress and becomes complete with the tenth answer', () => {
+    const session = createSession(testList);
+    expect(session.status).toBe('inProgress');
+    expect(answerAll(session, Array(9).fill(true)).status).toBe('inProgress');
+    const complete = answerAll(session, Array(10).fill(true));
+    expect(complete.status).toBe('complete');
+    expect(complete.stoppedAtQuestion).toBeUndefined();
+  });
+});
+
+describe('endSessionEarly', () => {
+  it('leaves the session incomplete, keeping its answers and the question it stopped at', () => {
+    const afterThree = answerAll(createSession(testList), [true, false, true]);
+    const left = endSessionEarly(markQuestionShown(afterThree, clock));
+    expect(left.status).toBe('incomplete');
+    expect(left.stoppedAtQuestion).toBe(4);
+    expect(left.answers).toEqual(afterThree.answers);
+    expect(isFinished(left)).toBe(true);
+    expect(currentExercise(left)).toBeUndefined();
+  });
+
+  it('works on the first question, before any answer', () => {
+    const left = endSessionEarly(createSession(testList));
+    expect(left.status).toBe('incomplete');
+    expect(left.stoppedAtQuestion).toBe(1);
+    expect(left.answers).toHaveLength(0);
+  });
+
+  it('accepts no answers or questions afterwards', () => {
+    const shown = markQuestionShown(createSession(testList), clock);
+    const left = endSessionEarly(shown);
+    expect(() => submitAnswer(left, exercises[0].answer, clock)).toThrow();
+    expect(() => markQuestionShown(left, clock)).toThrow();
+  });
+
+  it('keeps a complete session complete and does not touch the previous state', () => {
+    const complete = answerAll(createSession(testList), Array(10).fill(true));
+    expect(endSessionEarly(complete)).toBe(complete);
+    const start = createSession(testList);
+    endSessionEarly(start);
+    expect(start.status).toBe('inProgress');
+  });
+
+  it('does nothing more when called twice', () => {
+    const left = endSessionEarly(createSession(testList));
+    expect(endSessionEarly(left)).toBe(left);
+  });
+});
+
+describe('pausing the question timer', () => {
+  it('leaves the paused time out of the response time', () => {
+    const time = fakeClock();
+    let session = markQuestionShown(createSession(testList), time);
+    time.advance(1000);
+    session = pauseQuestionTimer(session, time);
+    time.advance(4000); // the exit confirmation is open
+    session = resumeQuestionTimer(session, time);
+    time.advance(500);
+    session = submitAnswer(session, exercises[0].answer, time);
+    expect(session.answers[0].responseMs).toBe(1500);
+  });
+
+  it('adds up several pauses on the same question', () => {
+    const time = fakeClock();
+    let session = markQuestionShown(createSession(testList), time);
+    for (let pause = 0; pause < 3; pause++) {
+      time.advance(100);
+      session = pauseQuestionTimer(session, time);
+      time.advance(2000);
+      session = resumeQuestionTimer(session, time);
+    }
+    time.advance(100);
+    session = submitAnswer(session, exercises[0].answer, time);
+    expect(session.answers[0].responseMs).toBe(400);
+  });
+
+  it('starts every question with no paused time', () => {
+    const time = fakeClock();
+    let session = markQuestionShown(createSession(testList), time);
+    session = pauseQuestionTimer(session, time);
+    time.advance(3000);
+    session = resumeQuestionTimer(session, time);
+    session = submitAnswer(session, exercises[0].answer, time);
+    session = markQuestionShown(session, time);
+    time.advance(700);
+    session = submitAnswer(session, exercises[1].answer, time);
+    expect(session.answers.map((record) => record.responseMs)).toEqual([0, 700]);
+  });
+
+  it('rejects an answer while paused', () => {
+    const paused = pauseQuestionTimer(markQuestionShown(createSession(testList), clock), clock);
+    expect(() => submitAnswer(paused, exercises[0].answer, clock)).toThrow();
+  });
+
+  it('ignores a pause before the question is shown, a second pause and a resume without pause', () => {
+    const time = fakeClock();
+    const start = createSession(testList);
+    expect(pauseQuestionTimer(start, time)).toBe(start);
+    const shown = markQuestionShown(start, time);
+    expect(resumeQuestionTimer(shown, time)).toBe(shown);
+    const paused = pauseQuestionTimer(shown, time);
+    time.advance(50);
+    expect(pauseQuestionTimer(paused, time)).toBe(paused);
+  });
+
+  it('forgets an open pause when the session is left early', () => {
+    const paused = pauseQuestionTimer(markQuestionShown(createSession(testList), clock), clock);
+    const left = endSessionEarly(paused);
+    expect(left.pausedAt).toBeUndefined();
+    expect(left.status).toBe('incomplete');
   });
 });

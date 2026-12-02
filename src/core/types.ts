@@ -21,13 +21,23 @@ export interface AnswerRecord {
   readonly responseMs: number;
 }
 
+/** In progress while playing; complete after the 10th answer; incomplete if left early. */
+export type SessionStatus = 'inProgress' | 'complete' | 'incomplete';
+
 export interface SessionState {
   /** Id of the fixed list the session was created from. */
   readonly listId: string;
   readonly exercises: readonly Exercise[];
   readonly answers: readonly AnswerRecord[];
+  readonly status: SessionStatus;
+  /** Question (1 to 10) the child was on when the session was left early. */
+  readonly stoppedAtQuestion?: number;
   /** When the current question appeared; undefined until it is shown. */
   readonly questionShownAt?: number;
+  /** Paused time of the current question, left out of its response time. */
+  readonly pausedMs: number;
+  /** When the current pause started; undefined while the timer runs. */
+  readonly pausedAt?: number;
 }
 
 /** A fixed list of exercises: every child who gets it sees exactly the same questions. */
