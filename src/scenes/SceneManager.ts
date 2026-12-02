@@ -1,4 +1,5 @@
 import type { Fog, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { SILENT, type SoundEffects } from '../audio/types';
 import { InputGate } from '../input/InputGate';
 import type { AimInput } from '../input/types';
 import { disposeObject3D } from './disposeObject3D';
@@ -29,6 +30,7 @@ export interface SceneManagerOptions {
   readonly mustEnterVr?: () => boolean;
   /** Covers the view during a change of scene; without it the change is instant. */
   readonly fader?: Fader;
+  readonly sound?: SoundEffects;
 }
 
 /** Something that covers the view: 0 shows the scene, 1 hides it completely. */
@@ -68,6 +70,7 @@ export class SceneManager {
     mustRotate,
     mustEnterVr,
     fader,
+    sound = SILENT,
   }: SceneManagerOptions) {
     this.fader = fader;
     this.renderer = renderer;
@@ -75,7 +78,12 @@ export class SceneManager {
     this.backdrop = backdrop;
     this.mustRotate = mustRotate ?? (() => false);
     this.gate = new InputGate(input);
-    this.context = { camera, input: this.gate, mustEnterVr: mustEnterVr ?? (() => false) };
+    this.context = {
+      camera,
+      input: this.gate,
+      mustEnterVr: mustEnterVr ?? (() => false),
+      sound,
+    };
   }
 
   /** The change happens in a later frame, never inside an input handler. */
@@ -84,6 +92,7 @@ export class SceneManager {
     if (this.fader && this.current && this.fadePhase !== 'out') {
       // Fading in already? Start fading out from the current cover, without a jump.
       const level = this.fadePhase === 'in' ? fadeLevel('in', this.fadeElapsed) : 0;
+      this.context.sound.play('transition');
       this.fadePhase = 'out';
       this.fadeElapsed = level * FADE_OUT_SECONDS;
     }

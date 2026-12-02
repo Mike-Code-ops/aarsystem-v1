@@ -9,6 +9,7 @@ import {
   type Vector3,
   type Scene,
 } from 'three';
+import type { SoundName } from '../audio/types';
 import { PALETTE } from './ui/palette';
 import type { SceneContext } from './types';
 
@@ -28,6 +29,8 @@ export interface ShootTarget {
   readonly hitObject: Object3D;
   onHoverChange?(hovered: boolean): void;
   onHit(shot: Shot): void;
+  /** Played when shot; buttons click, targets make their own sounds. */
+  readonly hitSound?: SoundName;
 }
 
 /** Moves the reticle along the aim ray, tracks the target under it and handles shots. */
@@ -82,6 +85,9 @@ export class AimController {
   private readonly shoot = (): void => {
     const hit = this.pick();
     if (this.enabled && hit?.target && hit.point) {
+      if (hit.target.hitSound) {
+        this.context.sound.play(hit.target.hitSound);
+      }
       hit.target.onHit({ origin: this.raycaster.ray.origin.clone(), point: hit.point.clone() });
     }
   };
@@ -106,7 +112,10 @@ export class AimController {
     }
     this.hovered?.onHoverChange?.(false);
     this.hovered = target;
-    target?.onHoverChange?.(true);
+    if (target) {
+      target.onHoverChange?.(true);
+      this.context.sound.play('hover');
+    }
   }
 }
 

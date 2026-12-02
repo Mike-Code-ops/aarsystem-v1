@@ -1,4 +1,5 @@
 import type { PerspectiveCamera, Scene } from 'three';
+import type { SoundEffects } from '../audio/types';
 import type { AimInput } from '../input/types';
 
 /** What every scene receives: the shared camera and the active input. */
@@ -7,6 +8,7 @@ export interface SceneContext {
   readonly input: AimInput;
   /** True on a device with VR while outside it: the game cannot be played there. */
   readonly mustEnterVr: () => boolean;
+  readonly sound: SoundEffects;
 }
 
 export interface AppScene {

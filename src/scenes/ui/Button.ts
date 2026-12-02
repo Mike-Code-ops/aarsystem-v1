@@ -41,6 +41,7 @@ export class Button {
         this.panel.setStyle(hovered ? HOVER_STYLE : BUTTON_STYLE);
       },
       onHit: onPress,
+      hitSound: 'click',
     };
   }
 

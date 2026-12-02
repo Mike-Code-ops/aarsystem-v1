@@ -1,3 +1,4 @@
+import { AudioEngine } from './audio/AudioEngine';
 import { InputSwitch } from './input/InputSwitch';
 import { MouseInput } from './input/MouseInput';
 import { TouchInput } from './input/TouchInput';
@@ -27,6 +28,9 @@ const camera = createCamera();
 const player = createPlayer(camera);
 const resize = fitToWindow(renderer, camera);
 
+const audio = new AudioEngine();
+audio.startOnFirstGesture();
+
 const capabilities = await readCapabilities();
 const onScreen = screenModality(capabilities);
 const screenInput: AimInput =
@@ -42,7 +46,10 @@ if (detectModality(capabilities) === 'xr') {
     renderer,
     camera,
     player,
-    onEnter: () => inputs.useXr(true),
+    onEnter: () => {
+      inputs.useXr(true);
+      audio.start();
+    },
     onExit: () => {
       inputs.useXr(false);
       resize();
@@ -65,6 +72,7 @@ const scenes = new SceneManager({
   mustRotate: phoneInPortrait,
   mustEnterVr: () => mustEnterVrToPlay(capabilities, renderer.xr.isPresenting),
   fader: new ScreenFade(camera),
+  sound: audio,
 });
 const debug = new URLSearchParams(window.location.search).get('debug');
 // Nothing is saved before D7; with ?debug=session every ended session shows in the console.

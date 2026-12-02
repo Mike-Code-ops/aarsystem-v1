@@ -142,7 +142,11 @@ export class GameScene implements AppScene {
     this.phase = 'flying';
     this.useTargets();
     const isCorrect = chosen === exercise.answer;
+    const { sound } = this.context;
+    sound.play('shoot');
     this.arrow.launch(this.bowPosition(shot), shot.point, () => {
+      sound.play('hit');
+      sound.play(isCorrect ? 'correct' : 'almost');
       if (isCorrect) {
         this.targets[index].celebrate();
         this.confetti.burst(shot.point);
