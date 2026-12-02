@@ -9,7 +9,7 @@ con posibles resultados; apunta y dispara a la que considera correcta. Una sesi�
 preguntas. Cada respuesta se registra con su tiempo para el estudio experimental.
 
 El niño juega en primera persona: no hay personaje visible, solo la mira con la que apunta.
-El arco y la flecha se agregan con el ambiente visual (D6B).
+Al disparar sale una flecha que vuela hasta la diana; el arco no se dibuja.
 
 Fuera de alcance de esta tesis: la plataforma para docentes y los reportes en línea.
 El análisis de datos se hace fuera del sistema, a partir de una exportación.
@@ -59,8 +59,8 @@ Las decisiones de diseño están registradas como ADR en [adr/](adr/README.md).
 │ PRESENTACIÓN   src/scenes/                               │
 │ Welcome · Game · Results · Researcher                    │
 ├──────────────────────────────────────────────────────────┤
-│ ENTRADA        src/input/                                │
-│ MouseInput · TouchInput (nipplejs) · XRInput             │
+│ ENTRADA        src/input/      AUDIO    src/audio/       │
+│ Mouse · Touch · XRInput        AudioEngine · música      │
 ├──────────────────────────────────────────────────────────┤
 │ DOMINIO        src/core/  (sin Three.js ni Supabase)     │
 │ factorSets · exerciseLists · session · types             │
@@ -75,7 +75,8 @@ Las decisiones de diseño están registradas como ADR en [adr/](adr/README.md).
 
 Regla de dependencias: presentación y entrada usan `core`; `data` recibe los registros que
 produce `core`. `core` no conoce a ninguna otra capa. Las escenas dependen de la interfaz de
-entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación.
+entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación. Del audio, las
+escenas solo conocen la interfaz `SoundEffects`; `src/audio/` no conoce las escenas.
 
 ### Dominio
 
@@ -99,7 +100,12 @@ entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación.
   partir de una lista fija (guarda su id). `markQuestionShown` arranca el cronómetro cuando
   aparece la pregunta y `submitAnswer` registra la opción elegida, si fue correcta y el
   tiempo de respuesta en milisegundos. El reloj se recibe como parámetro, así que las pruebas
-  usan un reloj falso. Sabe cuándo terminó y rechaza respuestas después del final.
+  usan un reloj falso.
+- **Estados de la sesión** ([ADR-0023](adr/0023-salir-de-la-sesion.md)): en curso, completa
+  (al responder la décima) o incompleta. `endSessionEarly` la deja incompleta, con sus
+  respuestas y la pregunta en la que se quedó (`stoppedAtQuestion`). `pauseQuestionTimer` y
+  `resumeQuestionTimer` sacan del tiempo de respuesta el tiempo con la confirmación de salir
+  abierta. Una sesión terminada (completa o incompleta) rechaza respuestas.
 - ESLint impide que `core/` importe Three.js u otras capas, o use `window`, `document`,
   `navigator` o `localStorage`.
 
@@ -108,13 +114,18 @@ entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación.
 `scenes/SceneManager.ts` muestra una escena a la vez (bienvenida, sesión, juego, resultados) y la
 dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
 
-- Un cambio de escena se pide con `show()` y se aplica al inicio del siguiente cuadro, nunca
-  dentro de un manejador de entrada.
+- Un cambio de escena se pide con `show()` y se aplica en un cuadro posterior, nunca dentro
+  de un manejador de entrada. Con un `Fader` hay un fundido corto: se cubre la vista
+  (0.18 s), se cambia la escena y se descubre (0.28 s); mientras se cubre no se aceptan
+  disparos. El fundido (`scenes/ScreenFade.ts`) es una esfera pequeña de color claro colgada de
+  la cámara: en RV cubre los dos ojos por igual y nada se mueve, para no marear.
 - Al salir de una escena se liberan sus geometrías, materiales, texturas y luces, y la
   escena cancela sus suscripciones a la entrada.
 - `scenes/flow.ts` define el orden de las pantallas: bienvenida (elige la dificultad),
   sesión (elige "Sesión 1", "Sesión 2" o "Sesión 3", o "Volver" a la bienvenida), juego y
-  resultados. Cada escena solo conoce sus propias acciones (por ejemplo, `onChooseSession` o
+  resultados; "Sí, salir" en el juego regresa a la bienvenida. Cada sesión que termina,
+  completa o incompleta, se entrega a `onSessionEnd` (con `?debug=session` se muestra en la
+  consola; el guardado llega en D7). Cada escena solo conoce sus propias acciones (por ejemplo, `onChooseSession` o
   `onFinish`), no a las demás escenas. La sesión de juego guarda el id de la lista que usó.
   Mientras no exista la pantalla del investigador, la dificultad y la sesión se eligen en el
   juego; después se elegirán allí.
@@ -125,6 +136,8 @@ dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
   sola vez en `main.ts` y el administrador lo mueve a cada escena nueva junto con el jugador,
   y lo saca antes de liberar la anterior. Así nunca se regenera ni se libera al cambiar de
   pantalla. Cada escena empieza como una `Scene` vacía con solo sus paneles y objetos.
+  En cada cuadro el administrador le pasa al escenario el tiempo (`Backdrop.update`) para
+  mover sus partes vivas.
 
 ### Escenario
 
@@ -141,17 +154,33 @@ descargados ([ADR-0021](adr/0021-escenario-procedural.md)). Un archivo por pieza
 | `props.ts`     | Rocas, flores y pasto | Un `InstancedMesh` por tipo, con tono o color por copia.                                                                  |
 | `castle.ts`    | Castillo              | Muros con almenas, torres, torre central, puerta y banderines, unidos en dos mallas.                                      |
 | `islands.ts`   | Islas flotantes       | Conos de roca invertidos con pasto y árboles encima, en una malla.                                                        |
-| `clouds.ts`    | Nubes                 | Grupos de icosaedros aplanados, unidos en una malla.                                                                      |
+| `clouds.ts`    | Nubes                 | Grupos de icosaedros aplanados, unidos en una malla. La capa gira despacio de ida y vuelta sin llegar al frente.          |
+| `pathMesh.ts`  | Camino                | Franja de tierra del lado del jugador hasta la puerta del castillo, con piedras en las orillas (`InstancedMesh`).         |
+| `shadows.ts`   | Sombras falsas        | Discos oscuros y difuminados bajo árboles, rocas y dianas, en un `InstancedMesh` por grupo.                               |
+| `waterfall.ts` | Cascada               | Plano con una textura de franjas que se desplaza; cae de la isla de la derecha y se desvanece a medio camino.             |
+| `dragon.ts`    | Dragón                | Cuerpo, cabeza y cola unidos, y dos alas que aletean. Vuela según `dragonFlight.ts`.                                      |
 | `index.ts`     | Todo                  | `createEnvironment()` arma las piezas con una semilla fija y devuelve el `Backdrop`.                                      |
 
 - **Funciones puras:** `layout.ts` define las zonas despejadas (el lugar del jugador, el área
   con el panel y las dianas, y una cuña de 40° al frente donde no va nada alto) y reparte
-  posiciones con semilla. `terrain.ts` expone `terrainHeight(x, z)`. Ambas tienen pruebas.
+  posiciones con semilla. `terrain.ts` expone `terrainHeight(x, z)` y `groundHeight(x, z)`
+  (la altura exacta de la malla, para que el camino y las sombras no queden tapados).
+  `path.ts` traza el camino, `motion.ts` da el giro de las nubes, el degradado por altura y la
+  bruma azulada de las montañas, y `dragonFlight.ts` dice cuándo y por dónde pasa el dragón:
+  cada 90 s, durante 22 s, alto y lejos, a más de 100° del frente. Todas tienen pruebas.
+- **Partes vivas:** el pasto se mueve con el viento en el shader de sus copias (un material
+  propio con `onBeforeCompile`); la cascada desplaza su textura; las nubes y el dragón son las
+  únicas piezas que actualizan sus matrices.
+- **Color por altura:** el terreno es más claro en las crestas y más oscuro en los valles, y
+  las montañas lejanas se mezclan con un azul de bruma.
+- **Camino sin mover lo demás:** los árboles y detalles que caen sobre el camino se quitan
+  después de colocarlos, así el resto del escenario conserva sus lugares.
 - **Rendimiento:** un solo material para casi todo (`lowPoly.ts`, Lambert con caras planas y
   color por vértice), `InstancedMesh` para lo que se repite y geometrías unidas para lo
-  estático. Las matrices se calculan una vez y no se actualizan cada cuadro. Medido en
-  escritorio: 17 draw calls y unos 52 mil triángulos en la bienvenida, 26 y unos 52 mil en el
-  juego (presupuesto: menos de 100 y menos de 150 mil).
+  estático. Las matrices de lo fijo se calculan una vez y no se actualizan cada cuadro.
+  Medido en escritorio: 20 draw calls y unos 57 mil triángulos en la bienvenida, 31 y unos
+  57 mil en el juego. Con el dragón a la vista, la flecha, el confeti y la confirmación
+  abierta se llega a unos 40 (presupuesto: menos de 100 y menos de 150 mil).
 - **Color:** el renderer usa tone mapping ACES (lo necesita el cielo). Los materiales de la
   interfaz lo desactivan (`toneMapped: false`) para que los paneles, las dianas y la mira se
   vean igual que antes.
@@ -234,7 +263,8 @@ un emulador de RV.
 - **Salir:** con el botón del sistema del Quest. El jugador y la cámara vuelven a su lugar,
   se recalcula la proyección de la ventana, `InputSwitch` regresa a la entrada de pantalla,
   el botón vuelve a aparecer y el juego regresa a la bienvenida con el aviso (fuera de la RV
-  no se puede jugar). Una partida a medias se pierde.
+  no se puede jugar). Si había una partida a medias, la sesión queda incompleta con sus
+  respuestas.
 - **Rendimiento:** foveación al máximo (`setFoveation(1)`) y la resolución por defecto del
   visor. Con `?debug=fps`, un contador de cuadros por segundo cuelga de la cámara y se ve
   también dentro de los lentes. La meta es 72 FPS estables.
@@ -269,6 +299,36 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
   de cada disparo, la diana correcta brilla en verde durante 1.5 s y el panel dice
   "¡Muy bien!" o "¡Casi! 7 × 8 = 56". La diana elegida nunca se marca. Detalle en
   [ADR-0004](adr/0004-retroalimentacion-positiva.md).
+- **Animaciones:** paneles y botones aparecen con un pequeño crecimiento (`ui/PopIn.ts`,
+  `ui/Button.ts`), y en cada pregunta las dianas aparecen una tras otra. Botones y dianas
+  crecen y se aclaran de forma suave cuando la mira está encima, igual con mouse, joystick o
+  control de RV. Las curvas de movimiento son funciones puras con pruebas (`ui/motion.ts`).
+- **Flecha:** al disparar sale una flecha (`objects/Arrow.ts`) del arco (debajo y a la
+  derecha de la vista) o del control en RV, y llega a la diana en menos de medio segundo con
+  un arco suave (`objects/arrowFlight.ts`). El tiempo de respuesta se mide al disparar; la
+  retroalimentación empieza cuando llega la flecha.
+- **Acierto:** la diana da un salto y salen pedazos de confeti de colores, sin rojo
+  (`objects/Confetti.ts`, un solo `InstancedMesh`). Al fallar no hay animación negativa.
+- **Salir:** un botón "Salir" arriba a la derecha del panel, lejos de las dianas, abre
+  "¿Quieres terminar?" con "Sí, salir" y "No, seguir" delante del panel. Mientras está
+  abierta se pausa el cronómetro y las dianas no aceptan disparos; si se pulsa mientras vuela
+  la flecha o dura la retroalimentación, la confirmación aparece con la siguiente pregunta.
+
+### Audio
+
+`src/audio/` genera todo el sonido con la Web Audio API, sin archivos
+([ADR-0022](adr/0022-audio-generado-con-codigo.md)):
+
+- `AudioEngine.ts` crea el contexto de audio con el primer toque, clic o tecla (o al entrar a
+  la RV), tiene tres volúmenes (general, música y efectos) listos para el botón de
+  configuración y se pausa cuando la pestaña se oculta.
+- `effects.ts` arma cada efecto con osciladores y ruido (`synth.ts`): disparo, impacto,
+  acierto, "¡Casi!" (suave y neutral), clic, hover discreto y cambio de pantalla.
+- `musicScore.ts` tiene el tema medieval en re dórico (datos y funciones puras con pruebas) y
+  `MusicPlayer.ts` programa sus notas por adelantado en el reloj de audio.
+- Las escenas suenan a través de `SoundEffects`: `AimController` toca el hover y el clic de
+  los botones, `GameScene` el disparo, el impacto y el sonido de la respuesta, y el
+  administrador de escenas el cambio de pantalla.
 
 ## 5. Diagrama general
 
@@ -305,7 +365,8 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 2. Elige el código del niño (por ejemplo `NE03`), la dificultad (grupo de factores) y el
    número de sesión (1, 2 o 3), que fija la lista.
 3. El niño juega diez preguntas. Cada respuesta se guarda en la cola local con su tiempo.
-4. Al terminar se muestra la pantalla de resultados.
+4. Al terminar se muestra la pantalla de resultados. Si sale antes con "Salir", la sesión
+   queda incompleta con sus respuestas y se regresa a la bienvenida.
 5. La cola se sincroniza con Supabase cuando hay conexión. Cada registro lleva un
    identificador único generado en el dispositivo, así que reenviarlo no lo duplica.
 
@@ -314,7 +375,7 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 | Dispositivo            | Detección                                                                             | Apuntar                                         | Disparar                                      |
 | ---------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------- |
 | Meta Quest en RV (D6)  | `navigator.xr.isSessionSupported('immersive-vr')` y botón "Entrar a realidad virtual" | Rayo del control (cualquier mano)               | Gatillo                                       |
-| Meta Quest fuera de RV | `immersive-vr` soportado, antes de entrar o al salir                                  | Rayo del control como puntero del navegador     | Gatillo (clic del navegador)                  |
+| Meta Quest fuera de RV | `immersive-vr` soportado, antes de entrar o al salir                                  | No se juega: solo el aviso para entrar a la RV  | —                                             |
 | Celular (D5)           | Pantalla táctil y puntero no preciso                                                  | Joystick de nipplejs (esquina inferior derecha) | Botón "Disparar" (esquina inferior izquierda) |
 | Escritorio (D3)        | Por defecto, o pantalla táctil con puntero preciso                                    | Mouse                                           | Clic izquierdo                                |
 | Cardboard              | Descartado ([ADR-0019](adr/0019-cardboard.md), rechazado)                             | —                                               | —                                             |
