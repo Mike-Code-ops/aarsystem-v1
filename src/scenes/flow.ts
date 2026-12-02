@@ -8,36 +8,42 @@ import type { SceneManager } from './SceneManager';
 import { SessionScene } from './SessionScene';
 import { WelcomeScene } from './WelcomeScene';
 
+export interface FlowOptions {
+  /** Receives every session when it ends, complete or incomplete (saved from D7 on). */
+  readonly onSessionEnd: (session: SessionState) => void;
+}
+
+export interface Flow {
+  showWelcome(): void;
+}
+
 // The order of the screens lives here, so each scene only knows its own callbacks.
-export function showWelcome(manager: SceneManager): void {
-  manager.show(
-    (context) =>
-      new WelcomeScene(context, { onChooseSet: (setId) => showSessionChoice(manager, setId) }),
-  );
-}
+export function createFlow(manager: SceneManager, { onSessionEnd }: FlowOptions): Flow {
+  const showWelcome = (): void =>
+    manager.show((context) => new WelcomeScene(context, { onChooseSet: showSessionChoice }));
 
-function showSessionChoice(manager: SceneManager, setId: FactorSetId): void {
-  manager.show(
-    (context) =>
-      new SessionScene(context, getFactorSet(setId), {
-        onChooseSession: (session) => showGame(manager, setId, session),
-        onBack: () => showWelcome(manager),
-      }),
-  );
-}
+  const showSessionChoice = (setId: FactorSetId): void =>
+    manager.show(
+      (context) =>
+        new SessionScene(context, getFactorSet(setId), {
+          onChooseSession: (session) => showGame(setId, session),
+          onBack: showWelcome,
+        }),
+    );
 
-function showGame(manager: SceneManager, setId: FactorSetId, session: number): void {
-  manager.show((context) => {
-    // The session keeps the list id (exercise_list), so the result says which list was played.
-    const state = createSession(listForSession(setId, session));
-    return new GameScene(context, state, {
-      onFinish: (finished) => showResults(manager, finished),
+  const showGame = (setId: FactorSetId, session: number): void =>
+    manager.show((context) => {
+      // The session keeps the list id (exercise_list), so the result says which list was played.
+      const state = createSession(listForSession(setId, session));
+      return new GameScene(context, state, {
+        onSessionEnd,
+        onFinish: showResults,
+        onExit: showWelcome,
+      });
     });
-  });
-}
 
-function showResults(manager: SceneManager, session: SessionState): void {
-  manager.show(
-    (context) => new ResultsScene(context, session, { onPlayAgain: () => showWelcome(manager) }),
-  );
+  const showResults = (session: SessionState): void =>
+    manager.show((context) => new ResultsScene(context, session, { onPlayAgain: showWelcome }));
+
+  return { showWelcome };
 }

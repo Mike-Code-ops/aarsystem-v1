@@ -13,7 +13,7 @@ import { FpsMeter } from './scenes/FpsMeter';
 import { SceneManager } from './scenes/SceneManager';
 import { VrSession } from './scenes/VrSession';
 import { createEnvironment } from './scenes/environment';
-import { showWelcome } from './scenes/flow';
+import { createFlow } from './scenes/flow';
 import { createCamera, createPlayer, createRenderer, fitToWindow } from './scenes/viewport';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
@@ -46,7 +46,7 @@ if (detectModality(capabilities) === 'xr') {
       inputs.useXr(false);
       resize();
       // Outside VR the game cannot be played on this device, so it goes back to the notice.
-      showWelcome(scenes);
+      flow.showWelcome();
     },
   });
 }
@@ -64,12 +64,18 @@ const scenes = new SceneManager({
   mustRotate: phoneInPortrait,
   mustEnterVr: () => mustEnterVrToPlay(capabilities, renderer.xr.isPresenting),
 });
-showWelcome(scenes);
+const debug = new URLSearchParams(window.location.search).get('debug');
+// Nothing is saved before D7; with ?debug=session every ended session shows in the console.
+const flow = createFlow(scenes, {
+  onSessionEnd: (session) => {
+    if (debug === 'session') {
+      console.info('Session ended', session);
+    }
+  },
+});
+flow.showWelcome();
 
-const fps =
-  new URLSearchParams(window.location.search).get('debug') === 'fps'
-    ? new FpsMeter(camera)
-    : undefined;
+const fps = debug === 'fps' ? new FpsMeter(camera) : undefined;
 
 // setAnimationLoop instead of requestAnimationFrame: WebXR requires it.
 renderer.setAnimationLoop((time, frame) => {
