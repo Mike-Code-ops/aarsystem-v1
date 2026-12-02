@@ -317,11 +317,11 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 | Meta Quest fuera de RV | `immersive-vr` soportado, antes de entrar o al salir                                  | Rayo del control como puntero del navegador     | Gatillo (clic del navegador)                  |
 | Celular (D5)           | Pantalla táctil y puntero no preciso                                                  | Joystick de nipplejs (esquina inferior derecha) | Botón "Disparar" (esquina inferior izquierda) |
 | Escritorio (D3)        | Por defecto, o pantalla táctil con puntero preciso                                    | Mouse                                           | Clic izquierdo                                |
-| Cardboard              | No soportado ([ADR-0019](adr/0019-cardboard.md), propuesto)                           | Mirada                                          | Botón del visor                               |
+| Cardboard              | Descartado ([ADR-0019](adr/0019-cardboard.md), rechazado)                             | —                                               | —                                             |
 
 ## 8. Pendientes que afectan la arquitectura
 
-- Cardboard: investigado; la recomendación es no usarlo en el estudio ([ADR-0019](adr/0019-cardboard.md)).
+- Cardboard: descartado; el estudio se hace con lentes de RV ([ADR-0019](adr/0019-cardboard.md)).
 - Captura de pretest y postest: pantalla en la app o archivo que se importa.
 - Si se registra un cuestionario de caritas (Smileyometer) para la parte cualitativa.
 

@@ -1,6 +1,6 @@
 # ADR-0019: Cardboard (visor de cartón con celular)
 
-- **Estado:** Propuesto
+- **Estado:** Rechazado (2026-12-02)
 - **Fecha:** 2026-12-01
 
 ## Contexto
@@ -28,7 +28,12 @@ resume la investigación y deja una recomendación.
   cubren una fuente de tipo mirada. Con poco trabajo, apuntar con la cabeza y disparar con el
   botón del visor podría funcionar.
 
-## Recomendación
+## Decisión (2 dic 2026)
+
+Rechazado por decisión de Cardona: el estudio se hace con lentes de realidad virtual
+(Meta Quest). Cardboard no se implementa ni se prueba.
+
+## Recomendación (de la investigación)
 
 No usar Cardboard en el estudio:
 
@@ -58,12 +63,11 @@ Si más adelante se quiere probar, el camino sería:
 
 ## Consecuencias
 
-- Mientras este ADR esté en "Propuesto", Cardboard no se soporta.
+- Cardboard no se soporta y no está en los planes del estudio.
 - Hoy, un celular táctil se juega con el joystick ([ADR-0017](0017-controles-tactiles-en-html.md)).
   Si un Android reportara soporte de `immersive-vr`, el juego lo trataría como el Quest:
   mostraría el botón de entrar a RV ([ADR-0018](0018-boton-entrar-rv-en-html.md)) y, fuera de
-  la RV, se jugaría tocando directamente botones y dianas en lugar de usar el joystick. Ese caso
-  no se ha probado.
+  la RV, solo el aviso de ponerse los lentes. Ese caso no se ha probado.
 
 ## Fuentes consultadas
 

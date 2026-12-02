@@ -26,6 +26,6 @@ Consecuencias.
 | [0016](0016-grupos-de-factores.md)               | Grupos de factores, tabla del 10 incluida y segundo factor del 1 al 10 | Aceptado  | 2026-11-17           |
 | [0017](0017-controles-tactiles-en-html.md)       | Controles táctiles en HTML como excepción a la interfaz en 3D          | Aceptado  | 2026-11-23           |
 | [0018](0018-boton-entrar-rv-en-html.md)          | Botón "Entrar a realidad virtual" en HTML                              | Aceptado  | 2026-12-01           |
-| [0019](0019-cardboard.md)                        | Cardboard (visor de cartón con celular)                                | Propuesto | 2026-12-01           |
+| [0019](0019-cardboard.md)                        | Cardboard (visor de cartón con celular)                                | Rechazado | 2026-12-01           |
 | [0020](0020-rv-jugador-fijo-y-altura.md)         | En RV el jugador no camina y la altura se ajusta al entrar             | Aceptado  | 2026-12-01           |
 | [0021](0021-escenario-procedural.md)             | Escenario de fantasía procedural con Three.js                          | Aceptado  | 2026-12-02           |
