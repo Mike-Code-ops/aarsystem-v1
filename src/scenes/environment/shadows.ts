@@ -18,11 +18,12 @@ export interface ShadowSpot {
   readonly radius: number;
 }
 
-let material: MeshBasicMaterial | undefined;
-
-/** Soft dark disc, darker in the middle: a cheap shadow without real-time lighting. */
+/**
+ * Soft dark disc, darker in the middle: a cheap shadow without real-time lighting. Each
+ * set of shadows gets its own, because a scene frees its materials when it closes.
+ */
 function shadowMaterial(): MeshBasicMaterial {
-  material ??= new MeshBasicMaterial({
+  return new MeshBasicMaterial({
     color: ENVIRONMENT_COLORS.shadow,
     alphaMap: radialFade(),
     transparent: true,
@@ -32,7 +33,6 @@ function shadowMaterial(): MeshBasicMaterial {
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
-  return material;
 }
 
 /** Fake shadows: one flat disc on the ground under each spot, all in one draw call. */
