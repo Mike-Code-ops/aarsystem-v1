@@ -37,5 +37,5 @@ Dentro de los lentes no hay ningún HTML: toda la interfaz sigue en la escena 3D
 - Es la segunda excepción a la regla de "solo el canvas es HTML", y como la primera, nunca
   se ve dentro de los lentes.
 - En un celular que reporte soporte de `immersive-vr` (ver
-  [ADR-0019](0019-cardboard.md)) el botón también aparecería; los controles táctiles quedan
-  en las esquinas y el botón al centro, así que no se tapan.
+  [ADR-0019](0019-cardboard.md)) el botón también aparecería. Un dispositivo con RV usa el
+  puntero fuera de ella, así que ahí no se muestran el joystick ni el botón "Disparar".

@@ -213,7 +213,10 @@ consola del navegador antes de empezar.
 
 - [ ] Fuera de la RV se ve la bienvenida con los tres botones de grupo y, abajo al centro,
       el botón amarillo "Entrar a realidad virtual".
-- [ ] Fuera de la RV el juego responde al puntero del navegador del Quest, como en la D5.
+- [ ] Fuera de la RV **no** aparecen el joystick ni el botón "Disparar".
+- [ ] Fuera de la RV el juego responde al rayo del control como puntero: al apuntar a un
+      botón de grupo y jalar el gatillo, empieza el juego. La mira puede no verse mientras
+      el rayo no se mueve; eso es normal fuera de la RV.
 - [ ] Al pulsar "Entrar a realidad virtual" se entra a los lentes sin errores. El botón HTML
       no se ve dentro.
 - [ ] Dentro de la RV, las dianas quedan a la altura de los ojos y el panel un poco más

@@ -60,8 +60,9 @@ Si más adelante se quiere probar, el camino sería:
 
 - Mientras este ADR esté en "Propuesto", Cardboard no se soporta.
 - Hoy, un celular táctil se juega con el joystick ([ADR-0017](0017-controles-tactiles-en-html.md)).
-  Si un Android reportara soporte de `immersive-vr`, el juego mostraría el botón de entrar a
-  RV además de los controles táctiles ([ADR-0018](0018-boton-entrar-rv-en-html.md)); ese caso
+  Si un Android reportara soporte de `immersive-vr`, el juego lo trataría como el Quest:
+  mostraría el botón de entrar a RV ([ADR-0018](0018-boton-entrar-rv-en-html.md)) y, fuera de
+  la RV, se jugaría tocando directamente botones y dianas en lugar de usar el joystick. Ese caso
   no se ha probado.
 
 ## Fuentes consultadas

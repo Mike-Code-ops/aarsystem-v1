@@ -149,17 +149,19 @@ dispositivo. `detectModality` responde `xr` si el navegador soporta sesiones
 `immersive-vr` (`navigator.xr.isSessionSupported`, que se lee antes y se pasa como dato).
 Si no, o fuera de la RV, `screenModality` aplica esta regla:
 
-| Pantalla táctil | Puntero preciso (mouse o trackpad) | Entrada |
-| --------------- | ---------------------------------- | ------- |
-| Sí              | No                                 | Táctil  |
-| Sí              | Sí (laptop con pantalla táctil)    | Mouse   |
-| No              | Cualquiera                         | Mouse   |
+| RV disponible | Pantalla táctil | Puntero preciso (mouse o trackpad) | Entrada         |
+| ------------- | --------------- | ---------------------------------- | --------------- |
+| Sí (Quest)    | Cualquiera      | Cualquiera                         | Mouse (puntero) |
+| No            | Sí              | No                                 | Táctil          |
+| No            | Sí              | Sí (laptop con pantalla táctil)    | Mouse           |
+| No            | No              | Cualquiera                         | Mouse           |
 
 `readCapabilities` lee esos datos del navegador (`navigator.maxTouchPoints`, la consulta
 `(pointer: fine)` y WebXR). Para probar, `?input=touch` o `?input=mouse` en la URL fuerzan
 la entrada (y desactivan la RV). `main.ts` crea la entrada que corresponde; nada más en el
-código conoce el dispositivo. Fuera de la RV, el navegador del Quest usa la misma regla que
-cualquier otro.
+código conoce el dispositivo. Fuera de la RV, el navegador del Quest usa siempre el puntero:
+reporta pantalla táctil y puntero no preciso (sus rayos llegan como toques), pero el joystick
+y el botón "Disparar" no sirven ahí, así que nunca se muestran en un dispositivo con RV.
 
 #### Realidad virtual (Quest)
 
@@ -252,7 +254,7 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 | Dispositivo            | Detección                                                                             | Apuntar                                         | Disparar                                      |
 | ---------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------- |
 | Meta Quest en RV (D6)  | `navigator.xr.isSessionSupported('immersive-vr')` y botón "Entrar a realidad virtual" | Rayo del control (cualquier mano)               | Gatillo                                       |
-| Meta Quest fuera de RV | Misma regla que los demás navegadores                                                 | Según la regla de pantalla                      | Según la regla de pantalla                    |
+| Meta Quest fuera de RV | `immersive-vr` soportado, antes de entrar o al salir                                  | Rayo del control como puntero del navegador     | Gatillo (clic del navegador)                  |
 | Celular (D5)           | Pantalla táctil y puntero no preciso                                                  | Joystick de nipplejs (esquina inferior derecha) | Botón "Disparar" (esquina inferior izquierda) |
 | Escritorio (D3)        | Por defecto, o pantalla táctil con puntero preciso                                    | Mouse                                           | Clic izquierdo                                |
 | Cardboard              | No soportado ([ADR-0019](adr/0019-cardboard.md), propuesto)                           | Mirada                                          | Botón del visor                               |
