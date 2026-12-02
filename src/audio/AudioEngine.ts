@@ -1,0 +1,94 @@
+import { playEffect } from './effects';
+import { MusicPlayer } from './MusicPlayer';
+import { createNoiseBuffer } from './synth';
+import type { SoundEffects, SoundName, VolumeChannel } from './types';
+
+const DEFAULT_VOLUMES: Record<VolumeChannel, number> = { master: 0.8, music: 0.22, effects: 0.6 };
+const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown'] as const;
+
+interface Channels {
+  readonly context: AudioContext;
+  readonly gains: Record<VolumeChannel, GainNode>;
+  readonly noise: AudioBuffer;
+}
+
+/**
+ * All the game's sound: music and effects made with the Web Audio API, each with its own
+ * volume under a general one (ready for the settings button). Browsers only allow sound
+ * after a gesture, so it starts on the first touch, click or key, or when entering VR.
+ */
+export class AudioEngine implements SoundEffects {
+  private readonly volumes = { ...DEFAULT_VOLUMES };
+  private channels?: Channels;
+
+  /** Listens for the first gesture of the user and starts the sound then. */
+  startOnFirstGesture(): void {
+    const unlock = () => {
+      this.start();
+      if (this.channels?.context.state === 'running') {
+        UNLOCK_EVENTS.forEach((type) => window.removeEventListener(type, unlock, true));
+      }
+    };
+    // Capture phase, so controls that stop the event (the joystick) still unlock the sound.
+    UNLOCK_EVENTS.forEach((type) => window.addEventListener(type, unlock, true));
+    document.addEventListener('visibilitychange', this.handleVisibility);
+  }
+
+  /** Must run inside a user gesture (or when entering VR, which also comes from one). */
+  start(): void {
+    if (!this.channels) {
+      const context = new AudioContext();
+      const master = context.createGain();
+      master.connect(context.destination);
+      const music = context.createGain();
+      const effects = context.createGain();
+      music.connect(master);
+      effects.connect(master);
+      this.channels = {
+        context,
+        gains: { master, music, effects },
+        noise: createNoiseBuffer(context),
+      };
+      (Object.keys(this.volumes) as VolumeChannel[]).forEach((channel) =>
+        this.applyVolume(channel),
+      );
+      new MusicPlayer(context, music).start();
+    }
+    if (this.channels.context.state === 'suspended') {
+      void this.channels.context.resume();
+    }
+  }
+
+  play(name: SoundName): void {
+    const channels = this.channels;
+    if (channels?.context.state === 'running') {
+      playEffect(name, channels.context, channels.gains.effects, channels.noise);
+    }
+  }
+
+  getVolume(channel: VolumeChannel): number {
+    return this.volumes[channel];
+  }
+
+  /** 0 is silent and 1 is full volume. */
+  setVolume(channel: VolumeChannel, value: number): void {
+    this.volumes[channel] = Math.min(Math.max(value, 0), 1);
+    this.applyVolume(channel);
+  }
+
+  private applyVolume(channel: VolumeChannel): void {
+    this.channels?.gains[channel].gain.setValueAtTime(
+      this.volumes[channel],
+      this.channels.context.currentTime,
+    );
+  }
+
+  // Quiet while the tab is hidden or the headset is off.
+  private readonly handleVisibility = (): void => {
+    const context = this.channels?.context;
+    if (!context) {
+      return;
+    }
+    void (document.hidden ? context.suspend() : context.resume());
+  };
+}
