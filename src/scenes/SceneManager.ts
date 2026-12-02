@@ -3,6 +3,7 @@ import { InputGate } from '../input/InputGate';
 import type { AimInput } from '../input/types';
 import { disposeObject3D } from './disposeObject3D';
 import { createRotateNotice } from './RotateNotice';
+import { FADE_OUT_SECONDS, fadeLevel } from './ui/motion';
 import type { AppScene, SceneContext, SceneFactory } from './types';
 
 const MAX_DELTA_SECONDS = 0.1;
@@ -26,12 +27,22 @@ export interface SceneManagerOptions {
   readonly mustRotate?: () => boolean;
   /** True on a device with VR while outside it; the welcome then only shows a notice. */
   readonly mustEnterVr?: () => boolean;
+  /** Covers the view during a change of scene; without it the change is instant. */
+  readonly fader?: Fader;
 }
+
+/** Something that covers the view: 0 shows the scene, 1 hides it completely. */
+export interface Fader {
+  setLevel(level: number): void;
+}
+
+type FadePhase = 'idle' | 'out' | 'in';
 
 /**
  * Shows one scene at a time, renders it and frees the previous one on each change. The
  * player and the backdrop move into each new scene and are never freed. While mustRotate()
- * is true the game pauses behind a notice and shots are ignored.
+ * is true the game pauses behind a notice and shots are ignored. With a fader, each change
+ * fades out, swaps the scene while covered and fades in; shots wait while fading out.
  */
 export class SceneManager {
   private readonly renderer: WebGLRenderer;
@@ -44,6 +55,9 @@ export class SceneManager {
   private pending?: SceneFactory;
   private lastTime?: number;
   private rotateNotice?: Scene;
+  private readonly fader?: Fader;
+  private fadePhase: FadePhase = 'idle';
+  private fadeElapsed = 0;
 
   constructor({
     renderer,
@@ -53,7 +67,9 @@ export class SceneManager {
     backdrop,
     mustRotate,
     mustEnterVr,
+    fader,
   }: SceneManagerOptions) {
+    this.fader = fader;
     this.renderer = renderer;
     this.player = player;
     this.backdrop = backdrop;
@@ -62,21 +78,25 @@ export class SceneManager {
     this.context = { camera, input: this.gate, mustEnterVr: mustEnterVr ?? (() => false) };
   }
 
-  /** The change happens at the start of the next frame, never inside an input handler. */
+  /** The change happens in a later frame, never inside an input handler. */
   show(factory: SceneFactory): void {
     this.pending = factory;
+    if (this.fader && this.current && this.fadePhase !== 'out') {
+      // Fading in already? Start fading out from the current cover, without a jump.
+      const level = this.fadePhase === 'in' ? fadeLevel('in', this.fadeElapsed) : 0;
+      this.fadePhase = 'out';
+      this.fadeElapsed = level * FADE_OUT_SECONDS;
+    }
   }
 
   readonly frame = (time: number): void => {
-    if (this.pending) {
-      this.swap(this.pending);
-    }
     const delta = this.lastTime === undefined ? 0 : (time - this.lastTime) / 1000;
     this.lastTime = time;
+    this.advanceTransition(delta);
     this.backdrop?.update?.(time / 1000);
 
     const paused = this.mustRotate();
-    this.gate.setOpen(!paused);
+    this.gate.setOpen(!paused && this.fadePhase !== 'out');
     if (paused) {
       this.rotateNotice ??= createRotateNotice(this.context.camera);
       this.renderer.render(this.rotateNotice, this.context.camera);
@@ -88,6 +108,36 @@ export class SceneManager {
     this.current.update(Math.min(delta, MAX_DELTA_SECONDS));
     this.renderer.render(this.current.scene, this.context.camera);
   };
+
+  private advanceTransition(delta: number): void {
+    if (!this.fader) {
+      if (this.pending) {
+        this.swap(this.pending);
+      }
+      return;
+    }
+    if (this.pending && !this.current) {
+      this.swap(this.pending);
+      this.startPhase('in');
+    } else if (this.fadePhase !== 'idle') {
+      this.fadeElapsed += delta;
+      const level = fadeLevel(this.fadePhase, this.fadeElapsed);
+      if (this.fadePhase === 'out' && level >= 1 && this.pending) {
+        this.swap(this.pending);
+        this.startPhase('in');
+      } else if (this.fadePhase === 'in' && level <= 0) {
+        this.startPhase('idle');
+      }
+    }
+    this.fader.setLevel(
+      this.fadePhase === 'idle' ? 0 : fadeLevel(this.fadePhase, this.fadeElapsed),
+    );
+  }
+
+  private startPhase(phase: FadePhase): void {
+    this.fadePhase = phase;
+    this.fadeElapsed = 0;
+  }
 
   private swap(factory: SceneFactory): void {
     this.pending = undefined;

@@ -101,4 +101,31 @@ describe('SceneManager with a shared backdrop', () => {
     manager.frame(2500);
     expect(times).toEqual([1, 2.5]);
   });
+
+  it('fades out, swaps while covered and fades back in when it has a fader', () => {
+    const levels: number[] = [];
+    const renderer = { render: () => undefined } as unknown as WebGLRenderer;
+    const camera = new PerspectiveCamera();
+    const manager = new SceneManager({
+      renderer,
+      camera,
+      player: new Group().add(camera),
+      input,
+      fader: { setLevel: (level) => levels.push(level) },
+    });
+    const first = simpleScene();
+    const second = simpleScene();
+    manager.show(() => first);
+    manager.frame(0);
+    manager.frame(1000);
+    manager.show(() => second);
+    manager.frame(1016);
+    expect(first.own.isFreed()).toBe(false);
+    for (let t = 1032; t < 1600; t += 16) {
+      manager.frame(t);
+    }
+    expect(first.own.isFreed()).toBe(true);
+    expect(Math.max(...levels)).toBe(1);
+    expect(levels.at(-1)).toBe(0);
+  });
 });

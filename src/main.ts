@@ -11,6 +11,7 @@ import {
 import type { AimInput } from './input/types';
 import { FpsMeter } from './scenes/FpsMeter';
 import { SceneManager } from './scenes/SceneManager';
+import { ScreenFade } from './scenes/ScreenFade';
 import { VrSession } from './scenes/VrSession';
 import { createEnvironment } from './scenes/environment';
 import { createFlow } from './scenes/flow';
@@ -63,6 +64,7 @@ const scenes = new SceneManager({
   backdrop: createEnvironment(),
   mustRotate: phoneInPortrait,
   mustEnterVr: () => mustEnterVrToPlay(capabilities, renderer.xr.isPresenting),
+  fader: new ScreenFade(camera),
 });
 const debug = new URLSearchParams(window.location.search).get('debug');
 // Nothing is saved before D7; with ?debug=session every ended session shows in the console.
