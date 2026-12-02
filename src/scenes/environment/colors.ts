@@ -1,0 +1,23 @@
+// Fantasy low-poly palette for the scenery. No red: the game never uses it.
+export const ENVIRONMENT_COLORS = {
+  grass: [0x5fa64a, 0x6bb553, 0x78c25a, 0x86cc62, 0x6fae4c],
+  trunk: 0x7a5232,
+  pine: [0x2f7d4a, 0x3a8f55],
+  leaves: [0x5fb04f, 0x7cc35a],
+  rock: 0x9a9a8e,
+  rockDark: 0x7d7d72,
+  snow: 0xf4f7fb,
+  mountain: [0x7f8f7a, 0x8d9a86, 0x6f7f6c],
+  flowers: [0xffd84a, 0xffffff, 0xb89cff, 0x8fd3ff, 0xffa94d],
+  stone: 0xe2d8c3,
+  stoneDark: 0xb9ad96,
+  roofs: [0x3a6fd8, 0x7b4fc9, 0x2aa198],
+  gate: 0x5a3e2b,
+  banner: [0xffc83d, 0x3a6fd8],
+  islandRock: 0xa58f74,
+  cloud: 0xffffff,
+  skyHorizon: 0xcfe7f5,
+  hemisphereSky: 0xcfe8ff,
+  hemisphereGround: 0x6a8f45,
+  sun: 0xfff2dc,
+} as const;

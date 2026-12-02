@@ -1,0 +1,90 @@
+import type { RandomFn } from '../../core/types';
+
+/** A point on the ground (y is the height, given by the terrain). */
+export interface GroundPoint {
+  readonly x: number;
+  readonly z: number;
+}
+
+/** Radius around the player that stays flat and empty. */
+export const PLAYER_CLEAR_RADIUS = 6;
+/** The area with the panels and the targets (which stand at z = -5), flat and empty. */
+export const PLAY_AREA = { halfWidth: 9, nearZ: 3, farZ: -12 } as const;
+/** Tall decoration stays out of this forward view, so the question and targets stand out. */
+export const FRONT_VIEW = { halfAngleDeg: 40, distance: 45 } as const;
+/** How far the ground takes to rise from flat to its full shape around the play area. */
+export const FLAT_BLEND_DISTANCE = 12;
+
+export function isInPlayArea({ x, z }: GroundPoint): boolean {
+  const inFront = Math.abs(x) <= PLAY_AREA.halfWidth && z <= PLAY_AREA.nearZ && z >= PLAY_AREA.farZ;
+  return inFront || Math.hypot(x, z) <= PLAYER_CLEAR_RADIUS;
+}
+
+export function isInFrontView({ x, z }: GroundPoint): boolean {
+  if (z >= 0 || Math.hypot(x, z) > FRONT_VIEW.distance) {
+    return false;
+  }
+  const angle = (Math.atan2(Math.abs(x), -z) * 180) / Math.PI;
+  return angle <= FRONT_VIEW.halfAngleDeg;
+}
+
+/** Where nothing tall may stand: the play area and the forward view. */
+export function isKeptClear(point: GroundPoint): boolean {
+  return isInPlayArea(point) || isInFrontView(point);
+}
+
+/** 1 inside the play area, fading to 0 over FLAT_BLEND_DISTANCE: how flat the ground must be. */
+export function flatness(point: GroundPoint): number {
+  const distance = Math.min(distanceToFrontRect(point), distanceToPlayerCircle(point));
+  const t = Math.min(Math.max(distance / FLAT_BLEND_DISTANCE, 0), 1);
+  return 1 - t * t * (3 - 2 * t);
+}
+
+function distanceToFrontRect({ x, z }: GroundPoint): number {
+  const dx = Math.max(Math.abs(x) - PLAY_AREA.halfWidth, 0);
+  const dz = Math.max(z - PLAY_AREA.nearZ, PLAY_AREA.farZ - z, 0);
+  return Math.hypot(dx, dz);
+}
+
+function distanceToPlayerCircle({ x, z }: GroundPoint): number {
+  return Math.max(Math.hypot(x, z) - PLAYER_CLEAR_RADIUS, 0);
+}
+
+export interface ScatterOptions {
+  readonly count: number;
+  readonly random: RandomFn;
+  readonly minRadius: number;
+  readonly maxRadius: number;
+  /** Extra rule for each point; by default only the kept-clear zone is avoided. */
+  readonly accept?: (point: GroundPoint) => boolean;
+}
+
+const MAX_ATTEMPTS_PER_POINT = 50;
+
+/**
+ * Random points on a ring around the player, evenly spread by area, that never fall in the
+ * kept-clear zone. The same random sequence always gives the same points.
+ */
+export function scatter({
+  count,
+  random,
+  minRadius,
+  maxRadius,
+  accept,
+}: ScatterOptions): GroundPoint[] {
+  const points: GroundPoint[] = [];
+  for (
+    let attempt = 0;
+    points.length < count && attempt < count * MAX_ATTEMPTS_PER_POINT;
+    attempt++
+  ) {
+    const angle = random() * Math.PI * 2;
+    // sqrt keeps the density even across the ring instead of crowding the centre.
+    const radius = Math.sqrt(minRadius ** 2 + random() * (maxRadius ** 2 - minRadius ** 2));
+    const point = { x: Math.sin(angle) * radius, z: -Math.cos(angle) * radius };
+    if (!isKeptClear(point) && (accept?.(point) ?? true)) {
+      points.push(point);
+    }
+  }
+  return points;
+}
