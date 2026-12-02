@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_SHADE, MIN_SHADE, hazeAmount, heightShade } from './motion';
+
+describe('heightShade', () => {
+  it('keeps flat ground as it is', () => {
+    expect(heightShade(0)).toBe(1);
+  });
+
+  it('lightens crests and darkens valleys, more the higher or lower', () => {
+    expect(heightShade(4)).toBeGreaterThan(1);
+    expect(heightShade(10)).toBeGreaterThan(heightShade(4));
+    expect(heightShade(-1)).toBeLessThan(1);
+    expect(heightShade(-2.5)).toBeLessThan(heightShade(-1));
+  });
+
+  it('stays within its limits', () => {
+    for (let h = -20; h <= 40; h += 0.5) {
+      expect(heightShade(h)).toBeGreaterThanOrEqual(MIN_SHADE);
+      expect(heightShade(h)).toBeLessThanOrEqual(MAX_SHADE);
+    }
+  });
+});
+
+describe('hazeAmount', () => {
+  it('leaves nearby shapes clear', () => {
+    expect(hazeAmount(20)).toBe(0);
+    expect(hazeAmount(60)).toBe(0);
+  });
+
+  it('turns the far mountains bluish, more the farther they are', () => {
+    expect(hazeAmount(125)).toBeGreaterThan(0.2);
+    expect(hazeAmount(160)).toBeGreaterThan(hazeAmount(125));
+    expect(hazeAmount(500)).toBeLessThanOrEqual(0.5);
+  });
+});

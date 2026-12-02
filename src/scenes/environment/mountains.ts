@@ -1,16 +1,26 @@
-import { Color, ConeGeometry, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
+import {
+  type BufferGeometry,
+  Color,
+  ConeGeometry,
+  Matrix4,
+  Mesh,
+  Quaternion,
+  Vector3,
+} from 'three';
 import type { RandomFn } from '../../core/types';
 import { ENVIRONMENT_COLORS } from './colors';
 import { lowPolyMaterial, merge, paintFaces, roughen } from './lowPoly';
+import { hazeAmount } from './motion';
 
 const COUNT = 22;
 const MIN_RADIUS = 125;
 const MAX_RADIUS = 160;
 
-/** A ring of rocky, snow-capped peaks on the horizon, all in one mesh. */
+/** A ring of rocky, snow-capped peaks on the horizon, bluish with distance, all in one mesh. */
 export function createMountains(random: RandomFn): Mesh {
   const rock = ENVIRONMENT_COLORS.mountain.map((hex) => new Color(hex));
   const snow = new Color(ENVIRONMENT_COLORS.snow);
+  const haze = new Color(ENVIRONMENT_COLORS.haze);
   const pieces = Array.from({ length: COUNT }, (_, index) => {
     const height = 28 + random() * 40;
     const radius = height * (0.7 + random() * 0.4);
@@ -29,9 +39,20 @@ export function createMountains(random: RandomFn): Mesh {
       new Vector3(1, 1, 1),
     );
     peak.applyMatrix4(matrix);
+    blendColors(peak, haze, hazeAmount(distance));
     return peak;
   });
   const mountains = new Mesh(merge(pieces), lowPolyMaterial);
   mountains.name = 'mountains';
   return mountains;
+}
+
+/** Moves every vertex color part of the way to another color (here, the bluish haze). */
+function blendColors(geometry: BufferGeometry, target: Color, amount: number): void {
+  const colors = geometry.getAttribute('color');
+  const color = new Color();
+  for (let i = 0; i < colors.count; i++) {
+    color.setRGB(colors.getX(i), colors.getY(i), colors.getZ(i)).lerp(target, amount);
+    colors.setXYZ(i, color.r, color.g, color.b);
+  }
 }

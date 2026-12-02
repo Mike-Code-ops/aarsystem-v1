@@ -7,7 +7,7 @@ import { pineGeometry, roundTreeGeometry } from './trees';
 const ISLAND_GLOW = 0x3c3530;
 
 /** Floating islands, far and high, to the sides and behind (never ahead of the panel). */
-const ISLANDS = [
+export const ISLANDS = [
   { position: new Vector3(62, 24, -30), radius: 7 },
   { position: new Vector3(-58, 30, 48), radius: 9 },
 ];

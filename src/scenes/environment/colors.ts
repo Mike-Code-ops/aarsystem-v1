@@ -20,4 +20,12 @@ export const ENVIRONMENT_COLORS = {
   hemisphereSky: 0xcfe8ff,
   hemisphereGround: 0x6a8f45,
   sun: 0xfff2dc,
+  dirt: [0xb38b5d, 0xa57f53, 0xbe9867],
+  pathStone: 0xa8a294,
+  water: 0xdff3ff,
+  haze: 0x9fb6d8,
+  shadow: 0x173016,
+  dragon: 0x4a6fc4,
+  dragonBelly: 0xf2d27a,
+  dragonWing: 0x7d5fc9,
 } as const;
