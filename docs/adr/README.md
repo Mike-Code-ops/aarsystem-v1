@@ -29,3 +29,5 @@ Consecuencias.
 | [0019](0019-cardboard.md)                        | Cardboard (visor de cartón con celular)                                | Rechazado | 2026-12-01           |
 | [0020](0020-rv-jugador-fijo-y-altura.md)         | En RV el jugador no camina y la altura se ajusta al entrar             | Aceptado  | 2026-12-01           |
 | [0021](0021-escenario-procedural.md)             | Escenario de fantasía procedural con Three.js                          | Aceptado  | 2026-12-02           |
+| [0022](0022-audio-generado-con-codigo.md)        | Música y efectos de sonido generados con código                        | Aceptado  | 2026-12-02           |
+| [0023](0023-salir-de-la-sesion.md)               | Salir de una sesión sin terminarla                                     | Aceptado  | 2026-12-02           |
