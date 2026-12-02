@@ -1,5 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SHADE, MIN_SHADE, hazeAmount, heightShade } from './motion';
+import {
+  MAX_CLOUD_DRIFT_RAD,
+  MAX_SHADE,
+  MIN_SHADE,
+  cloudDrift,
+  hazeAmount,
+  heightShade,
+} from './motion';
+
+describe('cloudDrift', () => {
+  it('starts in place and never turns the clouds more than its limit', () => {
+    expect(cloudDrift(0)).toBe(0);
+    for (let s = 0; s < 1000; s += 7) {
+      expect(Math.abs(cloudDrift(s))).toBeLessThanOrEqual(MAX_CLOUD_DRIFT_RAD);
+    }
+  });
+
+  it('stays well inside the 30° clear sky ahead of the player', () => {
+    expect((MAX_CLOUD_DRIFT_RAD * 180) / Math.PI).toBeLessThan(10);
+  });
+
+  it('moves slowly: under 0.5 m/s for a cloud 100 m away', () => {
+    let fastest = 0;
+    for (let s = 0; s < 500; s += 1) {
+      fastest = Math.max(fastest, Math.abs(cloudDrift(s + 1) - cloudDrift(s)) * 100);
+    }
+    expect(fastest).toBeGreaterThan(0);
+    expect(fastest).toBeLessThan(0.5);
+  });
+});
 
 describe('heightShade', () => {
   it('keeps flat ground as it is', () => {

@@ -11,7 +11,8 @@ import {
 import type { RandomFn } from '../../core/types';
 import { ENVIRONMENT_COLORS } from './colors';
 import { type GroundPoint, isInPlayArea } from './layout';
-import { lowPolyMaterial, merge, piece, roughen } from './lowPoly';
+import { lowPolyMaterial, merge, piece, roughen, windyLowPolyMaterial } from './lowPoly';
+import type { Material } from 'three';
 import { terrainHeight } from './terrain';
 
 const MAX_ATTEMPTS_PER_POINT = 50;
@@ -50,8 +51,9 @@ function scatterCopies(
   random: RandomFn,
   [minSize, maxSize]: [number, number],
   colorFor: () => Color,
+  material: Material = lowPolyMaterial,
 ): InstancedMesh {
-  const mesh = new InstancedMesh(geometry, lowPolyMaterial, points.length);
+  const mesh = new InstancedMesh(geometry, material, points.length);
   mesh.name = name;
   const placer = new Object3D();
   points.forEach(({ x, z }, index) => {
@@ -93,15 +95,16 @@ function grassGeometry(): BufferGeometry {
   );
 }
 
-/** Rocks, small flowers and grass tufts, each kind one instanced mesh. */
+/** Rocks, small flowers and grass tufts (that sway in the wind), each kind one instanced mesh. */
 export function createProps(
   random: RandomFn,
   avoid: (point: GroundPoint) => boolean,
-): InstancedMesh[] {
+): { meshes: InstancedMesh[]; setTime(seconds: number): void } {
+  const wind = windyLowPolyMaterial();
   const shade = () => new Color().setScalar(0.8 + random() * 0.3);
   const petals = ENVIRONMENT_COLORS.flowers.map((hex) => new Color(hex));
   const petal = () => petals[Math.floor(random() * petals.length)];
-  return [
+  const meshes = [
     scatterCopies(
       'rocks',
       rockGeometry(),
@@ -125,6 +128,8 @@ export function createProps(
       random,
       [0.8, 1.5],
       shade,
+      wind.material,
     ),
   ];
+  return { meshes, setTime: wind.setTime };
 }

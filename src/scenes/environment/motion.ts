@@ -1,4 +1,14 @@
-/** Pure shading rules of the scenery, kept apart so they can be tested. */
+/** Pure timing and shading rules of the living scenery, kept apart so they can be tested. */
+
+const CLOUD_SWAY_RAD = 0.12;
+const CLOUD_PERIOD_S = 240;
+
+/** Turn of the whole cloud layer: a slow back and forth that never reaches the front. */
+export function cloudDrift(seconds: number): number {
+  return Math.sin((seconds / CLOUD_PERIOD_S) * Math.PI * 2) * CLOUD_SWAY_RAD;
+}
+
+export const MAX_CLOUD_DRIFT_RAD = CLOUD_SWAY_RAD;
 
 /**
  * Brightness factor for the ground: 1 on flat ground, lighter on crests and darker in

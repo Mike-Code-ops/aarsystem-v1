@@ -11,6 +11,8 @@ const MAX_DELTA_SECONDS = 0.1;
 export interface Backdrop {
   readonly root: Object3D;
   readonly fog?: Fog;
+  /** Moves the living parts of the scenery; receives the time in seconds. */
+  readonly update?: (seconds: number) => void;
 }
 
 export interface SceneManagerOptions {
@@ -71,6 +73,7 @@ export class SceneManager {
     }
     const delta = this.lastTime === undefined ? 0 : (time - this.lastTime) / 1000;
     this.lastTime = time;
+    this.backdrop?.update?.(time / 1000);
 
     const paused = this.mustRotate();
     this.gate.setOpen(!paused);

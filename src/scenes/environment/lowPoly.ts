@@ -24,6 +24,34 @@ export function glowingLowPolyMaterial(glow: ColorRepresentation): MeshLambertMa
   return new MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: glow });
 }
 
+/**
+ * Low-poly material whose vertices sway with the wind: the higher a vertex sits in its
+ * shape, the more it moves. Each copy of an instanced mesh sways a little out of step.
+ */
+export function windyLowPolyMaterial(): {
+  material: MeshLambertMaterial;
+  setTime(s: number): void;
+} {
+  const time = { value: 0 };
+  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = time;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vec3 root = instanceMatrix[3].xyz;
+        float gust = sin(uTime * 1.7 + root.x * 0.35 + root.z * 0.27)
+          + 0.5 * sin(uTime * 2.9 + root.x * 0.8);
+        float bend = gust * 0.09 * max(position.y, 0.0) / 0.5;
+        transformed.x += bend;
+        transformed.z += bend * 0.5;`,
+      );
+  };
+  return { material, setTime: (seconds) => (time.value = seconds) };
+}
+
 const noise = new ImprovedNoise();
 
 /** Deterministic 3D noise around -1..1 (ImprovedNoise uses a fixed table, no seed needed). */

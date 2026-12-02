@@ -91,4 +91,14 @@ describe('SceneManager with a shared backdrop', () => {
     }
     expect(scenery.isFreed()).toBe(false);
   });
+
+  it('moves the living scenery every frame with the time in seconds', () => {
+    const { manager, backdrop } = setup();
+    const times: number[] = [];
+    Object.assign(backdrop, { update: (seconds: number) => times.push(seconds) });
+    manager.show(() => simpleScene());
+    manager.frame(1000);
+    manager.frame(2500);
+    expect(times).toEqual([1, 2.5]);
+  });
 });
