@@ -1,4 +1,4 @@
-import type { Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import type { Fog, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { InputGate } from '../input/InputGate';
 import type { AimInput } from '../input/types';
 import { disposeObject3D } from './disposeObject3D';
@@ -7,23 +7,32 @@ import type { AppScene, SceneContext, SceneFactory } from './types';
 
 const MAX_DELTA_SECONDS = 0.1;
 
+/** Scenery built once and shared by every scene: it is moved between scenes, never freed. */
+export interface Backdrop {
+  readonly root: Object3D;
+  readonly fog?: Fog;
+}
+
 export interface SceneManagerOptions {
   readonly renderer: WebGLRenderer;
   readonly camera: PerspectiveCamera;
   /** Holds the camera (and the VR controllers); it moves into whichever scene is shown. */
   readonly player: Object3D;
   readonly input: AimInput;
+  readonly backdrop?: Backdrop;
   /** True while a phone is in portrait: the game pauses behind "Gira tu celular". */
   readonly mustRotate?: () => boolean;
 }
 
 /**
- * Shows one scene at a time, renders it and frees the previous one on each change. While
- * mustRotate() is true the game pauses behind a notice and shots are ignored.
+ * Shows one scene at a time, renders it and frees the previous one on each change. The
+ * player and the backdrop move into each new scene and are never freed. While mustRotate()
+ * is true the game pauses behind a notice and shots are ignored.
  */
 export class SceneManager {
   private readonly renderer: WebGLRenderer;
   private readonly player: Object3D;
+  private readonly backdrop?: Backdrop;
   private readonly mustRotate: () => boolean;
   private readonly context: SceneContext;
   private readonly gate: InputGate;
@@ -32,9 +41,10 @@ export class SceneManager {
   private lastTime?: number;
   private rotateNotice?: Scene;
 
-  constructor({ renderer, camera, player, input, mustRotate }: SceneManagerOptions) {
+  constructor({ renderer, camera, player, input, backdrop, mustRotate }: SceneManagerOptions) {
     this.renderer = renderer;
     this.player = player;
+    this.backdrop = backdrop;
     this.mustRotate = mustRotate ?? (() => false);
     this.gate = new InputGate(input);
     this.context = { camera, input: this.gate };
@@ -69,13 +79,18 @@ export class SceneManager {
   private swap(factory: SceneFactory): void {
     this.pending = undefined;
     if (this.current) {
-      // The player outlives every scene, so take it out before freeing the scene.
-      this.current.scene.remove(this.player);
+      // The shared objects outlive every scene, so take them out before freeing the scene.
+      this.current.scene.remove(...this.sharedObjects());
       this.current.dispose();
       disposeObject3D(this.current.scene);
     }
     this.context.input.waitForRelease();
     this.current = factory(this.context);
-    this.current.scene.add(this.player);
+    this.current.scene.add(...this.sharedObjects());
+    this.current.scene.fog = this.backdrop?.fog ?? null;
+  }
+
+  private sharedObjects(): Object3D[] {
+    return this.backdrop ? [this.backdrop.root, this.player] : [this.player];
   }
 }
