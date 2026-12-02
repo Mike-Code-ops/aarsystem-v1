@@ -9,11 +9,12 @@ El juego es de tiro con arco: el niño ve una multiplicación en un panel flotan
 la diana que tiene el resultado correcto. Funciona en Meta Quest (WebXR), en celular
 (joystick táctil) y en escritorio (teclado y mouse).
 
-Estado: en desarrollo. Ya se puede jugar con figuras simples en escritorio (mouse), en
-celular (joystick y botón "Disparar", en horizontal) y en los lentes Meta Quest (realidad
-virtual, apuntando y disparando con los controles): se elige un grupo de tablas (2-5-10,
-3-4 o 6-7-8-9) y se responde una lista fija de diez multiplicaciones, con retroalimentación
-positiva después de cada disparo. El juego elige solo la entrada según el dispositivo.
+Estado: en desarrollo. Ya se puede jugar, en un escenario de fantasía low-poly, en
+escritorio (mouse), en celular (joystick y botón "Disparar", en horizontal) y en los lentes
+Meta Quest (realidad virtual, apuntando y disparando con los controles): se elige un grupo
+de tablas (2-5-10, 3-4 o 6-7-8-9) y se responde una lista fija de diez multiplicaciones, con
+retroalimentación positiva después de cada disparo. El juego elige solo la entrada según el
+dispositivo.
 
 Versión en línea: se publicará en Vercel al final del desarrollo. Mientras tanto, el
 proyecto se corre en local.
@@ -100,12 +101,13 @@ src/
 │  ├─ VrSession.ts       entrar y salir de la RV, botón y ajuste de altura
 │  ├─ vrCalibration.ts   cálculo del ajuste de altura en RV
 │  ├─ FpsMeter.ts        contador de FPS (?debug=fps)
+│  ├─ environment/       escenario de fantasía procedural (cielo, terreno, árboles, castillo...)
 │  ├─ objects/           objetos del juego (dianas)
 │  └─ ui/                paneles, botones y paleta dibujados dentro de la escena
 ├─ data/                 cola local, cliente de Supabase y sincronización (desde D7)
 └─ main.ts               arma el renderer, el administrador de escenas y el bucle
 public/      archivos estáticos (ícono)
-docs/        documentación del proyecto
+docs/        documentación del proyecto (capturas en docs/media/)
 .github/     flujo de CI (GitHub Actions)
 ```
 

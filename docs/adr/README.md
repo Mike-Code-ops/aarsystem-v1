@@ -28,3 +28,4 @@ Consecuencias.
 | [0018](0018-boton-entrar-rv-en-html.md)          | Botón "Entrar a realidad virtual" en HTML                              | Aceptado  | 2026-12-01           |
 | [0019](0019-cardboard.md)                        | Cardboard (visor de cartón con celular)                                | Propuesto | 2026-12-01           |
 | [0020](0020-rv-jugador-fijo-y-altura.md)         | En RV el jugador no camina y la altura se ajusta al entrar             | Aceptado  | 2026-12-01           |
+| [0021](0021-escenario-procedural.md)             | Escenario de fantasía procedural con Three.js                          | Aceptado  | 2026-12-02           |

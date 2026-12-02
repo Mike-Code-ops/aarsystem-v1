@@ -41,7 +41,7 @@ Las decisiones de diseño están registradas como ADR en [adr/](adr/README.md).
 | Capa             | Tecnología                            | Uso                                                                  |
 | ---------------- | ------------------------------------- | -------------------------------------------------------------------- |
 | Lenguaje         | TypeScript                            | Tipado estático en todo el cliente.                                  |
-| Gráficos 3D      | Three.js                              | Escenas, dianas, panel flotante, raycasting.                         |
+| Gráficos 3D      | Three.js                              | Escenas, dianas, panel flotante, raycasting y escenario procedural.  |
 | Realidad virtual | WebXR (vía Three.js)                  | Modo inmersivo en Meta Quest.                                        |
 | Entrada táctil   | nipplejs                              | Joystick virtual en celular.                                         |
 | Empaquetado      | Vite                                  | Servidor de desarrollo y compilación.                                |
@@ -110,6 +110,46 @@ dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
 - La cámara es una sola, compartida por todas las escenas, en primera persona a 1.6 m del
   suelo. Vive dentro de un grupo "jugador" que el administrador agrega a la escena que
   muestra y quita antes de liberarla; en RV ese grupo también lleva los controles.
+- El escenario es un "fondo compartido" (`Backdrop`: un grupo raíz y su niebla). Se crea una
+  sola vez en `main.ts` y el administrador lo mueve a cada escena nueva junto con el jugador,
+  y lo saca antes de liberar la anterior. Así nunca se regenera ni se libera al cambiar de
+  pantalla. Cada escena empieza como una `Scene` vacía con solo sus paneles y objetos.
+
+### Escenario
+
+`scenes/environment/` construye un escenario de fantasía low-poly con código, sin modelos
+descargados ([ADR-0021](adr/0021-escenario-procedural.md)). Un archivo por pieza:
+
+| Archivo        | Pieza                 | Cómo se construye                                                                                                         |
+| -------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `sky.ts`       | Cielo                 | Complemento `Sky` de three.js (sol, turbidez, rayleigh); sus nubes de shader están apagadas.                              |
+| `lighting.ts`  | Luces                 | Luz hemisférica y una direccional alineada con el sol del cielo. Sin sombras.                                             |
+| `terrain.ts`   | Terreno               | Plano con vértices desplazados por `ImprovedNoise`, caras planas y verdes por cara. Plano a altura 0 en el área de juego. |
+| `mountains.ts` | Montañas              | Anillo de conos irregulares con nieve en la punta, unidos en una malla.                                                   |
+| `trees.ts`     | Árboles               | Tres variantes (pino, árbol redondo, pino alto), cada una un `InstancedMesh`.                                             |
+| `props.ts`     | Rocas, flores y pasto | Un `InstancedMesh` por tipo, con tono o color por copia.                                                                  |
+| `castle.ts`    | Castillo              | Muros con almenas, torres, torre central, puerta y banderines, unidos en dos mallas.                                      |
+| `islands.ts`   | Islas flotantes       | Conos de roca invertidos con pasto y árboles encima, en una malla.                                                        |
+| `clouds.ts`    | Nubes                 | Grupos de icosaedros aplanados, unidos en una malla.                                                                      |
+| `index.ts`     | Todo                  | `createEnvironment()` arma las piezas con una semilla fija y devuelve el `Backdrop`.                                      |
+
+- **Funciones puras:** `layout.ts` define las zonas despejadas (el lugar del jugador, el área
+  con el panel y las dianas, y una cuña de 40° al frente donde no va nada alto) y reparte
+  posiciones con semilla. `terrain.ts` expone `terrainHeight(x, z)`. Ambas tienen pruebas.
+- **Rendimiento:** un solo material para casi todo (`lowPoly.ts`, Lambert con caras planas y
+  color por vértice), `InstancedMesh` para lo que se repite y geometrías unidas para lo
+  estático. Las matrices se calculan una vez y no se actualizan cada cuadro. Medido en
+  escritorio: 17 draw calls y unos 52 mil triángulos en la bienvenida, 26 y unos 52 mil en el
+  juego (presupuesto: menos de 100 y menos de 150 mil).
+- **Color:** el renderer usa tone mapping ACES (lo necesita el cielo). Los materiales de la
+  interfaz lo desactivan (`toneMapped: false`) para que los paneles, las dianas y la mira se
+  vean igual que antes.
+- **Cambiar una pieza por un modelo glTF:** cargar el modelo con `GLTFLoader` en la función
+  de esa pieza y devolverlo en lugar de la malla procedural, con el mismo nombre y posición
+  (por ejemplo, en `createCastle()` usar `CASTLE_POSITION` y la rotación hacia el jugador). Si
+  el modelo se carga de forma asíncrona, `createEnvironment()` puede agregar primero la pieza
+  procedural y cambiarla por el modelo cuando termine de cargar. Las demás piezas, las
+  escenas y el administrador no cambian.
 
 ### Interfaz de entrada
 
