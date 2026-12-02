@@ -1,6 +1,6 @@
 import type { ShootTarget } from '../AimController';
 import { PALETTE } from './palette';
-import { TextPanel, type PanelStyle } from './TextPanel';
+import { TextPanel, type PanelStyle, type TextLine } from './TextPanel';
 
 const BUTTON_STYLE: PanelStyle = {
   background: PALETTE.button,
@@ -13,12 +13,13 @@ const HOVER_SCALE = 1.06;
 
 /** A text panel that lights up while aimed at and runs an action when shot. */
 export function createButton(
-  label: string,
+  label: string | readonly TextLine[],
   width: number,
   height: number,
   onPress: () => void,
 ): { panel: TextPanel; target: ShootTarget } {
-  const panel = new TextPanel(width, height, [{ text: label, size: 0.5 }], BUTTON_STYLE);
+  const lines = typeof label === 'string' ? [{ text: label, size: 0.5 }] : label;
+  const panel = new TextPanel(width, height, lines, BUTTON_STYLE);
   const target: ShootTarget = {
     hitObject: panel.mesh,
     onHoverChange: (hovered) => {
