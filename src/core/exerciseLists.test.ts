@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { EXERCISE_LISTS, getExerciseList, listForFactorSet } from './exerciseLists';
+import { EXERCISE_LISTS, getExerciseList, listForSession } from './exerciseLists';
 import { FACTOR_SETS, getFactorSet } from './factorSets';
+import { generateLaterSessionList } from './laterSessionGenerator';
 import { generateExerciseList } from './listGenerator';
 import { findRuleViolations, isTableProduct, nearProducts } from './listRules';
+import { findSessionViolations, SESSION_VARIANTS } from './sessionRules';
+import type { ExerciseList } from './types';
+
+function sessionsOf(factorSetId: string): ExerciseList[] {
+  return EXERCISE_LISTS.filter((list) => list.factorSetId === factorSetId);
+}
 
 describe('EXERCISE_LISTS', () => {
   it('has unique ids', () => {
@@ -10,10 +17,26 @@ describe('EXERCISE_LISTS', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('has a list for every factor set', () => {
+  it('has three lists per difficulty, A, B and C in session order', () => {
+    expect(EXERCISE_LISTS).toHaveLength(FACTOR_SETS.length * 3);
     for (const set of FACTOR_SETS) {
-      expect(listForFactorSet(set.id).factorSetId).toBe(set.id);
+      expect(sessionsOf(set.id).map((list) => list.variant)).toEqual([...SESSION_VARIANTS]);
     }
+  });
+
+  it.each(FACTOR_SETS)('$label: the three sessions follow the rules between sessions', (set) => {
+    expect(findSessionViolations(sessionsOf(set.id), set)).toEqual([]);
+  });
+
+  it('keeps the session 1 lists as they were', () => {
+    expect(getExerciseList('2-5-10-A').exercises[0]).toEqual({
+      factorA: 2,
+      factorB: 7,
+      answer: 14,
+      options: [14, 16, 10, 18],
+    });
+    expect(getExerciseList('3-4-A').seed).toBe(34);
+    expect(getExerciseList('6-7-8-9-A').exercises[9].options).toEqual([54, 32, 42, 48]);
   });
 
   it.each(EXERCISE_LISTS)('$id follows every rule', (list) => {
@@ -62,7 +85,31 @@ describe('EXERCISE_LISTS', () => {
 
   it.each(EXERCISE_LISTS)('$id is exactly what its seed generates', (list) => {
     const set = getFactorSet(list.factorSetId);
-    expect(generateExerciseList(set, list.variant, list.seed)).toEqual(list);
+    const sessions = sessionsOf(list.factorSetId);
+    const earlier = sessions.slice(0, sessions.indexOf(list));
+    const generated =
+      earlier.length === 0
+        ? generateExerciseList(set, list.variant, list.seed)
+        : generateLaterSessionList(set, list.variant, list.seed, earlier);
+    expect(generated).toEqual(list);
+  });
+});
+
+describe('listForSession', () => {
+  it('gives list A, B or C for sessions 1, 2 and 3', () => {
+    for (const set of FACTOR_SETS) {
+      expect([1, 2, 3].map((session) => listForSession(set.id, session).id)).toEqual([
+        `${set.id}-A`,
+        `${set.id}-B`,
+        `${set.id}-C`,
+      ]);
+    }
+  });
+
+  it('rejects sessions that do not exist', () => {
+    expect(() => listForSession('3-4', 0)).toThrow();
+    expect(() => listForSession('3-4', 4)).toThrow();
+    expect(() => listForSession('3-4', 1.5)).toThrow();
   });
 });
 

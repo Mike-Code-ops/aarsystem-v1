@@ -1,4 +1,4 @@
-import { listForFactorSet } from '../core/exerciseLists';
+import { listForSession } from '../core/exerciseLists';
 import type { FactorSetId } from '../core/factorSets';
 import { createSession } from '../core/session';
 import type { SessionState } from '../core/types';
@@ -16,7 +16,7 @@ export function showWelcome(manager: SceneManager): void {
 
 function showGame(manager: SceneManager, setId: FactorSetId): void {
   manager.show((context) => {
-    const session = createSession(listForFactorSet(setId));
+    const session = createSession(listForSession(setId, 1));
     return new GameScene(context, session, {
       onFinish: (finished) => showResults(manager, finished),
     });

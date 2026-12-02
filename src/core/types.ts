@@ -35,7 +35,7 @@ export interface ExerciseList {
   /** "<factor set>-<variant>", for example "2-5-10-A". Stored as exercise_list. */
   readonly id: string;
   readonly factorSetId: FactorSetId;
-  /** "A", "B"... More variants can be added later, one per session number. */
+  /** "A", "B" or "C": the list for session 1, 2 or 3. */
   readonly variant: string;
   /** Seed used to generate the list, so it can be regenerated and checked. */
   readonly seed: number;
