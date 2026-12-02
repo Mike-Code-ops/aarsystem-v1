@@ -35,10 +35,12 @@ export class XRInput implements AimInput {
     new Vector3(0, 0, 0),
     new Vector3(0, 0, -RAY_LENGTH),
   ]);
+  // Like the rest of the interface, the line skips tone mapping so it stays pure white.
   private readonly rayMaterial = new LineBasicMaterial({
     color: 0xffffff,
     transparent: true,
     opacity: 0.7,
+    toneMapped: false,
   });
   private active?: XRTargetRaySpace;
   private lockedUntilRelease = false;
