@@ -8,13 +8,15 @@ import {
   nearProducts,
 } from './listRules';
 import { createSeededRandom, randomInt, shuffle } from './random';
+import { multiplicationKey } from './sessionRules';
 import type { Exercise, ExerciseList, RandomFn } from './types';
 
 const MAX_SHUFFLE_ATTEMPTS = 100;
 
 /**
- * Builds a fixed list from a seed. Used once to write the data in exerciseLists.ts and by
- * the tests to prove that the stored lists can be regenerated. Never called while playing.
+ * Builds the session 1 list from a seed. Used once to write the data in exerciseLists.ts
+ * and by the tests to prove that the stored lists can be regenerated. Never called while
+ * playing. Later sessions use generateLaterSessionList.
  */
 export function generateExerciseList(set: FactorSet, variant: string, seed: number): ExerciseList {
   const list = buildExerciseList(set, variant, seed, createSeededRandom(seed));
@@ -38,17 +40,17 @@ export function buildExerciseList(
 
   const exercises = tables.map((table, index): Exercise => {
     const candidates = range(OTHER_FACTOR_MIN, OTHER_FACTOR_MAX).filter(
-      (other) => !usedPairs.has(pairKey(table, other)) && !(other === 1 && usedOne),
+      (other) => !usedPairs.has(multiplicationKey(table, other)) && !(other === 1 && usedOne),
     );
     const other = candidates[randomInt(0, candidates.length - 1, random)];
-    usedPairs.add(pairKey(table, other));
+    usedPairs.add(multiplicationKey(table, other));
     usedOne ||= other === 1;
     return buildExercise(table, other, positions[index], random);
   });
   return { id: `${set.id}-${variant}`, factorSetId: set.id, variant, seed, exercises };
 }
 
-function buildExercise(
+export function buildExercise(
   factorA: number,
   factorB: number,
   answerPosition: number,
@@ -69,7 +71,7 @@ function spreadTables(tables: readonly number[]): number[] {
 }
 
 /** Every position at least twice, and never the same one three times in a row. */
-function answerPositions(random: RandomFn): number[] {
+export function answerPositions(random: RandomFn): number[] {
   const allPositions = range(0, OPTIONS_PER_EXERCISE - 1);
   const base = [...allPositions, ...allPositions];
   const extra = shuffle(allPositions, random).slice(0, EXERCISES_PER_LIST - base.length);
@@ -83,10 +85,6 @@ function answerPositions(random: RandomFn): number[] {
   throw new Error('Could not spread the answer positions');
 }
 
-function pairKey(a: number, b: number): string {
-  return a < b ? `${a}×${b}` : `${b}×${a}`;
-}
-
-function range(min: number, max: number): number[] {
+export function range(min: number, max: number): number[] {
   return Array.from({ length: max - min + 1 }, (_, index) => min + index);
 }
