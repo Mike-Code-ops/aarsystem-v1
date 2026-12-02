@@ -6,6 +6,7 @@ import {
   Raycaster,
   RingGeometry,
   type Object3D,
+  type Vector3,
   type Scene,
 } from 'three';
 import { PALETTE } from './ui/palette';
@@ -16,11 +17,17 @@ const DEFAULT_AIM_DISTANCE = 5;
 const RETICLE_SCALE = 0.03;
 const RETICLE_RENDER_ORDER = 1000;
 
+/** Where a shot started and where it hit, in world space. */
+export interface Shot {
+  readonly origin: Vector3;
+  readonly point: Vector3;
+}
+
 /** Something the player can aim at and shoot. */
 export interface ShootTarget {
   readonly hitObject: Object3D;
   onHoverChange?(hovered: boolean): void;
-  onHit(): void;
+  onHit(shot: Shot): void;
 }
 
 /** Moves the reticle along the aim ray, tracks the target under it and handles shots. */
@@ -74,13 +81,13 @@ export class AimController {
 
   private readonly shoot = (): void => {
     const hit = this.pick();
-    if (this.enabled && hit?.target) {
-      hit.target.onHit();
+    if (this.enabled && hit?.target && hit.point) {
+      hit.target.onHit({ origin: this.raycaster.ray.origin.clone(), point: hit.point.clone() });
     }
   };
 
   /** Null when there is no aim; otherwise the target under the ray, if any. */
-  private pick(): { target?: ShootTarget; distance?: number } | null {
+  private pick(): { target?: ShootTarget; distance?: number; point?: Vector3 } | null {
     if (!this.context.input.aim(this.raycaster, this.context.camera)) {
       return null;
     }
@@ -90,7 +97,7 @@ export class AimController {
       return {};
     }
     const target = this.targets.find((candidate) => candidate.hitObject === first.object);
-    return { target, distance: first.distance };
+    return { target, distance: first.distance, point: first.point };
   }
 
   private setHovered(target: ShootTarget | undefined): void {

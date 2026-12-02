@@ -3,7 +3,8 @@ import type { FactorSet } from '../core/factorSets';
 import { SESSIONS_PER_FACTOR_SET } from '../core/sessionRules';
 import { AimController } from './AimController';
 import type { AppScene, SceneContext } from './types';
-import { createButton } from './ui/Button';
+import { type Button, createButton } from './ui/Button';
+import { PopIn } from './ui/PopIn';
 import { TextPanel } from './ui/TextPanel';
 
 const SESSION_BUTTON_GAP = 1.9;
@@ -17,6 +18,8 @@ export interface SessionActions {
 export class SessionScene implements AppScene {
   readonly scene = new Scene();
   private readonly aim: AimController;
+  private readonly buttons: Button[];
+  private readonly titlePop: PopIn;
 
   constructor(context: SceneContext, set: FactorSet, actions: SessionActions) {
     const title = new TextPanel(4.6, 1.2, [
@@ -26,27 +29,34 @@ export class SessionScene implements AppScene {
     ]);
     title.mesh.position.set(0, 3.55, -5);
     this.scene.add(title.mesh);
+    this.titlePop = new PopIn(title.mesh);
 
     const sessions = Array.from({ length: SESSIONS_PER_FACTOR_SET }, (_, index) => {
       const session = index + 1;
-      const button = createButton(`Sesión ${session}`, 1.6, 0.6, () =>
-        actions.onChooseSession(session),
+      const button = createButton(
+        `Sesión ${session}`,
+        1.6,
+        0.6,
+        () => actions.onChooseSession(session),
+        0.08 * session,
       );
       const x = (index - (SESSIONS_PER_FACTOR_SET - 1) / 2) * SESSION_BUTTON_GAP;
       button.panel.mesh.position.set(x, 2.3, -5);
       return button;
     });
-    const back = createButton('Volver', 1.8, 0.5, actions.onBack);
+    const back = createButton('Volver', 1.8, 0.5, actions.onBack, 0.32);
     back.panel.mesh.position.set(0, 1.3, -5);
 
-    const buttons = [...sessions, back];
-    this.scene.add(...buttons.map((button) => button.panel.mesh));
+    this.buttons = [...sessions, back];
+    this.scene.add(...this.buttons.map((button) => button.panel.mesh));
     this.aim = new AimController(this.scene, context);
-    this.aim.setTargets(buttons.map((button) => button.target));
+    this.aim.setTargets(this.buttons.map((button) => button.target));
   }
 
-  update(): void {
+  update(deltaSeconds: number): void {
     this.aim.update();
+    this.titlePop.update(deltaSeconds);
+    this.buttons.forEach((button) => button.update(deltaSeconds));
   }
 
   dispose(): void {

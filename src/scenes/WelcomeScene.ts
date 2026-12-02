@@ -1,8 +1,9 @@
 import { Scene } from 'three';
 import { FACTOR_SETS, type FactorSetId } from '../core/factorSets';
-import { AimController, type ShootTarget } from './AimController';
+import { AimController } from './AimController';
 import type { AppScene, SceneContext } from './types';
-import { createButton } from './ui/Button';
+import { type Button, createButton } from './ui/Button';
+import { PopIn } from './ui/PopIn';
 import { TextPanel, type TextLine } from './ui/TextPanel';
 
 const BUTTON_TOP = 2.5;
@@ -24,13 +25,15 @@ export class WelcomeScene implements AppScene {
   private readonly aim: AimController;
   private readonly context: SceneContext;
   private readonly title = new TextPanel(4.6, 1.2, CHOOSE_LINES);
-  private readonly buttons: { panel: TextPanel; target: ShootTarget }[];
+  private readonly buttons: Button[];
+  private readonly titlePop: PopIn;
   private locked?: boolean;
 
   constructor(context: SceneContext, actions: WelcomeActions) {
     this.context = context;
     this.title.mesh.position.set(0, 3.55, -5);
     this.scene.add(this.title.mesh);
+    this.titlePop = new PopIn(this.title.mesh);
 
     // Until the researcher screen exists (D9), the difficulty and session are chosen here.
     this.buttons = FACTOR_SETS.map((set, index) => {
@@ -38,7 +41,13 @@ export class WelcomeScene implements AppScene {
         { text: set.label, size: 0.36 },
         { text: set.tablesText, size: 0.2 },
       ];
-      const button = createButton(lines, 3.6, 0.7, () => actions.onChooseSet(set.id));
+      const button = createButton(
+        lines,
+        3.6,
+        0.7,
+        () => actions.onChooseSet(set.id),
+        0.08 * (index + 1),
+      );
       button.panel.mesh.position.set(0, BUTTON_TOP - index * BUTTON_GAP, -5);
       this.scene.add(button.panel.mesh);
       return button;
@@ -48,9 +57,11 @@ export class WelcomeScene implements AppScene {
     this.applyLock();
   }
 
-  update(): void {
+  update(deltaSeconds: number): void {
     this.applyLock();
     this.aim.update();
+    this.titlePop.update(deltaSeconds);
+    this.buttons.forEach((button) => button.update(deltaSeconds));
   }
 
   dispose(): void {

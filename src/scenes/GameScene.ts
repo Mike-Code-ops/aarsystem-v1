@@ -1,4 +1,4 @@
-import { Group, Scene } from 'three';
+import { Group, Quaternion, Scene, Vector3 } from 'three';
 import {
   currentExercise,
   currentQuestionNumber,
@@ -10,16 +10,23 @@ import {
   submitAnswer,
 } from '../core/session';
 import type { Clock, Exercise, SessionState } from '../core/types';
-import { AimController, type ShootTarget } from './AimController';
+import { AimController, type ShootTarget, type Shot } from './AimController';
 import { createShadowDiscs } from './environment/shadows';
+import { Arrow } from './objects/Arrow';
 import { ArcheryTarget } from './objects/ArcheryTarget';
+import { Confetti } from './objects/Confetti';
 import type { AppScene, SceneContext } from './types';
-import { createButton } from './ui/Button';
+import { Button, createButton } from './ui/Button';
+import { PopIn } from './ui/PopIn';
 import { TextPanel, type TextLine } from './ui/TextPanel';
 
 const TARGET_X = [-2.7, -0.9, 0.9, 2.7];
 const TARGET_DISTANCE = 5;
 const FEEDBACK_SECONDS = 1.5;
+/** Each target pops up a moment after the previous one. */
+const TARGET_STAGGER_SECONDS = 0.06;
+// With a mouse or a finger the shot starts at the eye; the arrow leaves from a bow below it.
+const BOW_OFFSET = { right: 0.25, down: 0.3, forward: 0.4 };
 const clock: Clock = () => performance.now();
 
 export interface GameActions {
@@ -29,7 +36,7 @@ export interface GameActions {
   onExit(): void;
 }
 
-type Phase = 'question' | 'feedback' | 'confirm';
+type Phase = 'question' | 'flying' | 'feedback' | 'confirm';
 
 export class GameScene implements AppScene {
   readonly scene = new Scene();
@@ -38,11 +45,12 @@ export class GameScene implements AppScene {
   private readonly progress = new TextPanel(2.4, 0.45, [{ text: '', size: 0.5 }]);
   private readonly targets = TARGET_X.map(() => new ArcheryTarget());
   private readonly targetShots: ShootTarget[];
-  private readonly exitButton = createButton('Salir', 1.1, 0.45, () => this.requestExit());
-  private readonly confirm = createConfirmation(
-    () => this.leave(),
-    () => this.closeConfirmation(),
-  );
+  private readonly exitButton = createButton('Salir', 1.1, 0.45, () => this.requestExit(), 0.1);
+  private readonly confirm: Confirmation;
+  private readonly arrow = new Arrow();
+  private readonly confetti = new Confetti();
+  private readonly panelsPop: PopIn[];
+  private readonly questionPop: PopIn;
   private phase: Phase = 'question';
   private glowing?: ArcheryTarget;
   private feedbackLeft = 0;
@@ -50,7 +58,7 @@ export class GameScene implements AppScene {
   private ended = false;
 
   constructor(
-    context: SceneContext,
+    private readonly context: SceneContext,
     private session: SessionState,
     private readonly actions: GameActions,
   ) {
@@ -58,8 +66,20 @@ export class GameScene implements AppScene {
     this.progress.mesh.position.set(0, 3.85, -TARGET_DISTANCE);
     // Up and to the side of the panel, far from the targets so it is not shot by mistake.
     this.exitButton.panel.mesh.position.set(3, 3.85, -TARGET_DISTANCE);
-    this.scene.add(this.question.mesh, this.progress.mesh, this.exitButton.panel.mesh);
-    this.scene.add(this.confirm.root);
+    this.confirm = new Confirmation(
+      () => this.leave(),
+      () => this.closeConfirmation(),
+    );
+    this.scene.add(
+      this.question.mesh,
+      this.progress.mesh,
+      this.exitButton.panel.mesh,
+      this.confirm.root,
+      this.arrow.object,
+      this.confetti.mesh,
+    );
+    this.questionPop = new PopIn(this.question.mesh);
+    this.panelsPop = [new PopIn(this.progress.mesh), this.questionPop];
 
     this.targets.forEach((target, index) => {
       target.group.position.set(TARGET_X[index], 0, -TARGET_DISTANCE);
@@ -80,6 +100,12 @@ export class GameScene implements AppScene {
 
   update(deltaSeconds: number): void {
     this.aim.update();
+    this.panelsPop.forEach((pop) => pop.update(deltaSeconds));
+    this.targets.forEach((target) => target.update(deltaSeconds));
+    this.exitButton.update(deltaSeconds);
+    this.confirm.update(deltaSeconds);
+    this.arrow.update(deltaSeconds);
+    this.confetti.update(deltaSeconds);
     if (this.phase !== 'feedback') {
       return;
     }
@@ -101,18 +127,39 @@ export class GameScene implements AppScene {
     return {
       hitObject: target.face,
       onHoverChange: (hovered) => target.setHovered(hovered),
-      onHit: () => this.answer(index),
+      onHit: (shot) => this.answer(index, shot),
     };
   }
 
-  private answer(index: number): void {
+  /** The response time stops at the shot; the feedback starts when the arrow lands. */
+  private answer(index: number, shot: Shot): void {
     const exercise = currentExercise(this.session);
     if (!exercise || this.phase !== 'question') {
       return;
     }
     const chosen = exercise.options[index];
     this.session = submitAnswer(this.session, chosen, clock);
-    this.showFeedback(exercise, chosen === exercise.answer);
+    this.phase = 'flying';
+    this.useTargets();
+    const isCorrect = chosen === exercise.answer;
+    this.arrow.launch(this.bowPosition(shot), shot.point, () => {
+      if (isCorrect) {
+        this.targets[index].celebrate();
+        this.confetti.burst(shot.point);
+      }
+      this.showFeedback(exercise, isCorrect);
+    });
+  }
+
+  private bowPosition({ origin }: Shot): Vector3 {
+    const eye = this.context.camera.getWorldPosition(new Vector3());
+    if (origin.distanceTo(eye) > 0.05) {
+      return origin.clone(); // a VR controller: the arrow leaves from the hand
+    }
+    const { right, down, forward } = BOW_OFFSET;
+    return new Vector3(right, -down, -forward)
+      .applyQuaternion(this.context.camera.getWorldQuaternion(new Quaternion()))
+      .add(eye);
   }
 
   /** The correct target always glows green; the one the child chose is never marked. */
@@ -121,11 +168,11 @@ export class GameScene implements AppScene {
     this.glowing = this.targets[exercise.options.indexOf(exercise.answer)];
     this.glowing.setGlowing(true);
     this.feedbackLeft = FEEDBACK_SECONDS;
-    this.useTargets();
     this.question.setLines([feedbackLine(exercise, isCorrect)]);
   }
 
   private advance(): void {
+    this.arrow.hide();
     if (isFinished(this.session)) {
       this.endWith(this.session);
       this.actions.onFinish(this.session);
@@ -140,11 +187,11 @@ export class GameScene implements AppScene {
     }
   }
 
-  /** During the feedback the exit waits until the next question is on screen. */
+  /** While the arrow flies or the feedback shows, the exit waits for the next question. */
   private requestExit(): void {
     if (this.phase === 'question') {
       this.openConfirmation();
-    } else if (this.phase === 'feedback') {
+    } else if (this.phase === 'flying' || this.phase === 'feedback') {
       this.exitRequested = true;
     }
   }
@@ -153,14 +200,14 @@ export class GameScene implements AppScene {
     this.exitRequested = false;
     this.phase = 'confirm';
     this.session = pauseQuestionTimer(this.session, clock);
-    this.confirm.root.visible = true;
+    this.confirm.show();
     this.aim.setTargets(this.confirm.targets);
   }
 
   private closeConfirmation(): void {
     this.phase = 'question';
     this.session = resumeQuestionTimer(this.session, clock);
-    this.confirm.root.visible = false;
+    this.confirm.hide();
     this.useTargets();
   }
 
@@ -195,29 +242,55 @@ export class GameScene implements AppScene {
         size: 0.5,
       },
     ]);
-    exercise.options.forEach((option, index) => this.targets[index].setNumber(option));
+    this.questionPop.replay();
+    exercise.options.forEach((option, index) => {
+      this.targets[index].setNumber(option);
+      this.targets[index].appear(index * TARGET_STAGGER_SECONDS);
+    });
     this.session = markQuestionShown(this.session, clock);
   }
 }
 
 /** "¿Quieres terminar?" with its two buttons, in front of the question panel. Hidden at first. */
-function createConfirmation(
-  onYes: () => void,
-  onNo: () => void,
-): { root: Group; targets: ShootTarget[] } {
-  const root = new Group();
-  root.position.set(0, 2.75, -TARGET_DISTANCE + 0.4);
-  root.visible = false;
-  const panel = new TextPanel(3.4, 1.5, [
-    { text: '¿Quieres terminar?', size: 0.2 },
-    { text: '', size: 0.2 },
-  ]);
-  const yes = createButton('Sí, salir', 1.4, 0.5, onYes);
-  const no = createButton('No, seguir', 1.4, 0.5, onNo);
-  yes.panel.mesh.position.set(-0.8, -0.3, 0.02);
-  no.panel.mesh.position.set(0.8, -0.3, 0.02);
-  root.add(panel.mesh, yes.panel.mesh, no.panel.mesh);
-  return { root, targets: [yes.target, no.target] };
+class Confirmation {
+  readonly root = new Group();
+  readonly targets: ShootTarget[];
+  private readonly buttons: Button[];
+  private readonly pop: PopIn;
+
+  constructor(onYes: () => void, onNo: () => void) {
+    this.root.position.set(0, 2.75, -TARGET_DISTANCE + 0.4);
+    this.root.visible = false;
+    const panel = new TextPanel(3.4, 1.5, [
+      { text: '¿Quieres terminar?', size: 0.2 },
+      { text: '', size: 0.2 },
+    ]);
+    const yes = createButton('Sí, salir', 1.4, 0.5, onYes, 0.05);
+    const no = createButton('No, seguir', 1.4, 0.5, onNo, 0.1);
+    yes.panel.mesh.position.set(-0.8, -0.3, 0.02);
+    no.panel.mesh.position.set(0.8, -0.3, 0.02);
+    this.root.add(panel.mesh, yes.panel.mesh, no.panel.mesh);
+    this.buttons = [yes, no];
+    this.targets = this.buttons.map((button) => button.target);
+    this.pop = new PopIn(panel.mesh);
+  }
+
+  show(): void {
+    this.root.visible = true;
+    this.pop.replay();
+    this.buttons.forEach((button) => button.replayAppear());
+  }
+
+  hide(): void {
+    this.root.visible = false;
+  }
+
+  update(deltaSeconds: number): void {
+    if (this.root.visible) {
+      this.pop.update(deltaSeconds);
+      this.buttons.forEach((button) => button.update(deltaSeconds));
+    }
+  }
 }
 
 function feedbackLine({ factorA, factorB, answer }: Exercise, isCorrect: boolean): TextLine {
