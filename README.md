@@ -11,10 +11,11 @@ la diana que tiene el resultado correcto. Funciona en Meta Quest (WebXR), en cel
 
 Estado: en desarrollo. Ya se puede jugar, en un escenario de fantasía low-poly, en
 escritorio (mouse), en celular (joystick y botón "Disparar", en horizontal) y en los lentes
-Meta Quest (realidad virtual, apuntando y disparando con los controles): se elige un grupo
-de tablas (2-5-10, 3-4 o 6-7-8-9) y se responde una lista fija de diez multiplicaciones, con
-retroalimentación positiva después de cada disparo. El juego elige solo la entrada según el
-dispositivo.
+Meta Quest (realidad virtual, apuntando y disparando con los controles): se elige una
+dificultad (Fácil: tablas del 2, 5 y 10; Intermedio: del 3 y 4; Avanzado: del 6, 7, 8 y 9) y
+una sesión (1, 2 o 3), y se responde la lista fija de diez multiplicaciones de esa sesión,
+con retroalimentación positiva después de cada disparo. El juego elige solo la entrada según
+el dispositivo; en los lentes solo se juega dentro de la realidad virtual.
 
 Versión en línea: se publicará en Vercel al final del desarrollo. Mientras tanto, el
 proyecto se corre en local.
@@ -72,10 +73,12 @@ El detalle está en [docs/pruebas.md](docs/pruebas.md).
 src/
 ├─ core/                 dominio, sin Three.js ni navegador
 │  ├─ types.ts           Exercise, ExerciseList, SessionState, AnswerRecord
-│  ├─ factorSets.ts      grupos de tablas: 2-5-10, 3-4 y 6-7-8-9
-│  ├─ exerciseLists.ts   listas fijas de ejercicios (datos)
-│  ├─ listGenerator.ts   genera listas con semilla (para crearlas y probarlas)
-│  ├─ listRules.ts       reglas de las listas y distractores cercanos
+│  ├─ factorSets.ts      dificultades: Fácil (2-5-10), Intermedio (3-4), Avanzado (6-7-8-9)
+│  ├─ exerciseLists.ts   listas fijas de ejercicios, tres por dificultad (datos)
+│  ├─ listGenerator.ts   genera la lista de la sesión 1 con semilla
+│  ├─ laterSessionGenerator.ts  genera las listas de las sesiones 2 y 3
+│  ├─ listRules.ts       reglas de cada lista y distractores cercanos
+│  ├─ sessionRules.ts    reglas entre las tres sesiones de una dificultad
 │  ├─ random.ts          azar con semilla
 │  ├─ session.ts         sesión de diez preguntas con tiempo de respuesta
 │  └─ *.test.ts          pruebas unitarias
@@ -92,7 +95,8 @@ src/
 ├─ scenes/               presentación con Three.js
 │  ├─ SceneManager.ts    cambia de escena y libera la memoria de la anterior
 │  ├─ flow.ts            orden de las pantallas
-│  ├─ WelcomeScene.ts    bienvenida
+│  ├─ WelcomeScene.ts    bienvenida: elige la dificultad (o aviso de RV en el Quest)
+│  ├─ SessionScene.ts    elige la sesión 1, 2 o 3
 │  ├─ GameScene.ts       preguntas y dianas
 │  ├─ ResultsScene.ts    aciertos y "Jugar de nuevo"
 │  ├─ AimController.ts   mira y selección por raycasting

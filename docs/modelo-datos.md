@@ -97,9 +97,16 @@ definidas en el código (`src/core/exerciseLists.ts`), ver
 [ADR-0016](adr/0016-grupos-de-factores.md).
 
 - **Id de lista:** `<grupo>-<variante>`. El grupo es el id del conjunto de factores
-  (`2-5-10`, `3-4` o `6-7-8-9`) y la variante es una letra (`A`, `B`...). Hoy existe una
-  variante por grupo: `2-5-10-A`, `3-4-A` y `6-7-8-9-A`. Más adelante se pueden agregar
-  variantes por número de sesión.
+  (`2-5-10` Fácil, `3-4` Intermedio o `6-7-8-9` Avanzado) y la variante indica la sesión:
+
+  | Sesión | Variante | Fácil      | Intermedio | Avanzado    |
+  | ------ | -------- | ---------- | ---------- | ----------- |
+  | 1      | `A`      | `2-5-10-A` | `3-4-A`    | `6-7-8-9-A` |
+  | 2      | `B`      | `2-5-10-B` | `3-4-B`    | `6-7-8-9-B` |
+  | 3      | `C`      | `2-5-10-C` | `3-4-C`    | `6-7-8-9-C` |
+
+- **Misma lista por sesión:** todos los niños de una dificultad juegan la misma lista en la
+  misma sesión, y la hoja del grupo de control de esa sesión usa esa misma lista.
 - **Contenido fijo:** cada lista tiene 10 ejercicios con sus factores, su resultado y las
   cuatro opciones **en un orden fijo**. Todos los niños que juegan una lista ven exactamente
   las mismas preguntas y las mismas opciones, en el mismo orden.

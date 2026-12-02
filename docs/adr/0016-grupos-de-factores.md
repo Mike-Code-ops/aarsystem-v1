@@ -18,10 +18,14 @@ multiplicaciones en cada sesión, uno en el juego y otro en papel.
 
 ## Decisión
 
-- Tres grupos de factores, de fácil a difícil:
-  - `2-5-10`: tablas del 2, 5 y 10.
-  - `3-4`: tablas del 3 y 4.
-  - `6-7-8-9`: tablas del 6, 7, 8 y 9.
+- Tres grupos de factores, uno por nivel de dificultad. En la interfaz se muestran con el
+  nombre del nivel y sus tablas debajo; el id interno no cambia (decisión del 2 dic 2026):
+  - **Fácil** (`2-5-10`): tablas del 2, 5 y 10.
+  - **Intermedio** (`3-4`): tablas del 3 y 4.
+  - **Avanzado** (`6-7-8-9`): tablas del 6, 7, 8 y 9.
+
+  Nunca se usa la palabra "Difícil".
+
 - **La tabla del 10 se queda.** Lo que se ajusta es el texto de la tesis, fuera del código.
 - Cada multiplicación usa un factor del grupo y otro del 1 al 10 (por ejemplo, en `2-5-10`:
   2 × 7, 5 × 3, 10 × 4).
@@ -41,10 +45,25 @@ multiplicaciones en cada sesión, uno en el juego y otro en papel.
     condición. Así no aparecen números como 110 (10 × 11), 55 (5 × 11) o 44 (11 × 4), que el
     niño descartaría sin pensar porque no vienen de ninguna tabla que practica (decisión del
     17 nov 2026).
+- **Tres listas por dificultad, una por sesión** (decisión del 2 dic 2026): la variante `A`
+  es la sesión 1, la `B` la sesión 2 y la `C` la sesión 3. Todos los niños y la hoja del
+  grupo de control usan la misma lista en cada sesión. Entre las tres listas de una
+  dificultad se cumple además:
+  - Ninguna lista es idéntica a otra.
+  - Se evita repetir multiplicaciones entre sesiones. Solo se repite cuando la dificultad no
+    tiene suficientes: Fácil tiene 27 multiplicaciones distintas, Intermedio 19 y Avanzado
+    34, para 30 lugares. Por eso Fácil repite 3, Intermedio 11 y Avanzado ninguna.
+  - Las repeticiones se reparten parejo entre los pares de sesiones (1-2, 1-3 y 2-3): Fácil
+    comparte 1, 1 y 1; Intermedio 4, 4 y 3.
+  - Cada multiplicación aparece a lo más en dos sesiones y nunca en la misma posición de la
+    lista.
+  - Cada lista reparte sus tablas de forma pareja, como la sesión 1.
 - Las listas se generan una sola vez con una semilla y se guardan; una prueba comprueba que
-  la semilla sigue produciendo exactamente la misma lista.
-- Mientras no exista la pantalla del investigador (D9), el grupo se elige con tres botones
-  en la bienvenida.
+  la semilla sigue produciendo exactamente la misma lista. Las de la sesión 1 se generan
+  solas; las de las sesiones 2 y 3 se generan a partir de las sesiones anteriores.
+- Mientras no exista la pantalla del investigador (D9), la dificultad se elige con tres
+  botones en la bienvenida y la sesión en una segunda pantalla ("Sesión 1", "Sesión 2",
+  "Sesión 3" y "Volver").
 
 ## Alternativas consideradas
 
@@ -64,8 +83,13 @@ multiplicaciones en cada sesión, uno en el juego y otro en papel.
 - Todos los niños que juegan una lista ven las mismas preguntas y opciones en el mismo orden.
 - El grupo de control recibirá en papel exactamente las mismas multiplicaciones (se imprimen
   en D9).
-- Por ahora hay una lista por grupo (variante `A`). La estructura permite agregar variantes
-  `B`, `C`... para distintas sesiones.
+- Las listas de la sesión 1 (`2-5-10-A`, `3-4-A` y `6-7-8-9-A`) no cambiaron al agregar las
+  sesiones 2 y 3. Las nuevas usan las semillas 25102 y 25103 (Fácil), 342 y 343
+  (Intermedio) y 67892 y 67893 (Avanzado).
+- Que se puedan cumplir todas las reglas entre sesiones depende de la sesión 1. Por ejemplo,
+  si la lista Fácil de la sesión 1 no tuviera ninguna multiplicación por 1, las tres
+  (2 × 1, 5 × 1 y 10 × 1) tendrían que caber en dos sesiones, con dos en una misma lista.
+  Las listas guardadas sí lo permiten, y las pruebas lo comprueban.
 - El id de la lista se guarda con cada sesión (`exercise_list`), ver
   [modelo de datos](../modelo-datos.md).
 - La descripción "factores de una cifra" de la tesis debe ajustarse fuera del repositorio.

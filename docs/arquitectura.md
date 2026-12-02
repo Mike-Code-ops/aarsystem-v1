@@ -3,7 +3,7 @@
 ## 1. Qué hace el sistema
 
 Un entorno de realidad virtual donde un niño de tercer grado practica las tablas de
-multiplicar del 2 al 10, en tres grupos de dificultad (2-5-10, 3-4 y 6-7-8-9; ver
+multiplicar del 2 al 10, en tres dificultades (Fácil: 2-5-10, Intermedio: 3-4 y Avanzado: 6-7-8-9; ver
 [ADR-0016](adr/0016-grupos-de-factores.md)). En cada pregunta ve la operación en un panel flotante y cuatro dianas
 con posibles resultados; apunta y dispara a la que considera correcta. Una sesión tiene diez
 preguntas. Cada respuesta se registra con su tiempo para el estudio experimental.
@@ -79,15 +79,22 @@ entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación.
 
 ### Dominio
 
-- `core/factorSets.ts` define los tres grupos de factores, con su id, sus tablas y la
-  etiqueta de su botón.
-- `core/exerciseLists.ts` guarda las listas fijas como datos: 10 ejercicios por lista, con
-  las cuatro opciones en orden fijo. No se genera nada al azar al jugar.
+- `core/factorSets.ts` define los tres grupos de factores, con su id, sus tablas, el nombre
+  de su dificultad (Fácil, Intermedio, Avanzado) y el texto de sus tablas.
+- `core/exerciseLists.ts` guarda las listas fijas como datos: tres por dificultad, una por
+  sesión (`A`, `B` y `C`), con 10 ejercicios y las cuatro opciones en orden fijo.
+  `listForSession(grupo, sesión)` da la lista de una sesión. No se genera nada al azar al
+  jugar.
 - `core/listGenerator.ts` y `core/listRules.ts` generan una lista a partir de una semilla
   (`core/random.ts`) y revisan sus reglas: un factor del grupo y otro del 1 al 10, sin
   repetidos, todas las tablas del grupo, a lo más un × 1, la correcta en posiciones
   variadas y distractores cercanos, siempre de las tablas del 1 al 10. Se usan para crear listas nuevas y en las pruebas, que
   comprueban que cada lista guardada sigue saliendo igual de su semilla.
+- `core/sessionRules.ts` revisa las tres listas de una dificultad juntas: ninguna idéntica a
+  otra, solo las repeticiones que hacen falta y repartidas parejo entre sesiones, cada
+  multiplicación en dos sesiones a lo más y nunca en la misma posición.
+  `core/laterSessionGenerator.ts` genera las listas de las sesiones 2 y 3 a partir de las
+  anteriores, cumpliendo esas reglas.
 - `core/session.ts` maneja una sesión de diez preguntas como un estado inmutable, creada a
   partir de una lista fija (guarda su id). `markQuestionShown` arranca el cronómetro cuando
   aparece la pregunta y `submitAnswer` registra la opción elegida, si fue correcta y el
@@ -98,15 +105,19 @@ entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación.
 
 ### Administrador de escenas
 
-`scenes/SceneManager.ts` muestra una escena a la vez (bienvenida, juego, resultados) y la
+`scenes/SceneManager.ts` muestra una escena a la vez (bienvenida, sesión, juego, resultados) y la
 dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
 
 - Un cambio de escena se pide con `show()` y se aplica al inicio del siguiente cuadro, nunca
   dentro de un manejador de entrada.
 - Al salir de una escena se liberan sus geometrías, materiales, texturas y luces, y la
   escena cancela sus suscripciones a la entrada.
-- `scenes/flow.ts` define el orden de las pantallas. Cada escena solo conoce sus propias
-  acciones (por ejemplo, `onStart` o `onFinish`), no a las demás escenas.
+- `scenes/flow.ts` define el orden de las pantallas: bienvenida (elige la dificultad),
+  sesión (elige "Sesión 1", "Sesión 2" o "Sesión 3", o "Volver" a la bienvenida), juego y
+  resultados. Cada escena solo conoce sus propias acciones (por ejemplo, `onChooseSession` o
+  `onFinish`), no a las demás escenas. La sesión de juego guarda el id de la lista que usó.
+  Mientras no exista la pantalla del investigador, la dificultad y la sesión se eligen en el
+  juego; después se elegirán allí.
 - La cámara es una sola, compartida por todas las escenas, en primera persona a 1.6 m del
   suelo. Vive dentro de un grupo "jugador" que el administrador agrega a la escena que
   muestra y quita antes de liberarla; en RV ese grupo también lleva los controles.
@@ -203,6 +214,13 @@ código conoce el dispositivo. Fuera de la RV, el navegador del Quest usa siempr
 reporta pantalla táctil y puntero no preciso (sus rayos llegan como toques), pero el joystick
 y el botón "Disparar" no sirven ahí, así que nunca se muestran en un dispositivo con RV.
 
+En un dispositivo con RV no se juega fuera de ella: `mustEnterVrToPlay` (función pura con
+pruebas) es verdadera mientras haya RV y no se esté dentro. Entonces el panel de la
+bienvenida dice "Ponte los lentes y pulsa Entrar a realidad virtual" y los botones de
+dificultad no se muestran ni se pueden elegir; solo queda el botón HTML para entrar. En
+escritorio y celular sin RV no cambia nada, y `?input=` desactiva la regla para probar con
+un emulador de RV.
+
 #### Realidad virtual (Quest)
 
 - **Entrar:** si hay RV, aparece un botón HTML "Entrar a realidad virtual"
@@ -214,8 +232,9 @@ y el botón "Disparar" no sirven ahí, así que nunca se muestran en un disposit
   igual que en pantalla sin importar la estatura o si el niño está sentado
   ([ADR-0020](adr/0020-rv-jugador-fijo-y-altura.md)). No se camina; solo se gira la cabeza.
 - **Salir:** con el botón del sistema del Quest. El jugador y la cámara vuelven a su lugar,
-  se recalcula la proyección de la ventana, `InputSwitch` regresa a la entrada de pantalla y
-  el botón vuelve a aparecer.
+  se recalcula la proyección de la ventana, `InputSwitch` regresa a la entrada de pantalla,
+  el botón vuelve a aparecer y el juego regresa a la bienvenida con el aviso (fuera de la RV
+  no se puede jugar). Una partida a medias se pierde.
 - **Rendimiento:** foveación al máximo (`setFoveation(1)`) y la resolución por defecto del
   visor. Con `?debug=fps`, un contador de cuadros por segundo cuelga de la cámara y se ve
   también dentro de los lentes. La meta es 72 FPS estables.
@@ -283,7 +302,8 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 ## 6. Flujo de una sesión
 
 1. El investigador inicia sesión una vez en el dispositivo.
-2. Elige el código del niño (por ejemplo `NE03`) y el grupo de factores de la sesión.
+2. Elige el código del niño (por ejemplo `NE03`), la dificultad (grupo de factores) y el
+   número de sesión (1, 2 o 3), que fija la lista.
 3. El niño juega diez preguntas. Cada respuesta se guarda en la cola local con su tiempo.
 4. Al terminar se muestra la pantalla de resultados.
 5. La cola se sincroniza con Supabase cuando hay conexión. Cada registro lleva un

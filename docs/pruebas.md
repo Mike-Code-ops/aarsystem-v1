@@ -40,25 +40,27 @@ control, controles de RV, selector y filtro de entrada, campo de visión, ajuste
 en RV y contador de FPS). Cada módulo tiene su prueba al lado, con el mismo nombre y terminación `.test.ts`. El azar se reemplaza por una secuencia
 fija con semilla, así que una falla siempre se puede reproducir.
 
-| Archivo                                  | Qué comprueba                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/core/factorSets.test.ts`            | Los tres grupos en orden de dificultad; ids y etiquetas únicos; el id coincide con sus tablas; la tabla del 10 está en el primer grupo.                                                                                                                                                                                                                                                                                                                                          |
-| `src/core/random.test.ts`                | La misma semilla da la misma secuencia; valores en [0, 1); `randomInt` respeta los extremos; `shuffle` da una permutación sin tocar la entrada.                                                                                                                                                                                                                                                                                                                                  |
-| `src/core/listGenerator.test.ts`         | Los distractores cercanos son positivos, distintos de la respuesta, salen de las tablas del 1 al 10 y siempre alcanzan tres para cada tabla de cada grupo y b del 1 al 10; solo se amplía a b ± 3 y a ± 2 cuando hace falta; `isTableProduct` distingue productos de las tablas; con 300 semillas por grupo, toda lista generada cumple las reglas; producto correcto y cuatro opciones distintas; la misma semilla da la misma lista y semillas distintas dan listas distintas. |
-| `src/core/exerciseLists.test.ts`         | Ids de lista únicos y una lista por grupo; cada lista guardada cumple todas las reglas (10 ejercicios, un factor del grupo y otro del 1 al 10, sin repetidos ni a × b / b × a, a lo más un × 1, todas las tablas del grupo, la correcta en las cuatro posiciones y distractores cercanos de las tablas del 1 al 10); cada lista es exactamente la que produce su semilla.                                                                                                        |
-| `src/core/session.test.ts`               | La sesión tiene 10 preguntas, guarda el id de la lista y empieza en la primera; mide el tiempo de respuesta con un reloj falso, lo reinicia en cada pregunta y lo redondea; no acepta respuestas antes de mostrar la pregunta ni después de terminar; registra la opción elegida y si fue correcta; no modifica el estado anterior; cuenta bien los aciertos; termina justo después de la décima.                                                                                |
-| `src/input/modality.test.ts`             | Celular (táctil sin puntero preciso) usa táctil; escritorio y laptop con pantalla táctil usan mouse; sin datos, mouse; con soporte de `immersive-vr` la modalidad es `xr`, sin importar el puntero; sin soporte nunca es `xr`; `?input=` fuerza táctil o mouse (y desactiva la RV); `xr` no se puede forzar; `screenModality` conserva la regla de pantalla aunque haya RV.                                                                                                      |
-| `src/input/aimMotion.test.ts`            | La mira va en la dirección del joystick; a fondo recorre la velocidad configurada; más inclinación y más tiempo mueven más; misma velocidad visual en pantallas anchas; no se mueve dentro de la zona muerta ni sin tiempo; nunca sale de la pantalla; una inclinación mayor a 1 cuenta como 1.                                                                                                                                                                                  |
-| `src/input/InputGate.test.ts`            | Abierto deja pasar disparos y apuntado; cerrado los descarta y al reabrir vuelven a pasar; reenvía `waitForRelease` y la cancelación de la suscripción.                                                                                                                                                                                                                                                                                                                          |
-| `src/scenes/fieldOfView.test.ts`         | En pantallas anchas se queda en 60°; en angostas se amplía lo justo para que quepa el área de juego; en cualquier pantalla horizontal el área de juego cabe; nunca pasa de 100°.                                                                                                                                                                                                                                                                                                 |
-| `src/input/controllerRay.test.ts`        | El rayo sale de la posición del control, apunta a su -Z y sigue su orientación; la dirección siempre mide 1; puede escribir en un rayo existente.                                                                                                                                                                                                                                                                                                                                |
-| `src/input/XRInput.test.ts`              | Agrega los dos controles con su línea al jugador; sin control conectado no hay rayo; el rayo sale del control activo y respeta el movimiento del jugador; empieza con la mano derecha y cambia al gatillo que se jale; cada gatillo dispara; `waitForRelease` espera a que se suelten todos; si se desconecta el control activo usa el otro; al liberarse quita los controles.                                                                                                   |
-| `src/input/InputSwitch.test.ts`          | Empieza con la entrada de pantalla; dentro de la RV solo cuentan los controles y al salir vuelve la pantalla; al cambiar ignora el botón presionado; cancela ambas suscripciones y libera ambas entradas.                                                                                                                                                                                                                                                                        |
-| `src/scenes/vrCalibration.test.ts`       | Sube al jugador para un niño de pie o sentado, lo baja para alguien más alto, centra la cabeza y la deja exactamente a la altura de diseño.                                                                                                                                                                                                                                                                                                                                      |
-| `src/scenes/frameRate.test.ts`           | Reporta 72 y 45 FPS con cuadros a ese ritmo; reporta una vez por ventana de tiempo; necesita un primer cuadro para empezar.                                                                                                                                                                                                                                                                                                                                                      |
-| `src/scenes/SceneManager.test.ts`        | El fondo compartido, su niebla y el jugador entran a la escena que se muestra; al cambiar de escena pasan a la nueva y solo se libera la escena anterior; tras varios cambios el fondo sigue siendo el mismo objeto y nunca se libera.                                                                                                                                                                                                                                           |
-| `src/scenes/environment/layout.test.ts`  | El lugar del jugador y las cuatro dianas están en el área de juego; la cuña al frente está despejada y los lados y atrás no; el suelo es plano bajo el jugador y las dianas y deja de serlo lejos; la dispersión con la misma semilla da los mismos puntos, otra semilla da otros, nunca cae en la zona despejada, respeta el anillo y la regla extra.                                                                                                                           |
-| `src/scenes/environment/terrain.test.ts` | La altura es exactamente 0 donde está el jugador (para el ajuste de altura en RV) y bajo las dianas y el panel; hay lomas lejos del área de juego; el mismo punto da siempre la misma altura.                                                                                                                                                                                                                                                                                    |
+| Archivo                                  | Qué comprueba                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/factorSets.test.ts`            | Los tres grupos en orden de dificultad; ids y etiquetas únicos; los nombres son Fácil, Intermedio y Avanzado (nunca Difícil), con el texto de sus tablas; el id coincide con sus tablas; la tabla del 10 está en el primer grupo.                                                                                                                                                                                                                                                                                                                                                                         |
+| `src/core/random.test.ts`                | La misma semilla da la misma secuencia; valores en [0, 1); `randomInt` respeta los extremos; `shuffle` da una permutación sin tocar la entrada.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `src/core/listGenerator.test.ts`         | Los distractores cercanos son positivos, distintos de la respuesta, salen de las tablas del 1 al 10 y siempre alcanzan tres para cada tabla de cada grupo y b del 1 al 10; solo se amplía a b ± 3 y a ± 2 cuando hace falta; `isTableProduct` distingue productos de las tablas; con 300 semillas por grupo, toda lista generada cumple las reglas; producto correcto y cuatro opciones distintas; la misma semilla da la misma lista y semillas distintas dan listas distintas.                                                                                                                          |
+| `src/core/exerciseLists.test.ts`         | Ids de lista únicos y tres listas por dificultad (A, B y C en orden de sesión); cada lista guardada cumple todas las reglas (10 ejercicios, un factor del grupo y otro del 1 al 10, sin repetidos ni a × b / b × a, a lo más un × 1, todas las tablas del grupo, la correcta en las cuatro posiciones y distractores cercanos de las tablas del 1 al 10); las tres sesiones de cada dificultad cumplen las reglas entre sesiones; las listas de la sesión 1 siguen iguales; cada lista es exactamente la que produce su semilla; `listForSession` da A, B o C para las sesiones 1, 2 y 3 y rechaza otras. |
+| `src/core/sessionRules.test.ts`          | a × b y b × a son la misma multiplicación; Fácil tiene 27 multiplicaciones distintas, Intermedio 19 y Avanzado 34; las repeticiones entre pares de sesiones son 1, 1, 1 (Fácil), 4, 4, 3 (Intermedio) y 0 (Avanzado); el validador acepta tres sesiones generadas y rechaza: otra cantidad de sesiones u otro orden de variantes, dos listas idénticas, una multiplicación en tres sesiones, una repetida en la misma posición, repeticiones innecesarias y repeticiones mal repartidas.                                                                                                                  |
+| `src/core/laterSessionGenerator.test.ts` | Con 25 semillas por dificultad, a partir de la lista guardada de la sesión 1, las sesiones 2 y 3 generadas cumplen todas las reglas; la misma semilla da la misma lista; el id sigue el formato; falla si la sesión 1 hace imposible cumplir las reglas juntas.                                                                                                                                                                                                                                                                                                                                           |
+| `src/core/session.test.ts`               | La sesión tiene 10 preguntas, guarda el id de la lista y empieza en la primera; mide el tiempo de respuesta con un reloj falso, lo reinicia en cada pregunta y lo redondea; no acepta respuestas antes de mostrar la pregunta ni después de terminar; registra la opción elegida y si fue correcta; no modifica el estado anterior; cuenta bien los aciertos; termina justo después de la décima.                                                                                                                                                                                                         |
+| `src/input/modality.test.ts`             | Celular (táctil sin puntero preciso) usa táctil; escritorio y laptop con pantalla táctil usan mouse; sin datos, mouse; con soporte de `immersive-vr` la modalidad es `xr`, sin importar el puntero; sin soporte nunca es `xr`; `?input=` fuerza táctil o mouse (y desactiva la RV); `xr` no se puede forzar; `screenModality` conserva la regla de pantalla aunque haya RV; `mustEnterVrToPlay` bloquea el juego fuera de la RV en un dispositivo con RV, lo permite dentro, nunca bloquea celular ni escritorio sin RV y `?input=` lo desactiva.                                                         |
+| `src/input/aimMotion.test.ts`            | La mira va en la dirección del joystick; a fondo recorre la velocidad configurada; más inclinación y más tiempo mueven más; misma velocidad visual en pantallas anchas; no se mueve dentro de la zona muerta ni sin tiempo; nunca sale de la pantalla; una inclinación mayor a 1 cuenta como 1.                                                                                                                                                                                                                                                                                                           |
+| `src/input/InputGate.test.ts`            | Abierto deja pasar disparos y apuntado; cerrado los descarta y al reabrir vuelven a pasar; reenvía `waitForRelease` y la cancelación de la suscripción.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `src/scenes/fieldOfView.test.ts`         | En pantallas anchas se queda en 60°; en angostas se amplía lo justo para que quepa el área de juego; en cualquier pantalla horizontal el área de juego cabe; nunca pasa de 100°.                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `src/input/controllerRay.test.ts`        | El rayo sale de la posición del control, apunta a su -Z y sigue su orientación; la dirección siempre mide 1; puede escribir en un rayo existente.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `src/input/XRInput.test.ts`              | Agrega los dos controles con su línea al jugador; sin control conectado no hay rayo; el rayo sale del control activo y respeta el movimiento del jugador; empieza con la mano derecha y cambia al gatillo que se jale; cada gatillo dispara; `waitForRelease` espera a que se suelten todos; si se desconecta el control activo usa el otro; al liberarse quita los controles.                                                                                                                                                                                                                            |
+| `src/input/InputSwitch.test.ts`          | Empieza con la entrada de pantalla; dentro de la RV solo cuentan los controles y al salir vuelve la pantalla; al cambiar ignora el botón presionado; cancela ambas suscripciones y libera ambas entradas.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `src/scenes/vrCalibration.test.ts`       | Sube al jugador para un niño de pie o sentado, lo baja para alguien más alto, centra la cabeza y la deja exactamente a la altura de diseño.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `src/scenes/frameRate.test.ts`           | Reporta 72 y 45 FPS con cuadros a ese ritmo; reporta una vez por ventana de tiempo; necesita un primer cuadro para empezar.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `src/scenes/SceneManager.test.ts`        | El fondo compartido, su niebla y el jugador entran a la escena que se muestra; al cambiar de escena pasan a la nueva y solo se libera la escena anterior; tras varios cambios el fondo sigue siendo el mismo objeto y nunca se libera.                                                                                                                                                                                                                                                                                                                                                                    |
+| `src/scenes/environment/layout.test.ts`  | El lugar del jugador y las cuatro dianas están en el área de juego; la cuña al frente está despejada y los lados y atrás no; el suelo es plano bajo el jugador y las dianas y deja de serlo lejos; la dispersión con la misma semilla da los mismos puntos, otra semilla da otros, nunca cae en la zona despejada, respeta el anillo y la regla extra.                                                                                                                                                                                                                                                    |
+| `src/scenes/environment/terrain.test.ts` | La altura es exactamente 0 donde está el jugador (para el ajuste de altura en RV) y bajo las dianas y el panel; hay lomas lejos del área de juego; el mismo punto da siempre la misma altura.                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ## 4. Pruebas de integración
 
@@ -103,24 +105,41 @@ consola del navegador antes de empezar.
 - [ ] Se ve el escenario de fantasía: cielo claro con sol, pasto con lomas, árboles, montañas
       nevadas al fondo y el castillo a la izquierda, en diagonal. Al frente no hay nada alto
       que distraiga del panel.
-- [ ] Se ve un panel blanco con "Arquería de multiplicaciones" y
-      "Elige las tablas para jugar", y tres botones amarillos: "Tablas del 2, 5 y 10",
-      "Tablas del 3 y 4" y "Tablas del 6, 7, 8 y 9".
+- [ ] Se ve un panel blanco con "Arquería de multiplicaciones" y "Elige la dificultad", y
+      tres botones amarillos: "Fácil" (con "Tablas del 2, 5 y 10" debajo), "Intermedio"
+      ("Tablas del 3 y 4") y "Avanzado" ("Tablas del 6, 7, 8 y 9"). La palabra "Difícil" no
+      aparece en ningún lado.
 - [ ] La pestaña del navegador muestra el ícono de una diana.
 - [ ] El cursor del sistema no se ve sobre la escena; en su lugar hay una mira circular
       blanca que sigue al mouse.
 - [ ] Al pasar la mira sobre un botón, se aclara y crece un poco; al salir, vuelve a la
       normalidad.
 - [ ] Un clic fuera de los botones no hace nada.
-- [ ] Un clic en un botón abre el juego con ese grupo.
+- [ ] Un clic en un botón abre la pantalla de sesión de esa dificultad.
 
-**Juego (repetir con cada grupo)**
+**Sesión**
+
+- [ ] El panel muestra el nombre de la dificultad, sus tablas y "Elige la sesión". Debajo
+      hay tres botones, "Sesión 1", "Sesión 2" y "Sesión 3", y un botón "Volver".
+- [ ] El clic que eligió la dificultad no eligió también una sesión.
+- [ ] "Volver" regresa a la bienvenida, sin elegir nada por sí solo.
+- [ ] Un clic en una sesión abre el juego con la lista de esa sesión.
+
+**Juego (repetir con cada dificultad y sesión)**
 
 - [ ] Arriba se ve "Pregunta 1 de 10" y, debajo, un panel con una multiplicación del tipo
       "7 × 8 = ?". El primer factor es de las tablas del grupo elegido y el segundo, del 1
       al 10.
-- [ ] Primera pregunta de cada grupo: "2 × 7" en el 2-5-10, "3 × 2" en el 3-4 y "6 × 7" en
-      el 6-7-8-9. Al repetir el mismo grupo salen las mismas preguntas en el mismo orden.
+- [ ] Primera pregunta de cada lista:
+
+      | Sesión | Fácil   | Intermedio | Avanzado |
+      | ------ | ------- | ---------- | -------- |
+      | 1      | 2 × 7   | 3 × 2      | 6 × 7    |
+      | 2      | 10 × 10 | 3 × 10     | 7 × 3    |
+      | 3      | 5 × 5   | 4 × 2      | 9 × 4    |
+
+      Al repetir la misma dificultad y sesión salen las mismas preguntas en el mismo orden.
+
 - [ ] Hay cuatro dianas sobre postes de madera, cada una con un número distinto; una tiene
       el resultado correcto y las otras, números cercanos.
 - [ ] El clic que abrió el juego no contó como respuesta: el contador sigue en
@@ -143,15 +162,15 @@ consola del navegador antes de empezar.
 
 - [ ] Se ve "¡Buen trabajo!" y "Aciertos: N de 10", donde N coincide con las respuestas
       correctas que diste.
-- [ ] Un clic en "Jugar de nuevo" regresa a la bienvenida para elegir grupo; ese clic no
-      elige ningún grupo por sí solo.
+- [ ] Un clic en "Jugar de nuevo" regresa a la bienvenida para elegir dificultad; ese clic
+      no elige ninguna dificultad por sí solo.
 
 **Toda la sesión**
 
 - [ ] Al cambiar el tamaño de la ventana, la escena se ajusta sin deformarse y la mira
       sigue al mouse.
 - [ ] Al sacar el mouse del canvas, la mira desaparece; al volver, reaparece.
-- [ ] Después de jugar los tres grupos seguidos, la consola no muestra errores ni avisos 404.
+- [ ] Después de jugar las tres dificultades seguidas, la consola no muestra errores ni avisos 404.
 
 **Escenario (cualquier dispositivo)**
 
@@ -192,9 +211,10 @@ consola del navegador antes de empezar.
       dirección: más rápido cuanto más se inclina, y se detiene al soltarlo.
 - [ ] La mira no sale de la pantalla aunque se empuje el joystick contra un borde.
 - [ ] Al pasar la mira sobre un botón, el botón se aclara y crece un poco.
-- [ ] Al tocar "Disparar" con la mira sobre un botón de grupo, empieza el juego con ese
-      grupo. Tocar "Disparar" con la mira en el cielo no hace nada.
-- [ ] El toque que eligió el grupo no contó como respuesta: el contador dice
+- [ ] Al tocar "Disparar" con la mira sobre un botón de dificultad, aparece la pantalla de
+      sesión; al tocarlo sobre "Sesión 1", empieza el juego. Tocar "Disparar" con la mira en
+      el cielo no hace nada.
+- [ ] El toque que eligió la sesión no contó como respuesta: el contador dice
       "Pregunta 1 de 10".
 - [ ] Las cuatro dianas, el panel de la pregunta y el contador se ven completos.
 - [ ] Al disparar a la diana correcta: brilla en verde y el panel dice "¡Muy bien!".
@@ -227,21 +247,24 @@ consola del navegador antes de empezar.
 
 **Checklist:**
 
-- [ ] Fuera de la RV se ve la bienvenida con los tres botones de grupo y, abajo al centro,
-      el botón amarillo "Entrar a realidad virtual".
+- [ ] Fuera de la RV el panel dice "Arquería de multiplicaciones", "Ponte los lentes y
+      pulsa" y "Entrar a realidad virtual". **No** hay botones de dificultad. Abajo al centro
+      está el botón amarillo "Entrar a realidad virtual".
 - [ ] Fuera de la RV **no** aparecen el joystick ni el botón "Disparar".
-- [ ] Fuera de la RV el juego responde al rayo del control como puntero: al apuntar a un
-      botón de grupo y jalar el gatillo, empieza el juego. La mira puede no verse mientras
-      el rayo no se mueve; eso es normal fuera de la RV.
+- [ ] Fuera de la RV, apuntar con el control al panel o a donde estaban los botones y jalar
+      el gatillo no hace nada: no se puede elegir dificultad ni jugar.
 - [ ] Al pulsar "Entrar a realidad virtual" se entra a los lentes sin errores. El botón HTML
-      no se ve dentro.
+      no se ve dentro, y el panel ya dice "Elige la dificultad" con los botones "Fácil",
+      "Intermedio" y "Avanzado".
+- [ ] Al elegir una dificultad aparece la pantalla de sesión; "Volver" regresa y "Sesión 2"
+      abre el juego con la lista de esa sesión (ver la tabla de primeras preguntas).
 - [ ] Dentro de la RV, las dianas quedan a la altura de los ojos y el panel un poco más
       arriba, de frente. Funciona igual de pie y sentado.
 - [ ] De cada control sale una línea blanca, y en el punto donde pega el rayo se ve la mira.
 - [ ] Al apuntar a un botón o a una diana, se resalta.
 - [ ] El gatillo de cualquiera de los dos controles dispara; el rayo activo es el del
       último gatillo usado.
-- [ ] El gatillo que eligió el grupo no contó como respuesta: el contador dice
+- [ ] El gatillo que eligió la sesión no contó como respuesta: el contador dice
       "Pregunta 1 de 10".
 - [ ] Los textos del panel, el contador y los números de las dianas se leen sin esfuerzo.
 - [ ] Al acertar: la diana correcta brilla en verde y el panel dice "¡Muy bien!".
@@ -250,7 +273,9 @@ consola del navegador antes de empezar.
 - [ ] Se juegan las 10 preguntas y se llega a "¡Buen trabajo!" con los aciertos.
 - [ ] "Jugar de nuevo" regresa a la bienvenida, dentro de la RV.
 - [ ] Al salir de la RV (botón del sistema del Quest), se vuelve a la vista normal del
-      navegador, sin errores, y el botón "Entrar a realidad virtual" reaparece.
+      navegador, sin errores, y el botón "Entrar a realidad virtual" reaparece. El panel
+      vuelve al aviso "Ponte los lentes y pulsa Entrar a realidad virtual", también si se
+      salió a mitad de una partida (esa partida se pierde).
 - [ ] Se puede volver a entrar a la RV y jugar otra vez.
 - [ ] Con `?debug=fps` en la URL, el contador se ve dentro de los lentes y marca alrededor
       de 72 FPS durante toda la sesión.
