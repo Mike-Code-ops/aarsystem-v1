@@ -7,6 +7,7 @@ import type { AimInput } from './input/types';
 import { FpsMeter } from './scenes/FpsMeter';
 import { SceneManager } from './scenes/SceneManager';
 import { VrSession } from './scenes/VrSession';
+import { createEnvironment } from './scenes/environment';
 import { showWelcome } from './scenes/flow';
 import { createCamera, createPlayer, createRenderer, fitToWindow } from './scenes/viewport';
 
@@ -46,7 +47,15 @@ if (detectModality(capabilities) === 'xr') {
 const phoneInPortrait = (): boolean =>
   onScreen === 'touch' && !renderer.xr.isPresenting && window.innerHeight > window.innerWidth;
 
-const scenes = new SceneManager({ renderer, camera, player, input, mustRotate: phoneInPortrait });
+// The scenery is built once here and shared by every scene (never freed on a change).
+const scenes = new SceneManager({
+  renderer,
+  camera,
+  player,
+  input,
+  backdrop: createEnvironment(),
+  mustRotate: phoneInPortrait,
+});
 showWelcome(scenes);
 
 const fps =

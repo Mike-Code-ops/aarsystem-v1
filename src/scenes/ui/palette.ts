@@ -1,7 +1,6 @@
 // Child-friendly palette. No red anywhere: feedback must always read as positive.
 export const PALETTE = {
   sky: 0x87ceeb,
-  ground: 0x6abe5a,
   wood: 0x9c6b3c,
   panel: '#ffffff',
   panelBorder: '#7fb8e6',

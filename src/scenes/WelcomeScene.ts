@@ -1,7 +1,6 @@
-import type { Scene } from 'three';
+import { Scene } from 'three';
 import { FACTOR_SETS, type FactorSetId } from '../core/factorSets';
 import { AimController } from './AimController';
-import { createOutdoorScene } from './environment';
 import type { AppScene, SceneContext } from './types';
 import { createButton } from './ui/Button';
 import { TextPanel } from './ui/TextPanel';
@@ -14,7 +13,7 @@ export interface WelcomeActions {
 }
 
 export class WelcomeScene implements AppScene {
-  readonly scene: Scene = createOutdoorScene();
+  readonly scene = new Scene();
   private readonly aim: AimController;
 
   constructor(context: SceneContext, actions: WelcomeActions) {

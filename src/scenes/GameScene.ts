@@ -1,4 +1,4 @@
-import type { Scene } from 'three';
+import { Scene } from 'three';
 import {
   currentExercise,
   currentQuestionNumber,
@@ -8,7 +8,6 @@ import {
 } from '../core/session';
 import type { Clock, Exercise, SessionState } from '../core/types';
 import { AimController, type ShootTarget } from './AimController';
-import { createOutdoorScene } from './environment';
 import { ArcheryTarget } from './objects/ArcheryTarget';
 import type { AppScene, SceneContext } from './types';
 import { TextPanel, type TextLine } from './ui/TextPanel';
@@ -23,7 +22,7 @@ export interface GameActions {
 }
 
 export class GameScene implements AppScene {
-  readonly scene: Scene = createOutdoorScene();
+  readonly scene = new Scene();
   private readonly aim: AimController;
   private readonly question = new TextPanel(3.6, 1, [{ text: '', size: 0.6 }]);
   private readonly progress = new TextPanel(2.4, 0.45, [{ text: '', size: 0.5 }]);

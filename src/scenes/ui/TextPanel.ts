@@ -41,7 +41,7 @@ export class TextPanel {
     this.texture.colorSpace = SRGBColorSpace;
     this.mesh = new Mesh(
       new PlaneGeometry(width, height),
-      new MeshBasicMaterial({ map: this.texture, transparent: true }),
+      new MeshBasicMaterial({ map: this.texture, transparent: true, toneMapped: false }),
     );
     this.lines = lines;
     this.style = style;

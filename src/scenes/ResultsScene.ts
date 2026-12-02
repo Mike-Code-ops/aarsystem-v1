@@ -1,8 +1,7 @@
-import type { Scene } from 'three';
+import { Scene } from 'three';
 import { correctCount } from '../core/session';
 import type { SessionState } from '../core/types';
 import { AimController } from './AimController';
-import { createOutdoorScene } from './environment';
 import type { AppScene, SceneContext } from './types';
 import { createButton } from './ui/Button';
 import { TextPanel } from './ui/TextPanel';
@@ -12,7 +11,7 @@ export interface ResultsActions {
 }
 
 export class ResultsScene implements AppScene {
-  readonly scene: Scene = createOutdoorScene();
+  readonly scene = new Scene();
   private readonly aim: AimController;
 
   constructor(context: SceneContext, session: SessionState, actions: ResultsActions) {

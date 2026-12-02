@@ -1,13 +1,23 @@
-import { Group, PerspectiveCamera, SRGBColorSpace, WebGLRenderer } from 'three';
+import {
+  ACESFilmicToneMapping,
+  Group,
+  PerspectiveCamera,
+  SRGBColorSpace,
+  WebGLRenderer,
+} from 'three';
 import { BASE_VERTICAL_FOV, verticalFovFor } from './fieldOfView';
 
 /** Eye height the play area is designed for; VR shifts the player to match it. */
 export const EYE_HEIGHT = 1.6;
+const TONE_MAPPING_EXPOSURE = 0.75;
 
 export function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = SRGBColorSpace;
+  // The Sky addon needs filmic tone mapping; the UI opts out so its colors stay exact.
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = TONE_MAPPING_EXPOSURE;
   return renderer;
 }
 

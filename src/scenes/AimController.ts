@@ -113,7 +113,7 @@ function createReticle(): Group {
   parts.forEach(([geometry, color], index) => {
     const mesh = new Mesh(
       geometry,
-      new MeshBasicMaterial({ color, depthTest: false, transparent: true }),
+      new MeshBasicMaterial({ color, depthTest: false, transparent: true, toneMapped: false }),
     );
     mesh.renderOrder = RETICLE_RENDER_ORDER + index;
     reticle.add(mesh);

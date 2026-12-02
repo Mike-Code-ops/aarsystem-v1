@@ -41,13 +41,13 @@ export class ArcheryTarget {
 
     this.face = new Mesh(
       new CircleGeometry(FACE_RADIUS, 48),
-      new MeshBasicMaterial({ map: this.texture }),
+      new MeshBasicMaterial({ map: this.texture, toneMapped: false }),
     );
     this.face.position.y = FACE_HEIGHT;
 
     this.halo = new Mesh(
       new RingGeometry(FACE_RADIUS * 1.02, FACE_RADIUS * 1.4, 48),
-      new MeshBasicMaterial({ color: PALETTE.success }),
+      new MeshBasicMaterial({ color: PALETTE.success, toneMapped: false }),
     );
     this.halo.position.set(0, FACE_HEIGHT, -0.01);
     this.halo.visible = false;
