@@ -50,13 +50,22 @@ describe('detectModality', () => {
 });
 
 describe('screenModality', () => {
-  it('applies the same rule as before VR existed, ignoring VR support', () => {
-    expect(screenModality({ ...PHONE, immersiveVr: true })).toBe('touch');
+  it('keeps the D5 rule on devices without VR', () => {
+    expect(screenModality(PHONE)).toBe('touch');
+    expect(screenModality(DESKTOP)).toBe('mouse');
+    expect(screenModality(TOUCH_LAPTOP)).toBe('mouse');
+    expect(screenModality(UNKNOWN)).toBe('mouse');
+  });
+
+  it('uses the pointer outside VR on a device with VR, even if it reports a touch screen', () => {
+    // What the Quest browser reports: touch screen and coarse pointer, plus immersive VR.
+    expect(screenModality({ ...PHONE, immersiveVr: true })).toBe('mouse');
     expect(screenModality({ ...DESKTOP, immersiveVr: true })).toBe('mouse');
     expect(screenModality({ ...TOUCH_LAPTOP, immersiveVr: true })).toBe('mouse');
   });
 
-  it('respects ?input=', () => {
+  it('respects ?input=, also on a device with VR', () => {
     expect(screenModality({ ...DESKTOP, override: 'touch' })).toBe('touch');
+    expect(screenModality({ ...PHONE, immersiveVr: true, override: 'touch' })).toBe('touch');
   });
 });

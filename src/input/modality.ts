@@ -24,11 +24,15 @@ export function detectModality(capabilities: DeviceCapabilities): InputModality 
   return screenModality(capabilities);
 }
 
-/** Input outside VR: the same rule on every device, headset browsers included. */
+/** Input outside VR. A device with VR (the Quest browser) always uses its pointer. */
 export function screenModality(capabilities: DeviceCapabilities): ScreenModality {
   const forced = FORCEABLE.find((modality) => modality === capabilities.override);
   if (forced) {
     return forced;
+  }
+  // The Quest browser reports its controller rays as touch, but the joystick is useless there.
+  if (capabilities.immersiveVr) {
+    return 'mouse';
   }
   // A laptop with a touch screen still has a fine pointer, so it keeps the mouse.
   if (capabilities.hasTouch && !capabilities.finePointer) {
