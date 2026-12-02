@@ -11,6 +11,7 @@ import {
 } from '../core/session';
 import type { Clock, Exercise, SessionState } from '../core/types';
 import { AimController, type ShootTarget } from './AimController';
+import { createShadowDiscs } from './environment/shadows';
 import { ArcheryTarget } from './objects/ArcheryTarget';
 import type { AppScene, SceneContext } from './types';
 import { createButton } from './ui/Button';
@@ -64,6 +65,12 @@ export class GameScene implements AppScene {
       target.group.position.set(TARGET_X[index], 0, -TARGET_DISTANCE);
       this.scene.add(target.group);
     });
+    this.scene.add(
+      createShadowDiscs(
+        TARGET_X.map((x) => ({ x, z: -TARGET_DISTANCE, radius: 0.45 })),
+        'target-shadows',
+      ),
+    );
     this.targetShots = this.targets.map((target, index) => this.toShootTarget(target, index));
 
     this.aim = new AimController(this.scene, context);
