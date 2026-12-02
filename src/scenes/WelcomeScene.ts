@@ -24,7 +24,7 @@ export class WelcomeScene implements AppScene {
     title.mesh.position.set(0, 3.55, -5);
     this.scene.add(title.mesh);
 
-    // Until the researcher screen exists (D9), the factor set is chosen here.
+    // Until the researcher screen exists (D9), the difficulty and session are chosen here.
     const buttons = FACTOR_SETS.map((set, index) => {
       const lines = [
         { text: set.label, size: 0.36 },
