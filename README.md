@@ -11,13 +11,15 @@ la diana que tiene el resultado correcto. Funciona en Meta Quest (WebXR), en cel
 
 Estado: en desarrollo. Ya se puede jugar, en un escenario de fantasía low-poly, en
 escritorio (mouse), en celular (joystick y botón "Disparar", en horizontal) y en los lentes
-Meta Quest (realidad virtual, apuntando y disparando con los controles): se elige una
+Meta Quest (realidad virtual: por defecto se sostiene un arco con una mano y se tensa la
+cuerda con la otra, con una guía de puntería y flechas que caen por gravedad; también hay un
+modo simple que apunta con el rayo del control): se elige una
 dificultad (Fácil: tablas del 2, 5 y 10; Intermedio: del 3 y 4; Avanzado: del 6, 7, 8 y 9) y
 una sesión (1, 2 o 3), y se responde la lista fija de diez multiplicaciones de esa sesión,
 con retroalimentación positiva después de cada disparo. Al disparar vuela una flecha y al
 acertar sale confeti. Hay un tutorial opcional antes de cada partida, un menú de pausa
 (seguir, configuración o terminar la sesión) y un menú de configuración (volúmenes, mano
-principal en RV, velocidad de la mira en celular y FPS) que se recuerda en el dispositivo. El escenario
+principal en RV, modo de tiro en RV, velocidad de la mira en celular y FPS) que se recuerda en el dispositivo. El escenario
 está vivo (viento, cascada, nubes y un dragón a lo lejos) y hay música y efectos de sonido
 generados con código. El juego elige solo la entrada según el dispositivo; en los lentes
 solo se juega dentro de la realidad virtual.
@@ -105,6 +107,7 @@ src/
 │  ├─ SessionScene.ts    elige la sesión 1, 2 o 3
 │  ├─ TutorialScene.ts   tutorial opcional (pasos en tutorial/)
 │  ├─ GameScene.ts       preguntas, dianas, flecha, confeti y menú de pausa
+│  ├─ bow/               arco inmersivo en RV: tensado, vuelo con gravedad y guía
 │  ├─ ResultsScene.ts    aciertos y "Jugar de nuevo"
 │  ├─ AimController.ts   mira y selección por raycasting
 │  ├─ fieldOfView.ts     campo de visión para pantallas angostas

@@ -52,7 +52,9 @@ los complementos `Sky`, `ImprovedNoise` y `BufferGeometryUtils`.
 - Desde el 2 dic 2026 el escenario tiene partes vivas, también hechas con código: pasto que
   se mueve con el viento (en el shader), una cascada con textura que se desplaza, nubes que
   van y vienen despacio sin llegar al frente y un dragón low-poly que pasa de vez en cuando,
-  lejos, solo por los lados y por detrás. Se agregaron también un camino de tierra al
+  lejos, solo por los lados y por detrás. Desde el 3 dic 2026 el dragón tiene dos rutas: en
+  la bienvenida cruza el cielo de enfrente cada 10 a 15 s, arriba del título, para que se
+  vea también en escritorio y celular; durante el juego pasa lejos cada 40 s. Se agregaron también un camino de tierra al
   castillo, sombras falsas (discos bajo árboles, rocas y dianas) y un degradado de color por
   altura, con montañas lejanas azuladas. Las piezas fijas siguen con sus matrices congeladas;
   solo las nubes y el dragón actualizan las suyas. Medido: 20 draw calls y unos 57 mil

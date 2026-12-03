@@ -110,6 +110,10 @@ entrada, y las escenas la leen y cambian con `SettingsAccess`. `core/` no la usa
   respuestas y la pregunta en la que se quedó (`stoppedAtQuestion`). `pauseQuestionTimer` y
   `resumeQuestionTimer` sacan del tiempo de respuesta el tiempo con la confirmación de salir
   abierta. Una sesión terminada (completa o incompleta) rechaza respuestas.
+- **Modo de tiro y tiros fallidos** ([ADR-0025](adr/0025-arco-inmersivo.md)): la sesión guarda
+  su modo (`immersive` o `simple`) al crearse y lo conserva. `recordMiss` cuenta una flecha que
+  no pegó en ninguna diana sin responder ni detener el cronómetro; la siguiente respuesta
+  guarda cuántas hubo (`missedShots`).
 - ESLint impide que `core/` importe Three.js u otras capas, o use `window`, `document`,
   `navigator` o `localStorage`.
 
@@ -170,8 +174,12 @@ descargados ([ADR-0021](adr/0021-escenario-procedural.md)). Un archivo por pieza
   posiciones con semilla. `terrain.ts` expone `terrainHeight(x, z)` y `groundHeight(x, z)`
   (la altura exacta de la malla, para que el camino y las sombras no queden tapados).
   `path.ts` traza el camino, `motion.ts` da el giro de las nubes, el degradado por altura y la
-  bruma azulada de las montañas, y `dragonFlight.ts` dice cuándo y por dónde pasa el dragón:
-  cada 90 s, durante 22 s, alto y lejos, a más de 100° del frente. Todas tienen pruebas.
+  bruma azulada de las montañas, y `dragonFlight.ts` dice cuándo y por dónde pasa el dragón,
+  con dos rutas: en la bienvenida cruza el cielo de enfrente cada 10 a 15 s, en línea recta a
+  60 m, siempre arriba del título en pantalla; en las demás pantallas pasa lejos, por los
+  lados y por detrás (a más de 100° del frente), cada 40 s. Cada escena dice su ruta
+  (`AppScene.dragonRoute`) y cada ruta empieza su horario al cambiar de pantalla. Todas
+  tienen pruebas.
 - **Partes vivas:** el pasto se mueve con el viento en el shader de sus copias (un material
   propio con `onBeforeCompile`); la cascada desplaza su textura; las nubes y el dragón son las
   únicas piezas que actualizan sus matrices.
@@ -273,6 +281,35 @@ un emulador de RV.
   visor. Con `?debug=fps`, un contador de cuadros por segundo cuelga de la cámara y se ve
   también dentro de los lentes. La meta es 72 FPS estables.
 
+#### Arco inmersivo (RV)
+
+En RV hay dos modos de tiro ([ADR-0025](adr/0025-arco-inmersivo.md)): **inmersivo** (por
+defecto) y **simple** (el rayo y el gatillo de siempre). La sesión toma el modo al empezar
+(`SceneContext.shootingMode`): inmersivo solo si se está en RV y la configuración lo pide.
+
+- **Manos:** `XRInput` también implementa `VrHands`: da el control de cada mano, si su gatillo
+  (o el pellizco con las manos) está apretado, su vibración y si se ven los rayos. Con
+  "Mano en RV: Derecha" el arco va en la izquierda y la derecha jala la cuerda; al revés con
+  "Izquierda".
+- **El arco** (`bow/BowModel.ts`): geometrías de Three.js en estilo low-poly, colgado del
+  control de la mano del arco. La cuerda se dobla hasta la mano que jala y una flecha se
+  coloca en ella.
+- **Tensar** (`bow/bowMechanics.ts`, funciones puras): con el gatillo apretado cerca de la
+  cuerda, la mano la toma; el tensado es lo que la mano se aleja hacia atrás (hasta 42 cm).
+  Al soltar sale la flecha si el tensado pasó el mínimo (25 %); si no, vuelve a su lugar. La
+  velocidad va de 8 a 18 m/s y la vibración crece con el tensado, con un pulso al soltar.
+- **Vuelo** (`bow/ballistics.ts`, funciones puras): la flecha sale en la dirección del arco y
+  cae con gravedad. Al soltar se calcula dónde termina: una diana (o a menos de 25 cm de su
+  borde: puntería asistida), el botón "Pausa" (o "Omitir" en el tutorial) o el pasto. El
+  dibujo del vuelo se curva al final para quedar clavado en la diana.
+- **Guía** (`bow/BowRig.ts`): mientras se tensa, una línea blanca tenue dibuja la curva y un
+  punto pequeño marca su final; se detiene antes de la diana para no tapar el número.
+- **En el juego:** durante las preguntas el rayo y la mira se ocultan y el arco responde: una
+  diana responde en el momento de soltar; "Pausa" abre la pausa; el pasto es un tiro fallido
+  (`recordMiss`), la flecha desaparece y sigue la misma pregunta. Los menús siempre se
+  eligen con el rayo, que reaparece al abrirse.
+- **Escritorio y celular** siempre usan el modo simple.
+
 #### Celular: orientación y campo de visión
 
 - En vertical, el administrador de escenas pausa el juego y muestra dentro de la escena 3D
@@ -331,13 +368,17 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
 - **Bienvenida:** el título "Arquería de multiplicaciones" va en un arco suave, en dorado con
   contorno oscuro (`ui/ArcTitle.ts`). Un brillo dorado lo recorre cada 4.5 s (efecto de
   shader, sin redibujar la textura) y flota despacio; el arco, el brillo y la flotación son
-  funciones puras con pruebas (`ui/titleMotion.ts`). Los botones solo dicen "Fácil",
+  funciones puras con pruebas (`ui/titleMotion.ts`). Debajo, "Elige la dificultad" (o el
+  aviso de RV) va sin panel, con el mismo dorado y contorno oscuro (`ui/GoldLabel.ts`). Los
+  botones solo dicen "Fácil",
   "Intermedio" y "Avanzado"; las tablas aparecen abajo, con una transición suave, solo
   mientras la mira está encima. El engrane abre la configuración.
 - **Tutorial** ([ADR-0024](adr/0024-configuracion-y-tutorial.md)): `TutorialScene` ofrece
   "¿Quieres ver cómo se juega?" antes de cada partida y, si se elige, enseña a mover la mira
   (texto según la entrada en uso: `SceneContext.modality`), a disparar y dos multiplicaciones
-  de práctica con la retroalimentación de siempre. "Omitir" siempre está visible. Los pasos
+  de práctica con la retroalimentación de siempre; en modo inmersivo enseña el arco (tomar la
+  cuerda, jalar, mirar la línea y soltar) y las prácticas se tiran con el arco.
+  "Omitir" siempre está visible. Los pasos
   son una máquina de estados pura (`tutorial/tutorialSteps.ts`); la práctica nunca toca la
   sesión ni mide tiempo.
 
@@ -347,7 +388,8 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
 ([ADR-0024](adr/0024-configuracion-y-tutorial.md)):
 
 - `settings.ts`: el tipo `Settings` (volúmenes de 0 a 10 y silencio por canal, mano principal
-  en RV, velocidad de la mira en celular, mostrar FPS), los valores por defecto y
+  en RV, tiro en RV inmersivo o simple, velocidad de la mira en celular, mostrar FPS), los
+  valores por defecto y
   `validateSettings`, que convierte cualquier dato guardado en opciones válidas.
 - `SettingsStore.ts`: lee y escribe en `localStorage` dentro de `try/catch` y avisa a quien
   esté suscrito. Si el almacenamiento falla, sigue con los valores en memoria.
