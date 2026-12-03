@@ -13,8 +13,8 @@ import { controllerRay } from './controllerRay';
 import type { AimInput, VrHand, VrHands } from './types';
 
 const CONTROLLER_COUNT = 2;
-/** A/X and B/Y in the standard mapping of a Quest controller's gamepad. */
-const MENU_BUTTONS = [4, 5];
+/** A on the right controller, in the standard mapping of a Quest controller's gamepad. */
+const PAUSE_BUTTON = 4;
 // Ends just before the targets (5 m away), so the reticle marks where it hits.
 const RAY_LENGTH = 4.5;
 
@@ -55,8 +55,8 @@ export class XRInput implements AimInput, VrHands {
   private readonly hands = new Map<XRTargetRaySpace, XRHandedness>();
   private readonly sources = new Map<XRTargetRaySpace, XRInputSource>();
   private readonly rays: Line[] = [];
-  private readonly menuListeners = new Set<() => void>();
-  private readonly menuHeld = new Map<XRTargetRaySpace, boolean>();
+  private readonly pauseListeners = new Set<() => void>();
+  private pauseHeld = false;
   private active?: XRTargetRaySpace;
   private lockedUntilRelease = false;
   private mainHand: XRHandedness = 'right';
@@ -112,21 +112,20 @@ export class XRInput implements AimInput, VrHands {
     this.rays.forEach((ray) => (ray.visible = visible));
   }
 
-  onMenuButton(listener: () => void): () => void {
-    this.menuListeners.add(listener);
-    return () => this.menuListeners.delete(listener);
+  onPauseButton(listener: () => void): () => void {
+    this.pauseListeners.add(listener);
+    return () => this.pauseListeners.delete(listener);
   }
 
   /** Call every frame: the face buttons have no events, so their state is read each frame. */
   update(): void {
-    for (const controller of this.connected) {
-      const buttons = this.sources.get(controller)?.gamepad?.buttons ?? [];
-      const held = MENU_BUTTONS.some((index) => buttons[index]?.pressed === true);
-      if (held && !this.menuHeld.get(controller)) {
-        [...this.menuListeners].forEach((listener) => listener());
-      }
-      this.menuHeld.set(controller, held);
+    const right = [...this.connected].find((controller) => this.hands.get(controller) === 'right');
+    const buttons = (right && this.sources.get(right)?.gamepad?.buttons) || [];
+    const held = buttons[PAUSE_BUTTON]?.pressed === true;
+    if (held && !this.pauseHeld) {
+      [...this.pauseListeners].forEach((listener) => listener());
     }
+    this.pauseHeld = held;
   }
 
   /** The hand the ray comes from at the start (a setting); a trigger pull still switches. */

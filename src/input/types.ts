@@ -28,6 +28,6 @@ export interface VrHands {
   hand(handedness: 'left' | 'right'): VrHand | undefined;
   /** The pointing rays only show while a menu needs them. */
   setRaysVisible(visible: boolean): void;
-  /** Each new press of A, B, X or Y (never the trigger, never the system button). */
-  onMenuButton(listener: () => void): () => void;
+  /** Each new press of A on the right controller (no other button pauses). */
+  onPauseButton(listener: () => void): () => void;
 }

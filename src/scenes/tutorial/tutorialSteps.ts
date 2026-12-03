@@ -99,4 +99,4 @@ export function bowInstructions(step: 'aim' | 'shoot', drawingHand: 'right' | 'l
 }
 
 /** One line in the immersive tutorial on how to pause with the controllers. */
-export const VR_PAUSE_HINT = 'Para pausar, aprieta A, B, X o Y.';
+export const VR_PAUSE_HINT = 'Para pausar, aprieta A.';

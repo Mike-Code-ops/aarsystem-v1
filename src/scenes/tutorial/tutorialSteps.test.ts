@@ -108,10 +108,9 @@ describe('bow instructions (immersive mode)', () => {
 });
 
 describe('pause hint (immersive mode)', () => {
-  it('names the face buttons, not the trigger that draws the string', () => {
-    for (const name of ['A', 'B', 'X', 'Y']) {
-      expect(VR_PAUSE_HINT).toContain(name);
-    }
+  it('names only the A button, not the trigger that draws the string', () => {
+    expect(VR_PAUSE_HINT).toMatch(/\bA\b/);
+    expect(VR_PAUSE_HINT).not.toMatch(/\b[BXY]\b/);
     expect(VR_PAUSE_HINT).not.toMatch(/gatillo/);
   });
 });

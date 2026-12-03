@@ -156,31 +156,39 @@ describe('XRInput', () => {
     expect(controllers.every((c) => c.children.every((line) => line.visible))).toBe(true);
   });
 
-  it('tells once per press of A, B, X or Y, never for the trigger', () => {
+  it('tells once per press of A, never for B, X, Y or the trigger', () => {
     const { controllers, input } = setup();
-    const buttons = Array.from({ length: 6 }, () => ({ pressed: false }));
+    const right = Array.from({ length: 6 }, () => ({ pressed: false }));
+    const left = Array.from({ length: 6 }, () => ({ pressed: false }));
     controllers[0].dispatchEvent({
       type: 'connected',
-      data: { handedness: 'right', gamepad: { buttons } },
+      data: { handedness: 'right', gamepad: { buttons: right } },
+    } as never);
+    controllers[1].dispatchEvent({
+      type: 'connected',
+      data: { handedness: 'left', gamepad: { buttons: left } },
     } as never);
     let presses = 0;
-    const stop = input.onMenuButton(() => presses++);
-    buttons[0].pressed = true; // trigger
+    const stop = input.onPauseButton(() => presses++);
+    right[0].pressed = true; // trigger
+    right[5].pressed = true; // B
+    left[4].pressed = true; // X
+    left[5].pressed = true; // Y
     input.update();
     expect(presses).toBe(0);
-    buttons[5].pressed = true; // B
+    right[4].pressed = true; // A
     input.update();
     input.update();
     expect(presses).toBe(1);
-    buttons[5].pressed = false;
+    right[4].pressed = false;
     input.update();
-    buttons[4].pressed = true; // A
+    right[4].pressed = true;
     input.update();
     expect(presses).toBe(2);
     stop();
-    buttons[4].pressed = false;
+    right[4].pressed = false;
     input.update();
-    buttons[4].pressed = true;
+    right[4].pressed = true;
     input.update();
     expect(presses).toBe(2);
   });
