@@ -28,6 +28,7 @@ if (!canvas) {
 const renderer = createRenderer(canvas);
 const camera = createCamera();
 const player = createPlayer(camera);
+// Called every frame too, so a phone that turns never stays stretched.
 const resize = fitToWindow(renderer, camera);
 
 const audio = new AudioEngine();
@@ -104,6 +105,7 @@ flow.showWelcome();
 
 // setAnimationLoop instead of requestAnimationFrame: WebXR requires it.
 renderer.setAnimationLoop((time, frame) => {
+  resize();
   vr?.update(frame);
   scenes.frame(time);
   fps.tick(time);

@@ -5,6 +5,7 @@ import {
   SRGBColorSpace,
   WebGLRenderer,
 } from 'three';
+import { type Size, drawingSize, sameSize } from './canvasSize';
 import { BASE_VERTICAL_FOV, verticalFovFor } from './fieldOfView';
 
 /** Eye height the play area is designed for; VR shifts the player to match it. */
@@ -42,21 +43,34 @@ export function createPlayer(camera: PerspectiveCamera): Group {
 }
 
 /**
- * Keeps the canvas at window size and the whole play area in view on narrow windows.
- * Returns the resize function, to call again after leaving VR.
+ * Keeps the drawing size and the camera matching the canvas, and the whole play area in view
+ * on narrow windows. Returns a function to call every frame: it checks the canvas size again,
+ * because right after a phone turns the resize event can come with the old size.
  */
 export function fitToWindow(renderer: WebGLRenderer, camera: PerspectiveCamera): () => void {
-  const resize = (): void => {
+  let current: Size | undefined;
+  const fit = (): void => {
     // While in VR the headset owns the size and projection.
     if (renderer.xr.isPresenting) {
+      current = undefined;
       return;
     }
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const canvas = renderer.domElement;
+    const size = drawingSize(
+      { width: canvas.clientWidth, height: canvas.clientHeight },
+      { width: window.innerWidth, height: window.innerHeight },
+    );
+    if (sameSize(current, size)) {
+      return;
+    }
+    current = size;
+    renderer.setSize(size.width, size.height, false);
+    camera.aspect = size.width / size.height;
     camera.fov = verticalFovFor(camera.aspect);
     camera.updateProjectionMatrix();
   };
-  window.addEventListener('resize', resize);
-  resize();
-  return resize;
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  fit();
+  return fit;
 }
