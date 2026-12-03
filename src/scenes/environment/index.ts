@@ -5,11 +5,10 @@ import { createCastle, isNearCastle } from './castle';
 import { createClouds } from './clouds';
 import { ENVIRONMENT_COLORS } from './colors';
 import { createDragon } from './dragon';
-import type { DragonRoute } from './dragonFlight';
 import { ISLANDS, createIslands } from './islands';
 import { createLights } from './lighting';
 import { createMountains } from './mountains';
-import { cloudDrift } from './motion';
+import { cloudDrift, steadyClock } from './motion';
 import { clearPath, createPath } from './pathMesh';
 import { createProps } from './props';
 import { createShadowDiscs, spotsUnder } from './shadows';
@@ -76,21 +75,17 @@ export function createEnvironment(): Backdrop {
     object.matrixWorldAutoUpdate = isMoving;
   });
 
-  let dragonRoute: DragonRoute | undefined;
-  let routeStart = 0;
+  // The living parts follow a steady clock, never the raw frame time (it can jump in VR).
+  const clock = steadyClock();
   return {
     root,
     fog: new Fog(ENVIRONMENT_COLORS.skyHorizon, FOG_NEAR, FOG_FAR),
-    update: (seconds, route) => {
+    update: (frameSeconds) => {
+      const seconds = clock(frameSeconds);
       props.setTime(seconds);
       waterfall.update(seconds);
       clouds.rotation.y = cloudDrift(seconds);
-      // Each route starts its own schedule when the screen changes, so the dragon never jumps.
-      if (route !== dragonRoute) {
-        dragonRoute = route;
-        routeStart = seconds;
-      }
-      dragon.update(seconds - routeStart, route);
+      dragon.update(seconds);
       // The frozen root skips its children, so the moving parts refresh themselves.
       moving.forEach((part) => part.updateMatrixWorld());
     },

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_CLOCK_STEP,
+  steadyClock,
   MAX_CLOUD_DRIFT_RAD,
   MAX_SHADE,
   MIN_SHADE,
@@ -60,5 +62,23 @@ describe('hazeAmount', () => {
     expect(hazeAmount(125)).toBeGreaterThan(0.2);
     expect(hazeAmount(160)).toBeGreaterThan(hazeAmount(125));
     expect(hazeAmount(500)).toBeLessThanOrEqual(0.5);
+  });
+});
+
+describe('steadyClock', () => {
+  it('follows the frame time', () => {
+    const clock = steadyClock();
+    expect(clock(100)).toBe(0);
+    expect(clock(100.05)).toBeCloseTo(0.05);
+    expect(clock(100.1)).toBeCloseTo(0.1);
+  });
+
+  it('never goes back and never jumps when the frame clock does', () => {
+    const clock = steadyClock();
+    clock(500);
+    clock(500.05);
+    expect(clock(3)).toBeCloseTo(0.05);
+    expect(clock(3.05)).toBeCloseTo(0.1);
+    expect(clock(9000)).toBeCloseTo(0.1 + MAX_CLOCK_STEP);
   });
 });

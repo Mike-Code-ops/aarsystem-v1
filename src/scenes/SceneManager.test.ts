@@ -102,17 +102,6 @@ describe('SceneManager with a shared backdrop', () => {
     expect(times).toEqual([1, 2.5]);
   });
 
-  it('tells the scenery the dragon route of the scene on screen (far by default)', () => {
-    const { manager, backdrop } = setup();
-    const routes: string[] = [];
-    Object.assign(backdrop, { update: (_: number, route: string) => routes.push(route) });
-    manager.show(() => simpleScene());
-    manager.frame(0);
-    manager.show(() => Object.assign(simpleScene(), { dragonRoute: 'front' as const }));
-    manager.frame(16);
-    expect(routes).toEqual(['far', 'front']);
-  });
-
   it('fades out, swaps while covered and fades back in when it has a fader', () => {
     const levels: number[] = [];
     const renderer = { render: () => undefined } as unknown as WebGLRenderer;

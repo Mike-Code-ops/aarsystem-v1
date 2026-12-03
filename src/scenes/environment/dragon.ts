@@ -10,7 +10,7 @@ import {
   MeshLambertMaterial,
 } from 'three';
 import { ENVIRONMENT_COLORS as C } from './colors';
-import { type DragonRoute, dragonPose } from './dragonFlight';
+import { dragonPose } from './dragonFlight';
 import { glowingLowPolyMaterial, merge, piece } from './lowPoly';
 
 const SIZE = 1.6;
@@ -36,9 +36,9 @@ export function createDragon() {
 
   return {
     object: dragon,
-    /** `seconds` counts from the moment the route started. */
-    update: (seconds: number, route: DragonRoute) => {
-      const pose = dragonPose(seconds, route);
+    /** `seconds` is the steady scenery time. */
+    update: (seconds: number) => {
+      const pose = dragonPose(seconds);
       dragon.visible = pose.visible;
       if (!pose.visible) {
         return;

@@ -1,5 +1,25 @@
 /** Pure timing and shading rules of the living scenery, kept apart so they can be tested. */
 
+/** Longest step the scenery clock takes in one frame, in seconds. */
+export const MAX_CLOCK_STEP = 0.1;
+
+/**
+ * A steady clock for the scenery, built from frame times: it only moves forward, and at
+ * most MAX_CLOCK_STEP per frame. If the frame clock jumps (for example when the browser
+ * switches to the VR headset's clock), the dragon does not jump to the middle of a pass.
+ */
+export function steadyClock(): (frameSeconds: number) => number {
+  let last: number | undefined;
+  let elapsed = 0;
+  return (frameSeconds) => {
+    if (last !== undefined) {
+      elapsed += Math.min(Math.max(frameSeconds - last, 0), MAX_CLOCK_STEP);
+    }
+    last = frameSeconds;
+    return elapsed;
+  };
+}
+
 const CLOUD_SWAY_RAD = 0.12;
 const CLOUD_PERIOD_S = 240;
 

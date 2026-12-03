@@ -3,7 +3,6 @@ import type { SoundEffects } from '../audio/types';
 import type { InputModality } from '../input/modality';
 import type { ShootingMode } from '../core/types';
 import type { AimInput, VrHands } from '../input/types';
-import type { DragonRoute } from './environment/dragonFlight';
 import type { SettingsAccess } from '../settings/SettingsStore';
 
 /** What every scene receives: the shared camera and the active input. */
@@ -25,8 +24,6 @@ export interface SceneContext {
 
 export interface AppScene {
   readonly scene: Scene;
-  /** Where the dragon flies on this screen: across the front sky or far away (default). */
-  readonly dragonRoute?: DragonRoute;
   update(deltaSeconds: number): void;
   /** Releases what the scene owns besides its 3D objects (listeners, subscriptions). */
   dispose(): void;

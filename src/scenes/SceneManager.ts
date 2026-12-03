@@ -1,7 +1,6 @@
 import type { Fog, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { SILENT, type SoundEffects } from '../audio/types';
 import { InputGate } from '../input/InputGate';
-import type { DragonRoute } from './environment/dragonFlight';
 import type { ShootingMode } from '../core/types';
 import type { InputModality } from '../input/modality';
 import type { VrHands } from '../input/types';
@@ -18,8 +17,8 @@ const MAX_DELTA_SECONDS = 0.1;
 export interface Backdrop {
   readonly root: Object3D;
   readonly fog?: Fog;
-  /** Moves the living parts of the scenery; receives the time in seconds and the dragon route. */
-  readonly update?: (seconds: number, route: DragonRoute) => void;
+  /** Moves the living parts of the scenery; receives the frame time in seconds. */
+  readonly update?: (seconds: number) => void;
 }
 
 export interface SceneManagerOptions {
@@ -119,7 +118,7 @@ export class SceneManager {
     const delta = this.lastTime === undefined ? 0 : (time - this.lastTime) / 1000;
     this.lastTime = time;
     this.advanceTransition(delta);
-    this.backdrop?.update?.(time / 1000, this.current?.dragonRoute ?? 'far');
+    this.backdrop?.update?.(time / 1000);
 
     const paused = this.mustRotate();
     this.gate.setOpen(!paused && this.fadePhase !== 'out');
