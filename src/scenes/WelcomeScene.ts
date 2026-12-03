@@ -71,7 +71,7 @@ export class WelcomeScene implements AppScene {
     this.gear = createButton('', 0.62, 0.62, () => this.openSettings(), 0.3, drawGear);
     this.gear.panel.mesh.position.set(3.05, 3.95, -5);
     this.settingsMenu = new SettingsMenu(context.settings, () => this.closeSettings());
-    this.settingsMenu.root.position.set(0, 2.6, -4.4);
+    this.settingsMenu.root.position.set(0, 2.5, -4.4);
     this.scene.add(this.gear.panel.mesh, this.settingsMenu.root);
 
     this.aim = new AimController(this.scene, context);

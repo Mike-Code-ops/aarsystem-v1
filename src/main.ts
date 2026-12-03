@@ -92,8 +92,9 @@ const scenes = new SceneManager({
   sound: audio,
   settings,
   modality: () => (renderer.xr.isPresenting ? 'xr' : onScreen),
-  // Desktop and phone always shoot the simple way; in VR the bow is the default.
-  shootingMode: () => (renderer.xr.isPresenting ? 'immersive' : 'simple'),
+  // Desktop and phone always shoot the simple way; in VR the setting decides (bow by default).
+  shootingMode: () =>
+    renderer.xr.isPresenting && settings.get().vrShooting === 'immersive' ? 'immersive' : 'simple',
   vrHands: xrInput,
 });
 // Nothing is saved before D7; with ?debug=session every ended session shows in the console.

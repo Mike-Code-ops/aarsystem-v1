@@ -6,6 +6,8 @@
 export type VolumeChannel = 'master' | 'music' | 'effects';
 export type Hand = 'right' | 'left';
 export type AimSpeed = 'slow' | 'normal' | 'fast';
+/** How to shoot in VR: drawing the bow (immersive) or pointing and pulling the trigger. */
+export type VrShooting = 'immersive' | 'simple';
 
 export interface Settings {
   /** Volume steps from 0 (silent) to MAX_VOLUME. */
@@ -15,6 +17,8 @@ export interface Settings {
   readonly mainHand: Hand;
   /** How fast the phone joystick moves the reticle. */
   readonly aimSpeed: AimSpeed;
+  /** Only used in VR; desktop and phone always shoot the simple way. */
+  readonly vrShooting: VrShooting;
   readonly showFps: boolean;
 }
 
@@ -22,6 +26,7 @@ export const MAX_VOLUME = 10;
 export const VOLUME_CHANNELS: readonly VolumeChannel[] = ['master', 'music', 'effects'];
 export const HANDS: readonly Hand[] = ['right', 'left'];
 export const AIM_SPEEDS: readonly AimSpeed[] = ['slow', 'normal', 'fast'];
+export const VR_SHOOTING: readonly VrShooting[] = ['immersive', 'simple'];
 
 /** Screen heights per second the reticle travels with the joystick fully pushed. */
 export const AIM_SPEED_VALUES: Readonly<Record<AimSpeed, number>> = {
@@ -35,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   muted: { master: false, music: false, effects: false },
   mainHand: 'right',
   aimSpeed: 'normal',
+  vrShooting: 'immersive',
   showFps: false,
 };
 
@@ -55,6 +61,7 @@ export function validateSettings(raw: unknown): Settings {
     ),
     mainHand: oneOf(source.mainHand, HANDS, DEFAULT_SETTINGS.mainHand),
     aimSpeed: oneOf(source.aimSpeed, AIM_SPEEDS, DEFAULT_SETTINGS.aimSpeed),
+    vrShooting: oneOf(source.vrShooting, VR_SHOOTING, DEFAULT_SETTINGS.vrShooting),
     showFps: typeof source.showFps === 'boolean' ? source.showFps : DEFAULT_SETTINGS.showFps,
   };
 }

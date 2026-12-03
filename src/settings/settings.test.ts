@@ -21,6 +21,7 @@ describe('validateSettings', () => {
       muted: { master: false, music: true, effects: false },
       mainHand: 'left',
       aimSpeed: 'fast',
+      vrShooting: 'simple',
       showFps: true,
     };
     expect(validateSettings(custom)).toEqual(custom);
@@ -37,6 +38,7 @@ describe('validateSettings', () => {
       muted: { master: 'yes', music: 1 },
       mainHand: 'middle',
       aimSpeed: 3,
+      vrShooting: 'laser',
       showFps: 'true',
     });
     expect(settings).toEqual(DEFAULT_SETTINGS);
@@ -57,7 +59,15 @@ describe('validateSettings', () => {
       'muted',
       'showFps',
       'volume',
+      'vrShooting',
     ]);
+  });
+});
+
+describe('VR shooting mode', () => {
+  it('is immersive by default and can be simple', () => {
+    expect(DEFAULT_SETTINGS.vrShooting).toBe('immersive');
+    expect(validateSettings({ vrShooting: 'simple' }).vrShooting).toBe('simple');
   });
 });
 

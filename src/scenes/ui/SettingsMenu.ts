@@ -5,6 +5,7 @@ import {
   MAX_VOLUME,
   type Settings,
   type VolumeChannel,
+  type VrShooting,
   stepVolume,
   toggleMute,
 } from '../../settings/settings';
@@ -17,8 +18,8 @@ import { PALETTE } from './palette';
 import { type PanelStyle, TextPanel } from './TextPanel';
 
 const WIDTH = 5.6;
-const HEIGHT = 3.9;
-const ROW_TOP = 1.1;
+const HEIGHT = 4.3;
+const ROW_TOP = 1.3;
 const ROW_GAP = 0.42;
 const ROW_HEIGHT = 0.36;
 const LABEL_X = -1.55;
@@ -35,6 +36,7 @@ const CHANNEL_NAMES: Record<VolumeChannel, string> = {
 };
 const HAND_NAMES: Record<Hand, string> = { right: 'Derecha', left: 'Izquierda' };
 const SPEED_NAMES: Record<AimSpeed, string> = { slow: 'Lenta', normal: 'Normal', fast: 'Rápida' };
+const SHOOTING_NAMES: Record<VrShooting, string> = { immersive: 'Inmersivo', simple: 'Simple' };
 
 /**
  * "Configuración" inside the scene, like the options menu of a game: volumes, main VR hand,
@@ -53,7 +55,7 @@ export class SettingsMenu {
   ) {
     this.root.visible = false;
     const background = new TextPanel(WIDTH, HEIGHT, [
-      { text: 'Configuración', size: 0.075, y: 0.075 },
+      { text: 'Configuración', size: 0.068, y: 0.068 },
     ]);
     this.root.add(background.mesh);
     this.pop = new PopIn(background.mesh);
@@ -72,6 +74,15 @@ export class SettingsMenu {
     );
     this.choiceRow(
       4,
+      'Tiro en RV',
+      ['immersive', 'simple'] as const,
+      SHOOTING_NAMES,
+      1.1,
+      (s) => s.vrShooting,
+      (s, mode) => ({ ...s, vrShooting: mode }),
+    );
+    this.choiceRow(
+      5,
       'Mira en celular',
       ['slow', 'normal', 'fast'] as const,
       SPEED_NAMES,
@@ -80,7 +91,7 @@ export class SettingsMenu {
       (s, speed) => ({ ...s, aimSpeed: speed }),
     );
     this.choiceRow(
-      5,
+      6,
       'Mostrar FPS',
       [true, false] as const,
       { true: 'Sí', false: 'No' },
@@ -89,7 +100,7 @@ export class SettingsMenu {
       (s, show) => ({ ...s, showFps: show }),
     );
 
-    const bottom = ROW_TOP - ROW_GAP * 6 - 0.12;
+    const bottom = ROW_TOP - ROW_GAP * 7 - 0.12;
     this.add(
       createButton('Restablecer valores', 2.6, 0.42, () => this.settings.reset(), 0.2),
       -1.2,
