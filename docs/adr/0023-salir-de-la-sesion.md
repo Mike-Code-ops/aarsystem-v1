@@ -17,20 +17,24 @@ respondió aunque la sesión no se complete.
 - `endSessionEarly` termina la sesión antes de tiempo: queda incompleta, conserva las
   respuestas dadas y guarda en qué pregunta se quedó (`stoppedAtQuestion`, de 1 a 10).
   Después ya no acepta respuestas.
-- Durante el juego hay un botón "Salir", arriba y a un lado del panel, lejos de las dianas.
-  Al pulsarlo aparece "¿Quieres terminar?" con "Sí, salir" y "No, seguir". Mientras está
-  abierto no se puede disparar a las dianas.
-- El cronómetro de la pregunta se pausa mientras la confirmación está abierta
+- Durante el juego hay un botón "Pausa", arriba y a un lado del panel, lejos de las dianas
+  (actualización del 3 dic 2026; antes era un botón "Salir"). Abre un menú de pausa con
+  "Seguir jugando", "Configuración" y "Terminar sesión". "Terminar sesión" pregunta
+  "¿Quieres terminar?" con "Sí, salir" y "No, seguir"; "No, seguir" regresa al juego.
+- Mientras el menú de pausa, la configuración o la pregunta están abiertos, no se puede
+  disparar a las dianas y el cronómetro de la pregunta está en pausa
   (`pauseQuestionTimer` y `resumeQuestionTimer`), así que ese tiempo no cuenta en el tiempo
   de respuesta.
-- Si se pulsa "Salir" mientras vuela la flecha o se muestra la retroalimentación, la
-  confirmación aparece al llegar la siguiente pregunta.
+- Si se pulsa "Pausa" mientras vuela la flecha o se muestra la retroalimentación, el menú
+  aparece al llegar la siguiente pregunta.
 - Salir de la RV a mitad de partida en el Quest también deja la sesión incompleta.
 - Tono positivo: no hay mensajes de "abandonaste" ni nada negativo.
 
 ## Alternativas consideradas
 
 - Salir sin confirmación. Se descarta: un niño podría salir por accidente al disparar.
+- Un botón "Salir" directo (como en la primera versión). Se reemplaza por el menú de pausa,
+  como en cualquier videojuego, que además da acceso a la configuración.
 - Descartar las sesiones incompletas. Se descarta: sus respuestas sirven para el análisis.
 
 ## Consecuencias
