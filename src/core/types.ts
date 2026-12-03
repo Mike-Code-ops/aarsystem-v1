@@ -32,6 +32,12 @@ export type ShootingMode = 'immersive' | 'simple';
 /** In progress while playing; complete after the 10th answer; incomplete if left early. */
 export type SessionStatus = 'inProgress' | 'complete' | 'incomplete';
 
+/**
+ * Why a session was left early: the child chose "Terminar sesión" in the pause menu (quit),
+ * took off the headset or left VR (leftVr), or changed the VR shooting mode (modeChange).
+ */
+export type EndReason = 'quit' | 'leftVr' | 'modeChange';
+
 export interface SessionState {
   /** Id of the fixed list the session was created from. */
   readonly listId: string;
@@ -42,6 +48,8 @@ export interface SessionState {
   readonly status: SessionStatus;
   /** Question (1 to 10) the child was on when the session was left early. */
   readonly stoppedAtQuestion?: number;
+  /** Only for an incomplete session: why it was left early. */
+  readonly endReason?: EndReason;
   /** When the current question appeared; undefined until it is shown. */
   readonly questionShownAt?: number;
   /** Paused time of the current question, left out of its response time. */

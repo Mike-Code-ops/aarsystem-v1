@@ -187,8 +187,8 @@ export class GameScene implements AppScene {
     this.aim.dispose();
     this.bow?.dispose();
     this.context.vrHands?.setRaysVisible(true);
-    // Leaving the scene any other way (for example taking off the headset) ends it early.
-    this.endWith(endSessionEarly(this.session));
+    // Every other way out has already ended the session; only leaving VR gets here.
+    this.endWith(endSessionEarly(this.session, 'leftVr'));
   }
 
   private toShootTarget(target: ArcheryTarget, index: number): ShootTarget {
@@ -342,7 +342,7 @@ export class GameScene implements AppScene {
   }
 
   private leave(): void {
-    this.endWith(endSessionEarly(this.session));
+    this.endWith(endSessionEarly(this.session, 'quit'));
     this.actions.onExit();
   }
 

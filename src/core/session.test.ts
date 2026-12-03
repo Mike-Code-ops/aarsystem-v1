@@ -178,7 +178,7 @@ describe('session status', () => {
 describe('endSessionEarly', () => {
   it('leaves the session incomplete, keeping its answers and the question it stopped at', () => {
     const afterThree = answerAll(createSession(testList), [true, false, true]);
-    const left = endSessionEarly(markQuestionShown(afterThree, clock));
+    const left = endSessionEarly(markQuestionShown(afterThree, clock), 'quit');
     expect(left.status).toBe('incomplete');
     expect(left.stoppedAtQuestion).toBe(4);
     expect(left.answers).toEqual(afterThree.answers);
@@ -187,7 +187,7 @@ describe('endSessionEarly', () => {
   });
 
   it('works on the first question, before any answer', () => {
-    const left = endSessionEarly(createSession(testList));
+    const left = endSessionEarly(createSession(testList), 'quit');
     expect(left.status).toBe('incomplete');
     expect(left.stoppedAtQuestion).toBe(1);
     expect(left.answers).toHaveLength(0);
@@ -195,22 +195,37 @@ describe('endSessionEarly', () => {
 
   it('accepts no answers or questions afterwards', () => {
     const shown = markQuestionShown(createSession(testList), clock);
-    const left = endSessionEarly(shown);
+    const left = endSessionEarly(shown, 'quit');
     expect(() => submitAnswer(left, exercises[0].answer, clock)).toThrow();
     expect(() => markQuestionShown(left, clock)).toThrow();
   });
 
   it('keeps a complete session complete and does not touch the previous state', () => {
     const complete = answerAll(createSession(testList), Array(10).fill(true));
-    expect(endSessionEarly(complete)).toBe(complete);
+    expect(endSessionEarly(complete, 'quit')).toBe(complete);
     const start = createSession(testList);
-    endSessionEarly(start);
+    endSessionEarly(start, 'quit');
     expect(start.status).toBe('inProgress');
   });
 
   it('does nothing more when called twice', () => {
-    const left = endSessionEarly(createSession(testList));
-    expect(endSessionEarly(left)).toBe(left);
+    const left = endSessionEarly(createSession(testList), 'quit');
+    expect(endSessionEarly(left, 'quit')).toBe(left);
+  });
+
+  it('keeps why the session was left early', () => {
+    const start = markQuestionShown(createSession(testList), clock);
+    expect(endSessionEarly(start, 'quit').endReason).toBe('quit');
+    expect(endSessionEarly(start, 'leftVr').endReason).toBe('leftVr');
+    expect(endSessionEarly(start, 'modeChange').endReason).toBe('modeChange');
+  });
+
+  it('keeps the first reason, and a complete session has none', () => {
+    const left = endSessionEarly(createSession(testList), 'modeChange');
+    expect(endSessionEarly(left, 'leftVr').endReason).toBe('modeChange');
+    const complete = answerAll(createSession(testList), Array(10).fill(true));
+    expect(complete.endReason).toBeUndefined();
+    expect(endSessionEarly(complete, 'leftVr').endReason).toBeUndefined();
   });
 });
 
@@ -272,7 +287,7 @@ describe('pausing the question timer', () => {
 
   it('forgets an open pause when the session is left early', () => {
     const paused = pauseQuestionTimer(markQuestionShown(createSession(testList), clock), clock);
-    const left = endSessionEarly(paused);
+    const left = endSessionEarly(paused, 'quit');
     expect(left.pausedAt).toBeUndefined();
     expect(left.status).toBe('incomplete');
   });
@@ -320,12 +335,12 @@ describe('missed shots', () => {
     expect(recordMiss(start)).toBe(start);
     const paused = pauseQuestionTimer(markQuestionShown(start, clock), clock);
     expect(recordMiss(paused)).toBe(paused);
-    const done = endSessionEarly(markQuestionShown(start, clock));
+    const done = endSessionEarly(markQuestionShown(start, clock), 'quit');
     expect(recordMiss(done)).toBe(done);
   });
 
   it('keeps the misses of an unanswered question out of the answers when leaving early', () => {
     const missed = recordMiss(markQuestionShown(createSession(testList, 'immersive'), clock));
-    expect(endSessionEarly(missed).answers).toHaveLength(0);
+    expect(endSessionEarly(missed, 'quit').answers).toHaveLength(0);
   });
 });

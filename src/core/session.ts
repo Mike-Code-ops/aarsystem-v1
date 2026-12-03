@@ -1,6 +1,7 @@
 import type {
   AnswerRecord,
   Clock,
+  EndReason,
   Exercise,
   ExerciseList,
   SessionState,
@@ -124,10 +125,10 @@ export function resumeQuestionTimer(state: SessionState, clock: Clock): SessionS
 
 /**
  * Leaves the session before the 10th answer. It becomes incomplete, keeps the answers
- * already given and remembers the question the child was on. A finished session is kept as
- * it is.
+ * already given and remembers the question the child was on and why it was left. A finished
+ * session is kept as it is.
  */
-export function endSessionEarly(state: SessionState): SessionState {
+export function endSessionEarly(state: SessionState, reason: EndReason): SessionState {
   if (isFinished(state)) {
     return state;
   }
@@ -135,6 +136,7 @@ export function endSessionEarly(state: SessionState): SessionState {
     ...state,
     status: 'incomplete',
     stoppedAtQuestion: currentQuestionNumber(state),
+    endReason: reason,
     questionShownAt: undefined,
     pausedMs: 0,
     pausedAt: undefined,
