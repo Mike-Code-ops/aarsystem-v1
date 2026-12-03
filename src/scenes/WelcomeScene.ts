@@ -3,19 +3,20 @@ import { FACTOR_SETS, type FactorSetId } from '../core/factorSets';
 import { AimController } from './AimController';
 import type { AppScene, SceneContext } from './types';
 import { type Button, createButton } from './ui/Button';
+import { ArcTitle } from './ui/ArcTitle';
 import { drawGear } from './ui/icons';
+import { approach } from './ui/motion';
 import { PopIn } from './ui/PopIn';
 import { SettingsMenu } from './ui/SettingsMenu';
 import { TextPanel, type TextLine } from './ui/TextPanel';
 
-const BUTTON_TOP = 2.5;
-const BUTTON_GAP = 0.8;
-const TITLE: TextLine = { text: 'Arquería de multiplicaciones', size: 0.3 };
-const CHOOSE_LINES: readonly TextLine[] = [TITLE, { text: 'Elige la dificultad', size: 0.16 }];
+const BUTTON_TOP = 2.2;
+const BUTTON_GAP = 0.78;
+const DETAIL_RATE = 12;
+const CHOOSE_LINES: readonly TextLine[] = [{ text: 'Elige la dificultad', size: 0.5 }];
 const ENTER_VR_LINES: readonly TextLine[] = [
-  TITLE,
-  { text: 'Ponte los lentes y pulsa', size: 0.16 },
-  { text: 'Entrar a realidad virtual', size: 0.16 },
+  { text: 'Ponte los lentes y pulsa', size: 0.34 },
+  { text: 'Entrar a realidad virtual', size: 0.34 },
 ];
 
 export interface WelcomeActions {
@@ -26,9 +27,12 @@ export class WelcomeScene implements AppScene {
   readonly scene = new Scene();
   private readonly aim: AimController;
   private readonly context: SceneContext;
-  private readonly title = new TextPanel(4.6, 1.2, CHOOSE_LINES);
+  private readonly title = new ArcTitle('Arquería de multiplicaciones', 5.2, 1.3, 3.9);
+  private readonly subtitle = new TextPanel(4.4, 0.6, CHOOSE_LINES);
   private readonly buttons: Button[];
-  private readonly titlePop: PopIn;
+  private readonly details: { show: number; shown: number; draw(): void }[];
+  private readonly pops: PopIn[];
+  private elapsed = 0;
   private readonly gear: Button;
   private readonly settingsMenu: SettingsMenu;
   private settingsOpen = false;
@@ -36,18 +40,16 @@ export class WelcomeScene implements AppScene {
 
   constructor(context: SceneContext, actions: WelcomeActions) {
     this.context = context;
-    this.title.mesh.position.set(0, 3.55, -5);
-    this.scene.add(this.title.mesh);
-    this.titlePop = new PopIn(this.title.mesh);
+    this.title.mesh.position.z = -5.05;
+    this.subtitle.mesh.position.set(0, 2.98, -5);
+    this.scene.add(this.title.mesh, this.subtitle.mesh);
+    this.pops = [new PopIn(this.title.mesh), new PopIn(this.subtitle.mesh, 0.05)];
 
     // Until the researcher screen exists (D9), the difficulty and session are chosen here.
+    this.details = [];
     this.buttons = FACTOR_SETS.map((set, index) => {
-      const lines = [
-        { text: set.label, size: 0.36 },
-        { text: set.tablesText, size: 0.2 },
-      ];
       const button = createButton(
-        lines,
+        buttonLines(set.label, set.tablesText, 0),
         3.6,
         0.7,
         () => actions.onChooseSet(set.id),
@@ -55,6 +57,14 @@ export class WelcomeScene implements AppScene {
       );
       button.panel.mesh.position.set(0, BUTTON_TOP - index * BUTTON_GAP, -5);
       this.scene.add(button.panel.mesh);
+      // The tables show up under the name only while the reticle is on the button.
+      const detail = {
+        show: 0,
+        shown: 0,
+        draw: () => button.setLabel(buttonLines(set.label, set.tablesText, detail.shown)),
+      };
+      button.onHoverChange((hovered) => (detail.show = hovered ? 1 : 0));
+      this.details.push(detail);
       return button;
     });
 
@@ -71,8 +81,16 @@ export class WelcomeScene implements AppScene {
   update(deltaSeconds: number): void {
     this.applyLock();
     this.aim.update();
-    this.titlePop.update(deltaSeconds);
+    this.elapsed += deltaSeconds;
+    this.title.update(this.elapsed);
+    this.pops.forEach((pop) => pop.update(deltaSeconds));
     this.buttons.forEach((button) => button.update(deltaSeconds));
+    this.details.forEach((detail) => {
+      if (Math.abs(detail.shown - detail.show) > 0.005) {
+        detail.shown = approach(detail.shown, detail.show, DETAIL_RATE, deltaSeconds);
+        detail.draw();
+      }
+    });
     this.gear.update(deltaSeconds);
     this.settingsMenu.update(deltaSeconds);
   }
@@ -88,7 +106,7 @@ export class WelcomeScene implements AppScene {
       return;
     }
     this.locked = locked;
-    this.title.setLines(locked ? ENTER_VR_LINES : CHOOSE_LINES);
+    this.subtitle.setLines(locked ? ENTER_VR_LINES : CHOOSE_LINES);
     for (const button of [...this.buttons, this.gear]) {
       button.panel.mesh.visible = !locked;
     }
@@ -120,4 +138,13 @@ export class WelcomeScene implements AppScene {
       this.aim.setTargets([...this.buttons, this.gear].map((button) => button.target));
     }
   }
+}
+
+/** The difficulty name, which moves up as the tables fade in under it (shown from 0 to 1). */
+function buttonLines(label: string, tables: string, shown: number): TextLine[] {
+  const lines: TextLine[] = [{ text: label, size: 0.42, y: 0.5 - 0.16 * shown }];
+  if (shown > 0.01) {
+    lines.push({ text: tables, size: 0.22, y: 0.76, alpha: shown });
+  }
+  return lines;
 }
