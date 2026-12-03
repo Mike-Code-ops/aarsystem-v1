@@ -111,6 +111,7 @@ flow.showWelcome();
 renderer.setAnimationLoop((time, frame) => {
   resize();
   vr?.update(frame);
+  xrInput?.update();
   scenes.frame(time);
   fps.tick(time);
 });

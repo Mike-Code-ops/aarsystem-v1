@@ -155,4 +155,33 @@ describe('XRInput', () => {
     input.setRaysVisible(true);
     expect(controllers.every((c) => c.children.every((line) => line.visible))).toBe(true);
   });
+
+  it('tells once per press of A, B, X or Y, never for the trigger', () => {
+    const { controllers, input } = setup();
+    const buttons = Array.from({ length: 6 }, () => ({ pressed: false }));
+    controllers[0].dispatchEvent({
+      type: 'connected',
+      data: { handedness: 'right', gamepad: { buttons } },
+    } as never);
+    let presses = 0;
+    const stop = input.onMenuButton(() => presses++);
+    buttons[0].pressed = true; // trigger
+    input.update();
+    expect(presses).toBe(0);
+    buttons[5].pressed = true; // B
+    input.update();
+    input.update();
+    expect(presses).toBe(1);
+    buttons[5].pressed = false;
+    input.update();
+    buttons[4].pressed = true; // A
+    input.update();
+    expect(presses).toBe(2);
+    stop();
+    buttons[4].pressed = false;
+    input.update();
+    buttons[4].pressed = true;
+    input.update();
+    expect(presses).toBe(2);
+  });
 });
