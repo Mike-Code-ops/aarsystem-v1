@@ -107,7 +107,9 @@ entrada, y las escenas la leen y cambian con `SettingsAccess`. `core/` no la usa
   usan un reloj falso.
 - **Estados de la sesión** ([ADR-0023](adr/0023-salir-de-la-sesion.md)): en curso, completa
   (al responder la décima) o incompleta. `endSessionEarly` la deja incompleta, con sus
-  respuestas y la pregunta en la que se quedó (`stoppedAtQuestion`). `pauseQuestionTimer` y
+  respuestas, la pregunta en la que se quedó (`stoppedAtQuestion`) y el motivo
+  (`endReason`): `quit` (salió desde la pausa), `leftVr` (salió de la RV) o `modeChange`
+  (cambió el modo de tiro). `pauseQuestionTimer` y
   `resumeQuestionTimer` sacan del tiempo de respuesta el tiempo con la confirmación de salir
   abierta. Una sesión terminada (completa o incompleta) rechaza respuestas.
 - **Modo de tiro y tiros fallidos** ([ADR-0025](adr/0025-arco-inmersivo.md)): la sesión guarda
@@ -174,14 +176,17 @@ descargados ([ADR-0021](adr/0021-escenario-procedural.md)). Un archivo por pieza
   posiciones con semilla. `terrain.ts` expone `terrainHeight(x, z)` y `groundHeight(x, z)`
   (la altura exacta de la malla, para que el camino y las sombras no queden tapados).
   `path.ts` traza el camino, `motion.ts` da el giro de las nubes, el degradado por altura y la
-  bruma azulada de las montañas, y `dragonFlight.ts` dice cuándo y por dónde pasa el dragón:
-  en todas las pantallas, solo por los lados y por detrás (a más de 100° del frente), entre
-  90 y 175 m y a unos 30 m de altura, la primera vez a los 25 s y después cada 70 s,
-  alternando el sentido. Todas tienen pruebas.
+  bruma azulada de las montañas, y `dragonFlight.ts` dice cuándo y por dónde vuela el dragón:
+  en todas las pantallas da una vuelta completa alrededor del jugador (unos 40 s) a 185 m,
+  más lejos que las montañas (hasta 160 m) y más alto que sus picos (hasta 64 m): a 80 m
+  detrás y a 118 m enfrente, para pasar por encima del panel. Luego desaparece 55 s y vuelve
+  a dar otra vuelta en sentido contrario; la primera es a los 20 s. Aparece y desaparece
+  detrás del jugador con un desvanecido de 3 s. La niebla no lo afecta (a esa distancia lo
+  borraría) y la cámara ve hasta 300 m. Todas tienen pruebas.
 - **Reloj del escenario:** las partes vivas siguen un reloj propio (`steadyClock` en
   `motion.ts`) que suma el tiempo de cada cuadro, nunca hacia atrás y como mucho 0.1 s por
   cuadro. Si el reloj de los cuadros salta (por ejemplo al pasar al reloj de los lentes), el
-  dragón no aparece de golpe a mitad de una pasada.
+  dragón no aparece de golpe a mitad de una vuelta.
 - **Partes vivas:** el pasto se mueve con el viento en el shader de sus copias (un material
   propio con `onBeforeCompile`); la cascada desplaza su textura; las nubes y el dragón son las
   únicas piezas que actualizan sus matrices.
@@ -310,10 +315,10 @@ defecto) y **simple** (el rayo y el gatillo de siempre). La sesión toma el modo
 - **En el juego:** durante las preguntas el rayo y la mira se ocultan y el arco responde: una
   diana responde en el momento de soltar; el pasto es un tiro fallido (`recordMiss`), la
   flecha desaparece y sigue la misma pregunta.
-- **Pausa en inmersivo:** cualquiera de los botones A, B, X o Y abre la pausa y cierra el menú
-  que esté abierto (`XRInput.onMenuButton`; los lee en cada cuadro porque no tienen eventos).
-  No se usan el gatillo, que tensa la cuerda, ni el botón del sistema. El botón "Pausa" de la
-  escena dice "o botón A, B, X o Y" y, sin controles (con las manos), se abre disparándole.
+- **Pausa en inmersivo:** el botón A del control derecho abre la pausa y cierra el menú que
+  esté abierto (`XRInput.onPauseButton`; lo lee en cada cuadro porque no tiene eventos). B, X,
+  Y, el gatillo (que tensa la cuerda) y el botón del sistema no pausan. El botón "Pausa" de la
+  escena dice "o botón A" y, sin controles (con las manos), se abre disparándole.
   Con un menú abierto (pausa, configuración o "¿Quieres terminar?") el arco y la flecha
   tensada se ocultan y aparece el rayo para elegir; al cerrarlo vuelve el arco. El
   cronómetro se pausa igual que en el modo simple.
@@ -371,7 +376,12 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
   "Configuración" y "Terminar sesión"; esta última pregunta "¿Quieres terminar?" con
   "Sí, salir" y "No, seguir". Mientras hay un menú abierto se pausa el cronómetro y las
   dianas no aceptan disparos; si se pulsa mientras vuela la flecha o dura la
-  retroalimentación, el menú aparece con la siguiente pregunta. Los menús (`ui/OverlayMenu.ts`,
+  retroalimentación, el menú aparece con la siguiente pregunta. Si en la configuración de la
+  pausa se cambia "Tiro en RV", aparece "Para cambiar de modo, la sesión va a terminar." con
+  "Terminar y cambiar" (la sesión queda incompleta con motivo `modeChange`, se guarda el modo
+  nuevo y se vuelve a la bienvenida) y "Cancelar" (el modo no cambia y se vuelve a la
+  configuración). `SettingsMenu` recibe para eso una función que puede detener un cambio
+  antes de guardarlo. Desde la bienvenida se cambia sin aviso. Los menús (`ui/OverlayMenu.ts`,
   `ui/SettingsMenu.ts`) se dibujan encima de la escena (`ui/layering.ts`) y no mueven la
   cámara.
 - **Bienvenida:** el título "Arquería de multiplicaciones" va en un arco suave, en dorado con

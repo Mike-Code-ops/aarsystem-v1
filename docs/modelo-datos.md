@@ -29,20 +29,21 @@ Quién puede usar el sistema.
 
 Una sesión de juego (solo grupo experimental).
 
-| Campo                 | Tipo        | Notas                                                                                                                                                                                                |
-| --------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| id                    | uuid, PK    | Generado en el dispositivo.                                                                                                                                                                          |
-| participant_id        | uuid, FK    |                                                                                                                                                                                                      |
-| session_number        | int         | 1, 2, 3… para seguir el progreso.                                                                                                                                                                    |
-| factor_set            | text        | `2-5-10`, `3-4` o `6-7-8-9`.                                                                                                                                                                         |
-| exercise_list         | text        | Id de la lista fija usada, con formato `<grupo>-<variante>` (por ejemplo `2-5-10-A`; ver sección 2). Es la misma que recibe el grupo de control en esa sesión.                                       |
-| device                | text        | `xr`, `mobile` o `desktop`.                                                                                                                                                                          |
-| shooting_mode         | text        | `immersive` (arco con las dos manos, solo en RV) o `simple` (rayo y gatillo; siempre en escritorio y celular). Se fija al empezar la sesión y no cambia. Ver [ADR-0025](adr/0025-arco-inmersivo.md). |
-| goal                  | int         | Meta de aciertos configurada (por ejemplo 7).                                                                                                                                                        |
-| app_version           | text        | Versión del juego usada.                                                                                                                                                                             |
-| status                | text        | `complete` (respondió las 10 preguntas) o `incomplete` (salió antes con "Pausa" y "Terminar sesión", o al salir de la RV). Ver [ADR-0023](adr/0023-salir-de-la-sesion.md).                           |
-| stopped_at_question   | int, nulo   | Solo si es `incomplete`: la pregunta (1 a 10) en la que se quedó. Las respuestas que dio antes se guardan igual en `responses`.                                                                      |
-| started_at / ended_at | timestamptz |                                                                                                                                                                                                      |
+| Campo                 | Tipo        | Notas                                                                                                                                                                                                 |
+| --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                    | uuid, PK    | Generado en el dispositivo.                                                                                                                                                                           |
+| participant_id        | uuid, FK    |                                                                                                                                                                                                       |
+| session_number        | int         | 1, 2, 3… para seguir el progreso.                                                                                                                                                                     |
+| factor_set            | text        | `2-5-10`, `3-4` o `6-7-8-9`.                                                                                                                                                                          |
+| exercise_list         | text        | Id de la lista fija usada, con formato `<grupo>-<variante>` (por ejemplo `2-5-10-A`; ver sección 2). Es la misma que recibe el grupo de control en esa sesión.                                        |
+| device                | text        | `xr`, `mobile` o `desktop`.                                                                                                                                                                           |
+| shooting_mode         | text        | `immersive` (arco con las dos manos, solo en RV) o `simple` (rayo y gatillo; siempre en escritorio y celular). Se fija al empezar la sesión y no cambia. Ver [ADR-0025](adr/0025-arco-inmersivo.md).  |
+| goal                  | int         | Meta de aciertos configurada (por ejemplo 7).                                                                                                                                                         |
+| app_version           | text        | Versión del juego usada.                                                                                                                                                                              |
+| status                | text        | `complete` (respondió las 10 preguntas) o `incomplete` (salió antes con "Pausa" y "Terminar sesión", al salir de la RV o al cambiar de modo de tiro). Ver [ADR-0023](adr/0023-salir-de-la-sesion.md). |
+| stopped_at_question   | int, nulo   | Solo si es `incomplete`: la pregunta (1 a 10) en la que se quedó. Las respuestas que dio antes se guardan igual en `responses`.                                                                       |
+| end_reason            | text, nulo  | Solo si es `incomplete`: por qué terminó antes. `quit` (salió desde la pausa con "Terminar sesión"), `leftVr` (salió de la RV) o `modeChange` (cambió "Tiro en RV" a mitad de la sesión).             |
+| started_at / ended_at | timestamptz |                                                                                                                                                                                                       |
 
 ### responses
 

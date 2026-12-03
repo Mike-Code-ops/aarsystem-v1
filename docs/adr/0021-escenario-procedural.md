@@ -52,9 +52,12 @@ los complementos `Sky`, `ImprovedNoise` y `BufferGeometryUtils`.
 - Desde el 2 dic 2026 el escenario tiene partes vivas, también hechas con código: pasto que
   se mueve con el viento (en el shader), una cascada con textura que se desplaza, nubes que
   van y vienen despacio sin llegar al frente y un dragón low-poly que pasa de vez en cuando,
-  lejos, solo por los lados y por detrás, en todas las pantallas: la primera vez a los 25 s
-  y después cada 70 s. Una ruta por enfrente en la bienvenida se probó y se quitó: se acercaba
-  demasiado y distraía. Las partes vivas siguen un reloj propio que no salta. Se agregaron también un camino de tierra al
+  en todas las pantallas. Desde el 3 dic 2026 (segundo ajuste) da una vuelta completa
+  alrededor del jugador, más lejos que las montañas y más alto que sus picos, se ve pequeño,
+  como algo de fondo, y desaparece 55 s antes de la siguiente vuelta; enfrente pasa por
+  encima del panel. Antes se probaron una ruta por enfrente en la bienvenida (se acercaba
+  demasiado y distraía) y una ruta solo por detrás, entre 90 y 175 m (también se veía
+  demasiado cerca). Las partes vivas siguen un reloj propio que no salta. Se agregaron también un camino de tierra al
   castillo, sombras falsas (discos bajo árboles, rocas y dianas) y un degradado de color por
   altura, con montañas lejanas azuladas. Las piezas fijas siguen con sus matrices congeladas;
   solo las nubes y el dragón actualizan las suyas. Medido: 20 draw calls y unos 57 mil

@@ -37,15 +37,23 @@ niños respondan en las mismas condiciones.
   soltar, no el de la llegada).
 - **Menús:** se siguen eligiendo con el rayo en los dos modos. En inmersivo, el rayo solo
   aparece cuando hay un menú; durante las preguntas se usa el arco.
-- **Pausa en inmersivo** (actualización del 3 dic 2026): cualquiera de los botones A, B, X
-  o Y abre la pausa y cierra el menú abierto; no se usa el gatillo (tensa la cuerda) ni el
-  botón del sistema. El botón "Pausa" de la escena lo indica ("o botón A, B, X o Y") y, al
+- **Pausa en inmersivo** (actualización del 3 dic 2026): el botón A del control derecho abre
+  la pausa y cierra el menú abierto; B, X, Y, el gatillo (tensa la cuerda) y el botón del
+  sistema no hacen nada. Al principio se usaban los cuatro botones A, B, X y Y; tras probarlo
+  en el Quest se dejó solo A. El botón "Pausa" de la escena lo indica ("o botón A") y, al
   jugar con las manos sin controles, se abre disparándole una flecha (lo mismo "Omitir" en el
   tutorial). Con un menú abierto, el arco y la flecha tensada se ocultan y aparece el rayo.
   Antes la pausa solo se abría disparándole al botón, y era incómodo.
 - **Mismo modo para todos:** la sesión guarda su modo al empezar y lo conserva hasta el
-  final, aunque se cambie la configuración. Para el análisis, todos los niños deben jugar
-  con el mismo modo; el investigador lo deja fijo en el dispositivo antes de las sesiones.
+  final. Para el análisis, todos los niños deben jugar con el mismo modo; el investigador lo
+  deja fijo en el dispositivo antes de las sesiones.
+- **Cambiar de modo a mitad de sesión** (actualización del 3 dic 2026): antes el cambio se
+  guardaba pero no hacía nada hasta la siguiente sesión, y confundía. Ahora pide confirmación
+  ("Para cambiar de modo, la sesión va a terminar."): con "Terminar y cambiar" la sesión
+  queda incompleta con motivo `modeChange`, se aplica el modo nuevo y se vuelve a la
+  bienvenida; con "Cancelar" nada cambia. Así una sesión nunca mezcla dos modos. Se pide
+  también en escritorio y celular, aunque ahí siempre se juegue en simple, para que la
+  opción se comporte igual en todos lados.
 
 ## Alternativas consideradas
 

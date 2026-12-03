@@ -28,6 +28,11 @@ respondió aunque la sesión no se complete.
 - Si se pulsa "Pausa" mientras vuela la flecha o se muestra la retroalimentación, el menú
   aparece al llegar la siguiente pregunta.
 - Salir de la RV a mitad de partida en el Quest también deja la sesión incompleta.
+- Cambiar "Tiro en RV" en la configuración a mitad de una sesión pide confirmación ("Para
+  cambiar de modo, la sesión va a terminar.") y, si se acepta, termina la sesión
+  (actualización del 3 dic 2026; ver [ADR-0025](0025-arco-inmersivo.md)).
+- La sesión incompleta guarda el motivo (`endReason`): `quit` (desde la pausa), `leftVr`
+  (salió de la RV) o `modeChange` (cambió el modo de tiro). Actualización del 3 dic 2026.
 - Tono positivo: no hay mensajes de "abandonaste" ni nada negativo.
 
 ## Alternativas consideradas
@@ -41,5 +46,6 @@ respondió aunque la sesión no se complete.
 
 - Cada sesión que termina, completa o incompleta, sale del juego con su estado. Mientras no
   exista el guardado (D7), `?debug=session` la muestra en la consola del navegador.
-- El modelo de datos agrega a `sessions` el estado y la pregunta en la que se quedó (ver
+- El modelo de datos agrega a `sessions` el estado, la pregunta en la que se quedó y el
+  motivo (ver
   [modelo de datos](../modelo-datos.md)).
