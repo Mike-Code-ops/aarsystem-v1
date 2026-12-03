@@ -3,7 +3,9 @@ import { MusicPlayer } from './MusicPlayer';
 import { createNoiseBuffer } from './synth';
 import type { SoundEffects, SoundName, VolumeChannel } from './types';
 
-const DEFAULT_VOLUMES: Record<VolumeChannel, number> = { master: 0.8, music: 0.22, effects: 0.6 };
+const DEFAULT_VOLUMES: Record<VolumeChannel, number> = { master: 0.8, music: 0.8, effects: 0.8 };
+// Mix of each channel at full volume: the music stays well under the effects.
+const CHANNEL_MIX: Record<VolumeChannel, number> = { master: 1, music: 0.28, effects: 0.75 };
 const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown'] as const;
 
 interface Channels {
@@ -78,7 +80,7 @@ export class AudioEngine implements SoundEffects {
 
   private applyVolume(channel: VolumeChannel): void {
     this.channels?.gains[channel].gain.setValueAtTime(
-      this.volumes[channel],
+      this.volumes[channel] * CHANNEL_MIX[channel],
       this.channels.context.currentTime,
     );
   }

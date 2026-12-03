@@ -57,4 +57,11 @@ describe('moveAim', () => {
     const full = moveAim(CENTER, { x: 1, y: 0 }, 0.1, SQUARE);
     expect(moveAim(CENTER, { x: 3, y: 0 }, 0.1, SQUARE).x).toBeCloseTo(full.x);
   });
+
+  it('moves faster or slower with the speed chosen in the settings', () => {
+    const slow = moveAim(CENTER, { x: 0, y: 1 }, 0.1, SQUARE, 0.8);
+    const fast = moveAim(CENTER, { x: 0, y: 1 }, 0.1, SQUARE, 1.7);
+    expect(slow.y).toBeCloseTo(0.8 * 2 * 0.1);
+    expect(fast.y).toBeGreaterThan(slow.y);
+  });
 });

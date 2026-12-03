@@ -42,8 +42,10 @@ export class XRInput implements AimInput {
     opacity: 0.7,
     toneMapped: false,
   });
+  private readonly hands = new Map<XRTargetRaySpace, XRHandedness>();
   private active?: XRTargetRaySpace;
   private lockedUntilRelease = false;
+  private mainHand: XRHandedness = 'right';
 
   constructor(
     renderer: WebGLRenderer,
@@ -77,6 +79,15 @@ export class XRInput implements AimInput {
     return () => this.listeners.delete(listener);
   }
 
+  /** The hand the ray comes from at the start (a setting); a trigger pull still switches. */
+  setMainHand(hand: XRHandedness): void {
+    this.mainHand = hand;
+    const preferred = [...this.connected].find((controller) => this.hands.get(controller) === hand);
+    if (preferred) {
+      this.active = preferred;
+    }
+  }
+
   waitForRelease(): void {
     this.lockedUntilRelease = this.pressed.size > 0;
   }
@@ -97,8 +108,9 @@ export class XRInput implements AimInput {
 
   private readonly handleConnected = ({ data, target: controller }: ControllerEvent): void => {
     this.connected.add(controller);
-    // Start with the right hand if there is one; any trigger pull switches hands later.
-    if (!this.active || data.handedness === 'right') {
+    this.hands.set(controller, data.handedness);
+    // Start with the main hand if there is one; any trigger pull switches hands later.
+    if (!this.active || data.handedness === this.mainHand) {
       this.active = controller;
     }
   };

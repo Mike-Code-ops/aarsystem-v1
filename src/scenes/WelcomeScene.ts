@@ -3,7 +3,9 @@ import { FACTOR_SETS, type FactorSetId } from '../core/factorSets';
 import { AimController } from './AimController';
 import type { AppScene, SceneContext } from './types';
 import { type Button, createButton } from './ui/Button';
+import { drawGear } from './ui/icons';
 import { PopIn } from './ui/PopIn';
+import { SettingsMenu } from './ui/SettingsMenu';
 import { TextPanel, type TextLine } from './ui/TextPanel';
 
 const BUTTON_TOP = 2.5;
@@ -27,6 +29,9 @@ export class WelcomeScene implements AppScene {
   private readonly title = new TextPanel(4.6, 1.2, CHOOSE_LINES);
   private readonly buttons: Button[];
   private readonly titlePop: PopIn;
+  private readonly gear: Button;
+  private readonly settingsMenu: SettingsMenu;
+  private settingsOpen = false;
   private locked?: boolean;
 
   constructor(context: SceneContext, actions: WelcomeActions) {
@@ -53,6 +58,12 @@ export class WelcomeScene implements AppScene {
       return button;
     });
 
+    this.gear = createButton('', 0.62, 0.62, () => this.openSettings(), 0.3, drawGear);
+    this.gear.panel.mesh.position.set(3.05, 3.95, -5);
+    this.settingsMenu = new SettingsMenu(context.settings, () => this.closeSettings());
+    this.settingsMenu.root.position.set(0, 2.6, -4.4);
+    this.scene.add(this.gear.panel.mesh, this.settingsMenu.root);
+
     this.aim = new AimController(this.scene, context);
     this.applyLock();
   }
@@ -62,6 +73,8 @@ export class WelcomeScene implements AppScene {
     this.aim.update();
     this.titlePop.update(deltaSeconds);
     this.buttons.forEach((button) => button.update(deltaSeconds));
+    this.gear.update(deltaSeconds);
+    this.settingsMenu.update(deltaSeconds);
   }
 
   dispose(): void {
@@ -76,9 +89,35 @@ export class WelcomeScene implements AppScene {
     }
     this.locked = locked;
     this.title.setLines(locked ? ENTER_VR_LINES : CHOOSE_LINES);
-    for (const button of this.buttons) {
+    for (const button of [...this.buttons, this.gear]) {
       button.panel.mesh.visible = !locked;
     }
-    this.aim.setTargets(locked ? [] : this.buttons.map((button) => button.target));
+    if (locked) {
+      this.settingsOpen = false;
+      this.settingsMenu.close();
+    }
+    this.useTargets();
+  }
+
+  private openSettings(): void {
+    this.settingsOpen = true;
+    this.settingsMenu.open();
+    this.useTargets();
+  }
+
+  private closeSettings(): void {
+    this.settingsOpen = false;
+    this.settingsMenu.close();
+    this.useTargets();
+  }
+
+  private useTargets(): void {
+    if (this.locked) {
+      this.aim.setTargets([]);
+    } else if (this.settingsOpen) {
+      this.aim.setTargets(this.settingsMenu.targets);
+    } else {
+      this.aim.setTargets([...this.buttons, this.gear].map((button) => button.target));
+    }
   }
 }

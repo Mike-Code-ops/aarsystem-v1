@@ -113,4 +113,26 @@ describe('XRInput', () => {
     player.position.set(0, 0.4, 0);
     expect(aimFrom(input)!.ray.origin.y).toBeCloseTo(0.4);
   });
+
+  it('starts with the main hand chosen in the settings', () => {
+    const { controllers, input, fire } = setup();
+    input.setMainHand('left');
+    controllers[0].position.set(0.3, 1, 0);
+    controllers[1].position.set(-0.3, 1, 0);
+    fire(0, 'connected', 'right');
+    fire(1, 'connected', 'left');
+    expect(aimFrom(input)!.ray.origin.x).toBeCloseTo(-0.3);
+  });
+
+  it('switches to the new main hand when the setting changes', () => {
+    const { controllers, input, fire } = setup();
+    controllers[0].position.set(0.3, 1, 0);
+    controllers[1].position.set(-0.3, 1, 0);
+    fire(0, 'connected', 'right');
+    fire(1, 'connected', 'left');
+    input.setMainHand('left');
+    expect(aimFrom(input)!.ray.origin.x).toBeCloseTo(-0.3);
+    input.setMainHand('right');
+    expect(aimFrom(input)!.ray.origin.x).toBeCloseTo(0.3);
+  });
 });

@@ -10,6 +10,8 @@ import {
   screenModality,
 } from './input/modality';
 import type { AimInput } from './input/types';
+import { AIM_SPEED_VALUES, VOLUME_CHANNELS, effectiveVolume } from './settings/settings';
+import { SettingsStore, deviceStorage } from './settings/SettingsStore';
 import { FpsMeter } from './scenes/FpsMeter';
 import { SceneManager } from './scenes/SceneManager';
 import { ScreenFade } from './scenes/ScreenFade';
@@ -33,14 +35,16 @@ audio.startOnFirstGesture();
 
 const capabilities = await readCapabilities();
 const onScreen = screenModality(capabilities);
-const screenInput: AimInput =
-  onScreen === 'touch' ? new TouchInput(canvas) : new MouseInput(canvas);
+const touchInput = onScreen === 'touch' ? new TouchInput(canvas) : undefined;
+const screenInput: AimInput = touchInput ?? new MouseInput(canvas);
+let xrInput: XRInput | undefined;
 
 // With VR available, the screen input still works until the player enters VR.
 let input = screenInput;
 let vr: VrSession | undefined;
 if (detectModality(capabilities) === 'xr') {
-  const inputs = new InputSwitch(screenInput, new XRInput(renderer, player));
+  xrInput = new XRInput(renderer, player);
+  const inputs = new InputSwitch(screenInput, xrInput);
   input = inputs;
   vr = new VrSession({
     renderer,
@@ -59,6 +63,18 @@ if (detectModality(capabilities) === 'xr') {
   });
 }
 
+const debug = new URLSearchParams(window.location.search).get('debug');
+const fps = new FpsMeter(camera);
+
+// Settings are kept on this device and applied right away whenever they change.
+const settings = new SettingsStore(deviceStorage());
+settings.subscribe((current) => {
+  VOLUME_CHANNELS.forEach((channel) => audio.setVolume(channel, effectiveVolume(current, channel)));
+  xrInput?.setMainHand(current.mainHand);
+  touchInput?.setSpeed(AIM_SPEED_VALUES[current.aimSpeed]);
+  fps.setVisible(debug === 'fps' || current.showFps);
+});
+
 const phoneInPortrait = (): boolean =>
   onScreen === 'touch' && !renderer.xr.isPresenting && window.innerHeight > window.innerWidth;
 
@@ -73,8 +89,8 @@ const scenes = new SceneManager({
   mustEnterVr: () => mustEnterVrToPlay(capabilities, renderer.xr.isPresenting),
   fader: new ScreenFade(camera),
   sound: audio,
+  settings,
 });
-const debug = new URLSearchParams(window.location.search).get('debug');
 // Nothing is saved before D7; with ?debug=session every ended session shows in the console.
 const flow = createFlow(scenes, {
   onSessionEnd: (session) => {
@@ -85,11 +101,9 @@ const flow = createFlow(scenes, {
 });
 flow.showWelcome();
 
-const fps = debug === 'fps' ? new FpsMeter(camera) : undefined;
-
 // setAnimationLoop instead of requestAnimationFrame: WebXR requires it.
 renderer.setAnimationLoop((time, frame) => {
   vr?.update(frame);
   scenes.frame(time);
-  fps?.tick(time);
+  fps.tick(time);
 });

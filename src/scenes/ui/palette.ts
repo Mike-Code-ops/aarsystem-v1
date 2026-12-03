@@ -7,6 +7,8 @@ export const PALETTE = {
   text: '#1d3557',
   button: '#ffc83d',
   buttonHover: '#ffe08a',
+  selected: '#3a86d4',
+  gold: '#ffd23f',
   ringOuter: '#ffffff',
   ringLight: '#9fd3f5',
   ringMid: '#3a86d4',

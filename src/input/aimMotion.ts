@@ -4,7 +4,7 @@ export interface ScreenVector {
   readonly y: number;
 }
 
-/** Screen heights the reticle travels per second with the joystick fully pushed. */
+/** Default screen heights the reticle travels per second with the joystick fully pushed. */
 export const AIM_SPEED = 1.2;
 /** Joystick tilt below this is ignored, so a resting thumb does not move the reticle. */
 export const DEAD_ZONE = 0.12;
@@ -13,13 +13,15 @@ export const SCREEN_LIMIT = 0.97;
 
 /**
  * Moves the reticle with the joystick. stick is the joystick tilt (length up to 1); aspect
- * is width / height, used so the reticle moves at the same visual speed on both axes.
+ * is width / height, used so the reticle moves at the same visual speed on both axes;
+ * speed is in screen heights per second at full push.
  */
 export function moveAim(
   position: ScreenVector,
   stick: ScreenVector,
   deltaSeconds: number,
   aspect: number,
+  speed = AIM_SPEED,
 ): ScreenVector {
   const length = Math.hypot(stick.x, stick.y);
   if (length <= DEAD_ZONE || deltaSeconds <= 0) {
@@ -27,7 +29,7 @@ export function moveAim(
   }
   // Rescale so the tilt grows from 0 at the dead zone edge up to 1 at full push.
   const strength = Math.min((length - DEAD_ZONE) / (1 - DEAD_ZONE), 1);
-  const step = (AIM_SPEED * 2 * strength * deltaSeconds) / length;
+  const step = (speed * 2 * strength * deltaSeconds) / length;
   return clampToScreen({
     x: position.x + (stick.x * step) / aspect,
     y: position.y + stick.y * step,

@@ -1,6 +1,6 @@
 import { create } from 'nipplejs';
 import { Vector2, type Camera, type Raycaster } from 'three';
-import { moveAim, type ScreenVector } from './aimMotion';
+import { AIM_SPEED, moveAim, type ScreenVector } from './aimMotion';
 import './touchControls.css';
 import type { AimInput } from './types';
 
@@ -24,6 +24,7 @@ export class TouchInput implements AimInput {
   private lastAimTime?: number;
   private shootPointerId?: number;
   private lockedUntilRelease = false;
+  private speed = AIM_SPEED;
 
   constructor(private readonly canvas: HTMLElement) {
     const zone = document.createElement('div');
@@ -64,10 +65,15 @@ export class TouchInput implements AimInput {
         : Math.min((now - this.lastAimTime) / 1000, MAX_DELTA_SECONDS);
     this.lastAimTime = now;
     const { width, height } = this.canvas.getBoundingClientRect();
-    this.position = moveAim(this.position, this.stick, delta, width / height);
+    this.position = moveAim(this.position, this.stick, delta, width / height, this.speed);
     this.pointer.set(this.position.x, this.position.y);
     raycaster.setFromCamera(this.pointer, camera);
     return true;
+  }
+
+  /** Screen heights per second at full push (a setting: slow, normal or fast). */
+  setSpeed(speed: number): void {
+    this.speed = speed;
   }
 
   onShoot(listener: () => void): () => void {

@@ -1,6 +1,7 @@
 import type { Fog, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { SILENT, type SoundEffects } from '../audio/types';
 import { InputGate } from '../input/InputGate';
+import { type SettingsAccess, SettingsStore } from '../settings/SettingsStore';
 import type { AimInput } from '../input/types';
 import { disposeObject3D } from './disposeObject3D';
 import { createRotateNotice } from './RotateNotice';
@@ -31,6 +32,7 @@ export interface SceneManagerOptions {
   /** Covers the view during a change of scene; without it the change is instant. */
   readonly fader?: Fader;
   readonly sound?: SoundEffects;
+  readonly settings?: SettingsAccess;
 }
 
 /** Something that covers the view: 0 shows the scene, 1 hides it completely. */
@@ -71,6 +73,7 @@ export class SceneManager {
     mustEnterVr,
     fader,
     sound = SILENT,
+    settings = new SettingsStore(undefined),
   }: SceneManagerOptions) {
     this.fader = fader;
     this.renderer = renderer;
@@ -83,6 +86,7 @@ export class SceneManager {
       input: this.gate,
       mustEnterVr: mustEnterVr ?? (() => false),
       sound,
+      settings,
     };
   }
 

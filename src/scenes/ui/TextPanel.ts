@@ -7,7 +7,18 @@ export interface TextLine {
   readonly text: string;
   /** Font size as a fraction of the panel height. */
   readonly size: number;
+  /** Vertical center as a fraction of the height (0 top, 1 bottom); rows share it if unset. */
+  readonly y?: number;
+  /** 0 to 1; for text that fades in. */
+  readonly alpha?: number;
 }
+
+/** Extra drawing on top of the panel, such as an icon. */
+export type PanelDecoration = (
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+) => void;
 
 export interface PanelStyle {
   readonly background: string;
@@ -34,6 +45,7 @@ export class TextPanel {
     height: number,
     lines: readonly TextLine[],
     style: PanelStyle = DEFAULT_PANEL_STYLE,
+    private readonly decorate?: PanelDecoration,
   ) {
     this.canvas.width = Math.round(width * PIXELS_PER_UNIT);
     this.canvas.height = Math.round(height * PIXELS_PER_UNIT);
@@ -79,9 +91,13 @@ export class TextPanel {
     context.textBaseline = 'middle';
     const rowHeight = height / this.lines.length;
     this.lines.forEach((line, index) => {
+      context.globalAlpha = line.alpha ?? 1;
       context.font = `bold ${Math.round(line.size * height)}px ${FONT_FAMILY}`;
-      context.fillText(line.text, width / 2, rowHeight * (index + 0.5), width - border * 4);
+      const y = line.y === undefined ? rowHeight * (index + 0.5) : line.y * height;
+      context.fillText(line.text, width / 2, y, width - border * 4);
     });
+    context.globalAlpha = 1;
+    this.decorate?.(context, width, height);
     this.texture.needsUpdate = true;
   }
 }
