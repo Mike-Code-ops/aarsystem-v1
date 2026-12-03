@@ -1,4 +1,4 @@
-import { Quaternion, Scene, Vector3 } from 'three';
+import { Scene } from 'three';
 import {
   currentExercise,
   currentQuestionNumber,
@@ -12,7 +12,7 @@ import {
 import type { Clock, Exercise, SessionState } from '../core/types';
 import { AimController, type ShootTarget, type Shot } from './AimController';
 import { createShadowDiscs } from './environment/shadows';
-import { Arrow } from './objects/Arrow';
+import { Arrow, bowPosition } from './objects/Arrow';
 import { ArcheryTarget } from './objects/ArcheryTarget';
 import { Confetti } from './objects/Confetti';
 import type { AppScene, SceneContext } from './types';
@@ -27,8 +27,6 @@ const TARGET_DISTANCE = 5;
 const FEEDBACK_SECONDS = 1.5;
 /** Each target pops up a moment after the previous one. */
 const TARGET_STAGGER_SECONDS = 0.06;
-// With a mouse or a finger the shot starts at the eye; the arrow leaves from a bow below it.
-const BOW_OFFSET = { right: 0.25, down: 0.3, forward: 0.4 };
 const clock: Clock = () => performance.now();
 
 export interface GameActions {
@@ -166,7 +164,7 @@ export class GameScene implements AppScene {
     const isCorrect = chosen === exercise.answer;
     const { sound } = this.context;
     sound.play('shoot');
-    this.arrow.launch(this.bowPosition(shot), shot.point, () => {
+    this.arrow.launch(bowPosition(shot, this.context.camera), shot.point, () => {
       sound.play('hit');
       sound.play(isCorrect ? 'correct' : 'almost');
       if (isCorrect) {
@@ -175,17 +173,6 @@ export class GameScene implements AppScene {
       }
       this.showFeedback(exercise, isCorrect);
     });
-  }
-
-  private bowPosition({ origin }: Shot): Vector3 {
-    const eye = this.context.camera.getWorldPosition(new Vector3());
-    if (origin.distanceTo(eye) > 0.05) {
-      return origin.clone(); // a VR controller: the arrow leaves from the hand
-    }
-    const { right, down, forward } = BOW_OFFSET;
-    return new Vector3(right, -down, -forward)
-      .applyQuaternion(this.context.camera.getWorldQuaternion(new Quaternion()))
-      .add(eye);
   }
 
   /** The correct target always glows green; the one the child chose is never marked. */

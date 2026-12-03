@@ -5,13 +5,30 @@ import {
   Matrix4,
   Mesh,
   MeshLambertMaterial,
+  type PerspectiveCamera,
+  Quaternion,
   Vector3,
 } from 'three';
+import type { Shot } from '../AimController';
 import { merge, piece } from '../environment/lowPoly';
 import { PALETTE } from '../ui/palette';
 import { arrowPosition, flightSeconds } from './arrowFlight';
 
 const LENGTH = 0.75;
+// With a mouse or a finger the shot starts at the eye; the arrow leaves from a bow below it.
+const BOW_OFFSET = { right: 0.25, down: 0.3, forward: 0.4 };
+
+/** Where the arrow leaves from: the VR controller, or a bow below and right of the eye. */
+export function bowPosition({ origin }: Shot, camera: PerspectiveCamera): Vector3 {
+  const eye = camera.getWorldPosition(new Vector3());
+  if (origin.distanceTo(eye) > 0.05) {
+    return origin.clone();
+  }
+  const { right, down, forward } = BOW_OFFSET;
+  return new Vector3(right, -down, -forward)
+    .applyQuaternion(camera.getWorldQuaternion(new Quaternion()))
+    .add(eye);
+}
 
 /**
  * A simple arrow that flies from the bow to where the target was hit, in under half a second,
