@@ -1,5 +1,6 @@
 import type { PerspectiveCamera, Scene } from 'three';
 import type { SoundEffects } from '../audio/types';
+import type { InputModality } from '../input/modality';
 import type { AimInput } from '../input/types';
 import type { SettingsAccess } from '../settings/SettingsStore';
 
@@ -12,6 +13,8 @@ export interface SceneContext {
   readonly sound: SoundEffects;
   /** The player's settings; the settings menu changes them. */
   readonly settings: SettingsAccess;
+  /** The input in use right now (it changes when entering or leaving VR). */
+  readonly modality: () => InputModality;
 }
 
 export interface AppScene {

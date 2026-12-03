@@ -6,6 +6,7 @@ import { GameScene } from './GameScene';
 import { ResultsScene } from './ResultsScene';
 import type { SceneManager } from './SceneManager';
 import { SessionScene } from './SessionScene';
+import { TutorialScene } from './TutorialScene';
 import { WelcomeScene } from './WelcomeScene';
 
 export interface FlowOptions {
@@ -26,9 +27,15 @@ export function createFlow(manager: SceneManager, { onSessionEnd }: FlowOptions)
     manager.show(
       (context) =>
         new SessionScene(context, getFactorSet(setId), {
-          onChooseSession: (session) => showGame(setId, session),
+          onChooseSession: (session) => showTutorialOffer(setId, session),
           onBack: showWelcome,
         }),
+    );
+
+  // Offered before every game; from D9 on, only the first time for each child.
+  const showTutorialOffer = (setId: FactorSetId, session: number): void =>
+    manager.show(
+      (context) => new TutorialScene(context, { onDone: () => showGame(setId, session) }),
     );
 
   const showGame = (setId: FactorSetId, session: number): void =>

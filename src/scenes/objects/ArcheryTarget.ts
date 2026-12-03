@@ -67,7 +67,8 @@ export class ArcheryTarget {
     this.group.add(post, this.face, this.halo);
   }
 
-  setNumber(value: number): void {
+  /** A number, or a short word for the tutorial target. */
+  setNumber(value: number | string): void {
     const context = this.canvas.getContext('2d');
     if (!context) {
       return;
@@ -87,9 +88,15 @@ export class ArcheryTarget {
     context.fillStyle = PALETTE.text;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.font = `bold ${Math.round(TEXTURE_SIZE * 0.26)}px ${FONT_FAMILY}`;
-    context.fillText(String(value), center, center + TEXTURE_SIZE * 0.01);
+    const text = String(value);
+    const size = TEXTURE_SIZE * 0.26 * Math.min(1, 3 / text.length);
+    context.font = `bold ${Math.round(size)}px ${FONT_FAMILY}`;
+    context.fillText(text, center, center + TEXTURE_SIZE * 0.01);
     this.texture.needsUpdate = true;
+  }
+
+  get isHovered(): boolean {
+    return this.hovered;
   }
 
   setHovered(hovered: boolean): void {

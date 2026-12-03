@@ -90,6 +90,7 @@ const scenes = new SceneManager({
   fader: new ScreenFade(camera),
   sound: audio,
   settings,
+  modality: () => (renderer.xr.isPresenting ? 'xr' : onScreen),
 });
 // Nothing is saved before D7; with ?debug=session every ended session shows in the console.
 const flow = createFlow(scenes, {
