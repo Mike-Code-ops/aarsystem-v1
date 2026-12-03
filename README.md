@@ -15,7 +15,9 @@ Meta Quest (realidad virtual, apuntando y disparando con los controles): se elig
 dificultad (Fácil: tablas del 2, 5 y 10; Intermedio: del 3 y 4; Avanzado: del 6, 7, 8 y 9) y
 una sesión (1, 2 o 3), y se responde la lista fija de diez multiplicaciones de esa sesión,
 con retroalimentación positiva después de cada disparo. Al disparar vuela una flecha y al
-acertar sale confeti; se puede salir a mitad de la sesión con confirmación. El escenario
+acertar sale confeti. Hay un tutorial opcional antes de cada partida, un menú de pausa
+(seguir, configuración o terminar la sesión) y un menú de configuración (volúmenes, mano
+principal en RV, velocidad de la mira en celular y FPS) que se recuerda en el dispositivo. El escenario
 está vivo (viento, cascada, nubes y un dragón a lo lejos) y hay música y efectos de sonido
 generados con código. El juego elige solo la entrada según el dispositivo; en los lentes
 solo se juega dentro de la realidad virtual.
@@ -99,9 +101,10 @@ src/
 │  ├─ SceneManager.ts    cambia de escena con un fundido y libera la memoria de la anterior
 │  ├─ ScreenFade.ts      fundido de color alrededor de la cabeza
 │  ├─ flow.ts            orden de las pantallas
-│  ├─ WelcomeScene.ts    bienvenida: elige la dificultad (o aviso de RV en el Quest)
+│  ├─ WelcomeScene.ts    bienvenida: título, dificultad, engrane (o aviso de RV en el Quest)
 │  ├─ SessionScene.ts    elige la sesión 1, 2 o 3
-│  ├─ GameScene.ts       preguntas, dianas, flecha, confeti y botón "Salir"
+│  ├─ TutorialScene.ts   tutorial opcional (pasos en tutorial/)
+│  ├─ GameScene.ts       preguntas, dianas, flecha, confeti y menú de pausa
 │  ├─ ResultsScene.ts    aciertos y "Jugar de nuevo"
 │  ├─ AimController.ts   mira y selección por raycasting
 │  ├─ fieldOfView.ts     campo de visión para pantallas angostas
@@ -112,8 +115,9 @@ src/
 │  ├─ environment/       escenario procedural (cielo, terreno, árboles, castillo, camino,
 │  │                     sombras, cascada, nubes y dragón)
 │  ├─ objects/           objetos del juego (dianas, flecha, confeti)
-│  └─ ui/                paneles, botones, paleta y animaciones dentro de la escena
+│  └─ ui/                paneles, botones, menús, título y animaciones dentro de la escena
 ├─ audio/                música y efectos con la Web Audio API, sin archivos
+├─ settings/             configuración del jugador guardada en el dispositivo
 ├─ data/                 cola local, cliente de Supabase y sincronización (desde D7)
 └─ main.ts               arma el renderer, el administrador de escenas y el bucle
 public/      archivos estáticos (ícono)

@@ -57,10 +57,12 @@ Las decisiones de diseño están registradas como ADR en [adr/](adr/README.md).
 ```
 ┌──────────────────────────────────────────────────────────┐
 │ PRESENTACIÓN   src/scenes/                               │
-│ Welcome · Game · Results · Researcher                    │
+│ Welcome · Session · Tutorial · Game · Results            │
 ├──────────────────────────────────────────────────────────┤
-│ ENTRADA        src/input/      AUDIO    src/audio/       │
-│ Mouse · Touch · XRInput        AudioEngine · música      │
+│ ENTRADA       AUDIO          CONFIGURACIÓN               │
+│ src/input/    src/audio/     src/settings/               │
+│ Mouse · Touch AudioEngine    settings · SettingsStore    │
+│ · XRInput     · música       (localStorage)              │
 ├──────────────────────────────────────────────────────────┤
 │ DOMINIO        src/core/  (sin Three.js ni Supabase)     │
 │ factorSets · exerciseLists · session · types             │
@@ -76,7 +78,9 @@ Las decisiones de diseño están registradas como ADR en [adr/](adr/README.md).
 Regla de dependencias: presentación y entrada usan `core`; `data` recibe los registros que
 produce `core`. `core` no conoce a ninguna otra capa. Las escenas dependen de la interfaz de
 entrada, nunca de un dispositivo concreto; `main.ts` elige la implementación. Del audio, las
-escenas solo conocen la interfaz `SoundEffects`; `src/audio/` no conoce las escenas.
+escenas solo conocen la interfaz `SoundEffects`; `src/audio/` no conoce las escenas. La
+configuración (`src/settings/`) no depende de nadie; `main.ts` la aplica al audio y a la
+entrada, y las escenas la leen y cambian con `SettingsAccess`. `core/` no la usa.
 
 ### Dominio
 
@@ -122,8 +126,8 @@ dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
 - Al salir de una escena se liberan sus geometrías, materiales, texturas y luces, y la
   escena cancela sus suscripciones a la entrada.
 - `scenes/flow.ts` define el orden de las pantallas: bienvenida (elige la dificultad),
-  sesión (elige "Sesión 1", "Sesión 2" o "Sesión 3", o "Volver" a la bienvenida), juego y
-  resultados; "Sí, salir" en el juego regresa a la bienvenida. Cada sesión que termina,
+  sesión (elige "Sesión 1", "Sesión 2" o "Sesión 3", o "Volver" a la bienvenida), oferta del
+  tutorial, juego y resultados; "Terminar sesión" en la pausa regresa a la bienvenida. Cada sesión que termina,
   completa o incompleta, se entrega a `onSessionEnd` (con `?debug=session` se muestra en la
   consola; el guardado llega en D7). Cada escena solo conoce sus propias acciones (por ejemplo, `onChooseSession` o
   `onFinish`), no a las demás escenas. La sesión de juego guarda el id de la lista que usó.
@@ -279,6 +283,9 @@ un emulador de RV.
   cuatro dianas, el panel y los botones de la bienvenida quepan siempre.
 - La página no hace zoom ni scroll: el viewport desactiva el zoom y el canvas usa
   `touch-action: none`.
+- El tamaño de dibujo sigue al canvas tal como está en la página (`scenes/canvasSize.ts`) y
+  se revisa en cada cuadro: justo después de girar el celular, el evento de cambio de
+  tamaño puede traer todavía el tamaño anterior, y así la escena nunca se queda estirada.
 
 ### Interfaz dentro de la escena 3D
 
@@ -309,10 +316,44 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
   retroalimentación empieza cuando llega la flecha.
 - **Acierto:** la diana da un salto y salen pedazos de confeti de colores, sin rojo
   (`objects/Confetti.ts`, un solo `InstancedMesh`). Al fallar no hay animación negativa.
-- **Salir:** un botón "Salir" arriba a la derecha del panel, lejos de las dianas, abre
-  "¿Quieres terminar?" con "Sí, salir" y "No, seguir" delante del panel. Mientras está
-  abierta se pausa el cronómetro y las dianas no aceptan disparos; si se pulsa mientras vuela
-  la flecha o dura la retroalimentación, la confirmación aparece con la siguiente pregunta.
+- **Aparición y cronómetro:** en cada pregunta las cuatro dianas aparecen una tras otra
+  (`scenes/questionTiming.ts`). El cronómetro empieza y las dianas aceptan disparos solo
+  cuando la última terminó de aparecer (unos 0.5 s), así la animación no cuenta como tiempo
+  de respuesta.
+- **Pausa** ([ADR-0023](adr/0023-salir-de-la-sesion.md)): un botón "Pausa" arriba a la
+  derecha del panel, lejos de las dianas, abre delante del juego "Seguir jugando",
+  "Configuración" y "Terminar sesión"; esta última pregunta "¿Quieres terminar?" con
+  "Sí, salir" y "No, seguir". Mientras hay un menú abierto se pausa el cronómetro y las
+  dianas no aceptan disparos; si se pulsa mientras vuela la flecha o dura la
+  retroalimentación, el menú aparece con la siguiente pregunta. Los menús (`ui/OverlayMenu.ts`,
+  `ui/SettingsMenu.ts`) se dibujan encima de la escena (`ui/layering.ts`) y no mueven la
+  cámara.
+- **Bienvenida:** el título "Arquería de multiplicaciones" va en un arco suave, en dorado con
+  contorno oscuro (`ui/ArcTitle.ts`). Un brillo dorado lo recorre cada 4.5 s (efecto de
+  shader, sin redibujar la textura) y flota despacio; el arco, el brillo y la flotación son
+  funciones puras con pruebas (`ui/titleMotion.ts`). Los botones solo dicen "Fácil",
+  "Intermedio" y "Avanzado"; las tablas aparecen abajo, con una transición suave, solo
+  mientras la mira está encima. El engrane abre la configuración.
+- **Tutorial** ([ADR-0024](adr/0024-configuracion-y-tutorial.md)): `TutorialScene` ofrece
+  "¿Quieres ver cómo se juega?" antes de cada partida y, si se elige, enseña a mover la mira
+  (texto según la entrada en uso: `SceneContext.modality`), a disparar y dos multiplicaciones
+  de práctica con la retroalimentación de siempre. "Omitir" siempre está visible. Los pasos
+  son una máquina de estados pura (`tutorial/tutorialSteps.ts`); la práctica nunca toca la
+  sesión ni mide tiempo.
+
+### Configuración
+
+`src/settings/` guarda las opciones del jugador en el dispositivo
+([ADR-0024](adr/0024-configuracion-y-tutorial.md)):
+
+- `settings.ts`: el tipo `Settings` (volúmenes de 0 a 10 y silencio por canal, mano principal
+  en RV, velocidad de la mira en celular, mostrar FPS), los valores por defecto y
+  `validateSettings`, que convierte cualquier dato guardado en opciones válidas.
+- `SettingsStore.ts`: lee y escribe en `localStorage` dentro de `try/catch` y avisa a quien
+  esté suscrito. Si el almacenamiento falla, sigue con los valores en memoria.
+- `main.ts` aplica cada cambio al momento: volúmenes al `AudioEngine`, la mano a `XRInput`
+  (`setMainHand`), la velocidad a `TouchInput` (`setSpeed`) y el contador de FPS.
+- Nada del estudio (preguntas, listas, retroalimentación) es configurable.
 
 ### Audio
 
@@ -320,8 +361,9 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
 ([ADR-0022](adr/0022-audio-generado-con-codigo.md)):
 
 - `AudioEngine.ts` crea el contexto de audio con el primer toque, clic o tecla (o al entrar a
-  la RV), tiene tres volúmenes (general, música y efectos) listos para el botón de
-  configuración y se pausa cuando la pestaña se oculta.
+  la RV), tiene tres volúmenes (general, música y efectos) que maneja la configuración, mezcla
+  cada canal para que la música quede por debajo de los efectos y se pausa cuando la pestaña
+  se oculta.
 - `effects.ts` arma cada efecto con osciladores y ruido (`synth.ts`): disparo, impacto,
   acierto, "¡Casi!" (suave y neutral), clic, hover discreto y cambio de pantalla.
 - `musicScore.ts` tiene el tema medieval en re dórico (datos y funciones puras con pruebas) y
@@ -365,8 +407,9 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 2. Elige el código del niño (por ejemplo `NE03`), la dificultad (grupo de factores) y el
    número de sesión (1, 2 o 3), que fija la lista.
 3. El niño juega diez preguntas. Cada respuesta se guarda en la cola local con su tiempo.
-4. Al terminar se muestra la pantalla de resultados. Si sale antes con "Salir", la sesión
-   queda incompleta con sus respuestas y se regresa a la bienvenida.
+4. Al terminar se muestra la pantalla de resultados. Si sale antes con "Pausa" y
+   "Terminar sesión", la sesión queda incompleta con sus respuestas y se regresa a la
+   bienvenida.
 5. La cola se sincroniza con Supabase cuando hay conexión. Cada registro lleva un
    identificador único generado en el dispositivo, así que reenviarlo no lo duplica.
 

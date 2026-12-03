@@ -53,11 +53,17 @@ fija con semilla, así que una falla siempre se puede reproducir.
 | `src/core/laterSessionGenerator.test.ts`      | Con 25 semillas por dificultad, a partir de la lista guardada de la sesión 1, las sesiones 2 y 3 generadas cumplen todas las reglas; la misma semilla da la misma lista; el id sigue el formato; falla si la sesión 1 hace imposible cumplir las reglas juntas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `src/core/session.test.ts`                    | La sesión tiene 10 preguntas, guarda el id de la lista y empieza en la primera; mide el tiempo de respuesta con un reloj falso, lo reinicia en cada pregunta y lo redondea; no acepta respuestas antes de mostrar la pregunta ni después de terminar; registra la opción elegida y si fue correcta; no modifica el estado anterior; cuenta bien los aciertos; empieza en curso y queda completa justo después de la décima; terminar antes la deja incompleta con sus respuestas y la pregunta en la que se quedó (también en la primera), después no acepta respuestas, no cambia una sesión completa y llamarla dos veces no hace nada; pausar el cronómetro saca ese tiempo del tiempo de respuesta, suma varias pausas, cada pregunta empieza sin pausa, no acepta respuestas en pausa e ignora pausas y reanudaciones fuera de lugar. |
 | `src/input/modality.test.ts`                  | Celular (táctil sin puntero preciso) usa táctil; escritorio y laptop con pantalla táctil usan mouse; sin datos, mouse; con soporte de `immersive-vr` la modalidad es `xr`, sin importar el puntero; sin soporte nunca es `xr`; `?input=` fuerza táctil o mouse (y desactiva la RV); `xr` no se puede forzar; `screenModality` conserva la regla de pantalla aunque haya RV; `mustEnterVrToPlay` bloquea el juego fuera de la RV en un dispositivo con RV, lo permite dentro, nunca bloquea celular ni escritorio sin RV y `?input=` lo desactiva.                                                                                                                                                                                                                                                                                          |
-| `src/input/aimMotion.test.ts`                 | La mira va en la dirección del joystick; a fondo recorre la velocidad configurada; más inclinación y más tiempo mueven más; misma velocidad visual en pantallas anchas; no se mueve dentro de la zona muerta ni sin tiempo; nunca sale de la pantalla; una inclinación mayor a 1 cuenta como 1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `src/input/aimMotion.test.ts`                 | La mira va en la dirección del joystick; a fondo recorre la velocidad configurada; más inclinación y más tiempo mueven más; misma velocidad visual en pantallas anchas; no se mueve dentro de la zona muerta ni sin tiempo; nunca sale de la pantalla; una inclinación mayor a 1 cuenta como 1; la velocidad elegida en la configuración (lenta, normal, rápida) mueve más o menos.                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `src/input/InputGate.test.ts`                 | Abierto deja pasar disparos y apuntado; cerrado los descarta y al reabrir vuelven a pasar; reenvía `waitForRelease` y la cancelación de la suscripción.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `src/scenes/fieldOfView.test.ts`              | En pantallas anchas se queda en 60°; en angostas se amplía lo justo para que quepa el área de juego; en cualquier pantalla horizontal el área de juego cabe; nunca pasa de 100°.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `src/input/controllerRay.test.ts`             | El rayo sale de la posición del control, apunta a su -Z y sigue su orientación; la dirección siempre mide 1; puede escribir en un rayo existente.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `src/input/XRInput.test.ts`                   | Agrega los dos controles con su línea al jugador; sin control conectado no hay rayo; el rayo sale del control activo y respeta el movimiento del jugador; empieza con la mano derecha y cambia al gatillo que se jale; cada gatillo dispara; `waitForRelease` espera a que se suelten todos; si se desconecta el control activo usa el otro; al liberarse quita los controles.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `src/input/XRInput.test.ts`                   | Agrega los dos controles con su línea al jugador; sin control conectado no hay rayo; el rayo sale del control activo y respeta el movimiento del jugador; empieza con la mano derecha y cambia al gatillo que se jale; cada gatillo dispara; `waitForRelease` espera a que se suelten todos; si se desconecta el control activo usa el otro; al liberarse quita los controles; empieza con la mano principal de la configuración y cambia a ella cuando la opción cambia.                                                                                                                                                                                                                                                                                                                                                                  |
+| `src/settings/settings.test.ts`               | Datos faltantes o corruptos dan los valores por defecto; los válidos se conservan; los volúmenes se regresan a 0..10 y se redondean; tipos incorrectos o valores no permitidos vuelven al defecto; los campos nuevos se llenan; los campos extra (como el número de preguntas) se ignoran; subir y bajar volumen sin salir de 0..10; silenciar y reactivar, y subir el volumen quita el silencio; el volumen efectivo va de 0 a 1.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `src/settings/SettingsStore.test.ts`          | En un dispositivo nuevo empieza con los valores por defecto; recuerda la configuración al recargar; con datos corruptos usa los valores por defecto; sigue funcionando si el almacenamiento falla o no existe; valida lo que recibe y "Restablecer" regresa a los valores por defecto; avisa a sus suscriptores al inicio y en cada cambio hasta que se dan de baja.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `src/scenes/tutorial/tutorialSteps.test.ts`   | El tutorial va oferta, mira, disparo, dos prácticas, "¡Listo!" y juego; se puede omitir desde cualquier paso; ignora eventos que no tocan; las prácticas son fáciles con la respuesta entre las opciones; se revisan sin reloj ni sesión; la sesión que empieza después no tiene respuestas; los textos explican la entrada en uso y en RV mencionan juntar los dedos.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `src/scenes/ui/titleMotion.test.ts`           | El arco del título es centrado y simétrico, mantiene el orden de las letras y baja poco las orillas (menos de 20°); con radio enorme queda recto; el brillo pasa cada 4.5 s y el resto del tiempo está apagado, y cruza todo el título; la flotación es de unos centímetros y lenta.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `src/scenes/questionTiming.test.ts`           | Las dianas están listas cuando la última terminó de crecer, en menos de un segundo; con una sola diana igual espera su aparición.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `src/scenes/canvasSize.test.ts`               | Se dibuja al tamaño del canvas en la página (o de la ventana si aún no tiene tamaño) y se detecta cuando el celular gira.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `src/input/InputSwitch.test.ts`               | Empieza con la entrada de pantalla; dentro de la RV solo cuentan los controles y al salir vuelve la pantalla; al cambiar ignora el botón presionado; cancela ambas suscripciones y libera ambas entradas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `src/scenes/vrCalibration.test.ts`            | Sube al jugador para un niño de pie o sentado, lo baja para alguien más alto, centra la cabeza y la deja exactamente a la altura de diseño.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `src/scenes/frameRate.test.ts`                | Reporta 72 y 45 FPS con cuadros a ese ritmo; reporta una vez por ventana de tiempo; necesita un primer cuadro para empezar.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -115,10 +121,15 @@ consola del navegador antes de empezar.
 - [ ] Se ve el escenario de fantasía: cielo claro con sol, pasto con lomas, árboles, montañas
       nevadas al fondo y el castillo a la izquierda, en diagonal. Al frente no hay nada alto
       que distraiga del panel.
-- [ ] Se ve un panel blanco con "Arquería de multiplicaciones" y "Elige la dificultad", y
-      tres botones amarillos: "Fácil" (con "Tablas del 2, 5 y 10" debajo), "Intermedio"
-      ("Tablas del 3 y 4") y "Avanzado" ("Tablas del 6, 7, 8 y 9"). La palabra "Difícil" no
-      aparece en ningún lado.
+- [ ] Arriba, el título "Arquería de multiplicaciones" en un arco suave, dorado con contorno
+      oscuro. Cada 4 o 5 segundos un brillo lo recorre de izquierda a derecha, y el título
+      flota despacio; nada parpadea todo el tiempo.
+- [ ] Debajo, "Elige la dificultad" y tres botones amarillos que solo dicen "Fácil",
+      "Intermedio" y "Avanzado". La palabra "Difícil" no aparece en ningún lado.
+- [ ] Al pasar la mira sobre un botón, el nombre sube un poco y aparecen sus tablas debajo
+      con una transición suave ("Tablas del 2, 5 y 10", "Tablas del 3 y 4" o
+      "Tablas del 6, 7, 8 y 9"); al quitar la mira, desaparecen.
+- [ ] Arriba a la derecha hay un engrane amarillo.
 - [ ] La pestaña del navegador muestra el ícono de una diana.
 - [ ] El cursor del sistema no se ve sobre la escena; en su lugar hay una mira circular
       blanca que sigue al mouse.
@@ -133,7 +144,23 @@ consola del navegador antes de empezar.
       hay tres botones, "Sesión 1", "Sesión 2" y "Sesión 3", y un botón "Volver".
 - [ ] El clic que eligió la dificultad no eligió también una sesión.
 - [ ] "Volver" regresa a la bienvenida, sin elegir nada por sí solo.
-- [ ] Un clic en una sesión abre el juego con la lista de esa sesión.
+- [ ] Un clic en una sesión muestra "¿Quieres ver cómo se juega?" con "Ver tutorial" y
+      "Omitir". "Omitir" abre el juego con la lista de esa sesión.
+
+**Tutorial**
+
+- [ ] "Ver tutorial": arriba se lee "Mueve el mouse para mover la mira." y en medio hay una
+      diana que dice "¡Aquí!". "Omitir" se ve arriba a la derecha en todos los pasos.
+- [ ] Al dejar la mira un momento sobre la diana, el texto cambia a "¡Muy bien! Ahora haz
+      clic para disparar a la diana."
+- [ ] Al disparar sale la flecha, la diana salta, sale confeti y pasa a "Práctica 1 de 2"
+      con 2 × 2 y cuatro dianas (2, 4, 6, 8). Acertar muestra "¡Muy bien!"; fallar muestra
+      "¡Casi! ..." con la correcta en verde, como en el juego.
+- [ ] Después de la práctica 2 (5 × 2) aparece "¡Listo! Ahora empieza el juego." con
+      "¡A jugar!". Al pulsarlo empieza el juego en "Pregunta 1 de 10".
+- [ ] Con `?debug=session`, la sesión que se juega después no incluye las respuestas de la
+      práctica (10 respuestas al terminar, ni una más).
+- [ ] "Omitir" en cualquier paso del tutorial lleva directo al juego.
 
 **Juego (repetir con cada dificultad y sesión)**
 
@@ -155,7 +182,8 @@ consola del navegador antes de empezar.
 - [ ] El clic que abrió el juego no contó como respuesta: el contador sigue en
       "Pregunta 1 de 10".
 - [ ] Al empezar cada pregunta, las cuatro dianas aparecen una tras otra con un pequeño
-      crecimiento, y el panel de la pregunta también.
+      crecimiento, y el panel de la pregunta también. Mientras aparecen, disparar no hace
+      nada; el tiempo de respuesta empieza cuando terminaron de aparecer.
 - [ ] Al apuntar a una diana, la diana crece un poco de forma suave (no de golpe).
 - [ ] **Flecha:** al disparar sale una flecha de abajo a la derecha de la vista y llega a la
       diana en menos de medio segundo. La retroalimentación empieza cuando llega.
@@ -173,25 +201,42 @@ consola del navegador antes de empezar.
 - [ ] Un clic en el cielo o en el pasto no cuenta como respuesta.
 - [ ] Al responder la pregunta 10 se pasa a los resultados.
 
-**Salir de la sesión**
+**Pausa**
 
 Abre el juego con `?debug=session` al final de la dirección (por ejemplo
 `http://localhost:5173/?debug=session`) y la consola del navegador (F12, pestaña "Console").
 
-- [ ] Arriba a la derecha del panel, lejos de las dianas, hay un botón amarillo "Salir". Al
+- [ ] Arriba a la derecha del panel, lejos de las dianas, hay un botón amarillo "Pausa". Al
       pasar la mira encima, crece y se aclara.
-- [ ] Responde 2 preguntas. Pulsa "Salir": delante del panel aparece "¿Quieres terminar?" con
-      "Sí, salir" y "No, seguir". Disparar a las dianas no hace nada mientras está abierto.
-- [ ] Espera unos 5 segundos y pulsa "No, seguir": el panel se cierra y sigue la misma
+- [ ] Responde 2 preguntas. Pulsa "Pausa": delante del juego aparece "Pausa" con
+      "Seguir jugando", "Configuración" y "Terminar sesión". Disparar a las dianas no hace
+      nada mientras está abierto.
+- [ ] Espera unos 5 segundos y pulsa "Seguir jugando": el menú se cierra y sigue la misma
       pregunta (el contador no cambió).
-- [ ] Responde esa pregunta. Pulsa "Salir" justo después de disparar, mientras vuela la
-      flecha o brilla la diana verde: la confirmación aparece cuando sale la siguiente
-      pregunta.
-- [ ] Pulsa "Sí, salir": se regresa a la bienvenida con un fundido. En la consola aparece
-      "Session ended" con `status: "incomplete"`, `stoppedAtQuestion: 4` y 3 respuestas.
-      El tiempo de respuesta de la tercera no incluye los 5 segundos de espera.
+- [ ] Pulsa "Pausa" y luego "Configuración": se abre la configuración; "Volver" regresa al
+      menú de pausa.
+- [ ] Responde la pregunta 3. Pulsa "Pausa" justo después de disparar, mientras vuela la
+      flecha o brilla la diana verde: el menú aparece cuando sale la siguiente pregunta.
+- [ ] "Terminar sesión" pregunta "¿Quieres terminar?". "No, seguir" regresa al juego en la
+      misma pregunta.
+- [ ] Repite y elige "Sí, salir": se regresa a la bienvenida con un fundido. En la consola
+      aparece "Session ended" con `status: "incomplete"`, `stoppedAtQuestion: 4` y 3
+      respuestas. El tiempo de la tercera no incluye los 5 segundos con la pausa abierta.
 - [ ] Juega una sesión completa: en la consola aparece "Session ended" con
       `status: "complete"` y 10 respuestas.
+
+**Configuración**
+
+- [ ] El engrane de la bienvenida abre "Configuración" con: General, Música y Efectos (cada
+      uno con "−", "+" y "Silenciar"), "Mano en RV" (Derecha, Izquierda), "Mira en celular"
+      (Lenta, Normal, Rápida), "Mostrar FPS" (Sí, No), "Restablecer valores" y "Volver". La
+      opción elegida se ve en azul.
+- [ ] Baja la música a 2 con "−": se nota más baja. "Silenciar" en Efectos: dejan de sonar,
+      y el botón cambia a "Activar". "+" en Efectos vuelve a activarlos.
+- [ ] "Mostrar FPS: Sí": al cerrar el menú aparece el contador abajo a la izquierda.
+- [ ] Recarga la página y abre el engrane: los valores siguen como los dejaste.
+- [ ] "Restablecer valores" regresa todo a 8 de 10, Derecha, Normal y No.
+- [ ] En la configuración no hay nada sobre preguntas, listas ni tiempos.
 
 **Transiciones y sonido**
 
@@ -274,9 +319,14 @@ Abre el juego con `?debug=session` al final de la dirección (por ejemplo
 - [ ] Mientras dura la retroalimentación, "Disparar" no cuenta.
 - [ ] Al disparar sale la flecha y, al acertar, el confeti; las dianas aparecen una tras
       otra en cada pregunta.
-- [ ] "Salir" se ve completo arriba a la derecha. Con la mira sobre "Salir", "Disparar"
-      abre "¿Quieres terminar?"; "No, seguir" sigue en la misma pregunta y "Sí, salir"
-      regresa a la bienvenida.
+- [ ] "Pausa" se ve completo arriba a la derecha. Con la mira sobre "Pausa", "Disparar" abre
+      el menú; "Seguir jugando" sigue en la misma pregunta y "Terminar sesión" con
+      "Sí, salir" regresa a la bienvenida.
+- [ ] El tutorial dice "Mueve el joystick de la derecha..." y "toca el botón Disparar".
+- [ ] En el engrane, "Mira en celular: Lenta" hace que la mira se mueva más despacio y
+      "Rápida" más rápido; al recargar se recuerda.
+- [ ] Gira el celular de vertical a horizontal y de regreso varias veces durante el juego:
+      las dianas y los paneles nunca se ven estirados, sin necesidad de recargar.
 - [ ] Con el primer toque empieza la música y suenan los efectos (si el iPhone tiene el
       interruptor de silencio activado, puede que no suene: desactívalo para probar).
 - [ ] Se pueden jugar las 10 preguntas y llegar a "¡Buen trabajo!" con los aciertos.
@@ -334,10 +384,14 @@ Abre el juego con `?debug=session` al final de la dirección (por ejemplo
       panel dice "¡Casi! a × b = c". Nada rojo ni "incorrecto".
 - [ ] Se juegan las 10 preguntas y se llega a "¡Buen trabajo!" con los aciertos.
 - [ ] "Jugar de nuevo" regresa a la bienvenida, dentro de la RV.
-- [ ] **Salir con "No, seguir":** en una partida, apunta a "Salir" (arriba a la derecha) y
-      jala el gatillo; aparece "¿Quieres terminar?". "No, seguir" sigue en la misma pregunta.
-- [ ] **Salir con "Sí, salir":** repite y elige "Sí, salir": se regresa a la bienvenida
+- [ ] **Pausa:** en una partida, apunta a "Pausa" (arriba a la derecha) y jala el gatillo;
+      aparece el menú. "Seguir jugando" sigue en la misma pregunta; "Configuración" abre las
+      opciones y "Volver" regresa; "Terminar sesión" y "Sí, salir" regresan a la bienvenida
       dentro de la RV.
+- [ ] **Mano principal:** en el engrane, elige "Mano en RV: Izquierda". Sal de la RV, vuelve
+      a entrar: el rayo empieza en el control izquierdo. Regresa a "Derecha".
+- [ ] El tutorial dice "Apunta con el control para mover la mira." y "Jala el gatillo para
+      disparar. Con las manos, junta los dedos."
 - [ ] Al salir de la RV (botón del sistema del Quest), se vuelve a la vista normal del
       navegador, sin errores, y el botón "Entrar a realidad virtual" reaparece. El panel
       vuelve al aviso "Ponte los lentes y pulsa Entrar a realidad virtual", también si se

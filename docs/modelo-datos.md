@@ -29,36 +29,36 @@ Quién puede usar el sistema.
 
 Una sesión de juego (solo grupo experimental).
 
-| Campo                 | Tipo        | Notas                                                                                                                                                          |
-| --------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| id                    | uuid, PK    | Generado en el dispositivo.                                                                                                                                    |
-| participant_id        | uuid, FK    |                                                                                                                                                                |
-| session_number        | int         | 1, 2, 3… para seguir el progreso.                                                                                                                              |
-| factor_set            | text        | `2-5-10`, `3-4` o `6-7-8-9`.                                                                                                                                   |
-| exercise_list         | text        | Id de la lista fija usada, con formato `<grupo>-<variante>` (por ejemplo `2-5-10-A`; ver sección 2). Es la misma que recibe el grupo de control en esa sesión. |
-| device                | text        | `xr`, `mobile` o `desktop`.                                                                                                                                    |
-| goal                  | int         | Meta de aciertos configurada (por ejemplo 7).                                                                                                                  |
-| app_version           | text        | Versión del juego usada.                                                                                                                                       |
-| status                | text        | `complete` (respondió las 10 preguntas) o `incomplete` (salió antes con "Salir" o al salir de la RV). Ver [ADR-0023](adr/0023-salir-de-la-sesion.md).          |
-| stopped_at_question   | int, nulo   | Solo si es `incomplete`: la pregunta (1 a 10) en la que se quedó. Las respuestas que dio antes se guardan igual en `responses`.                                |
-| started_at / ended_at | timestamptz |                                                                                                                                                                |
+| Campo                 | Tipo        | Notas                                                                                                                                                                      |
+| --------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                    | uuid, PK    | Generado en el dispositivo.                                                                                                                                                |
+| participant_id        | uuid, FK    |                                                                                                                                                                            |
+| session_number        | int         | 1, 2, 3… para seguir el progreso.                                                                                                                                          |
+| factor_set            | text        | `2-5-10`, `3-4` o `6-7-8-9`.                                                                                                                                               |
+| exercise_list         | text        | Id de la lista fija usada, con formato `<grupo>-<variante>` (por ejemplo `2-5-10-A`; ver sección 2). Es la misma que recibe el grupo de control en esa sesión.             |
+| device                | text        | `xr`, `mobile` o `desktop`.                                                                                                                                                |
+| goal                  | int         | Meta de aciertos configurada (por ejemplo 7).                                                                                                                              |
+| app_version           | text        | Versión del juego usada.                                                                                                                                                   |
+| status                | text        | `complete` (respondió las 10 preguntas) o `incomplete` (salió antes con "Pausa" y "Terminar sesión", o al salir de la RV). Ver [ADR-0023](adr/0023-salir-de-la-sesion.md). |
+| stopped_at_question   | int, nulo   | Solo si es `incomplete`: la pregunta (1 a 10) en la que se quedó. Las respuestas que dio antes se guardan igual en `responses`.                                            |
+| started_at / ended_at | timestamptz |                                                                                                                                                                            |
 
 ### responses
 
 Una fila por pregunta respondida.
 
-| Campo              | Tipo        | Notas                                                                                                             |
-| ------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| id                 | uuid, PK    | Generado en el dispositivo; evita duplicados al sincronizar.                                                      |
-| session_id         | uuid, FK    |                                                                                                                   |
-| question_index     | int         | 1 a 10.                                                                                                           |
-| factor_a, factor_b | int         |                                                                                                                   |
-| correct_answer     | int         |                                                                                                                   |
-| options            | int[]       | Las cuatro opciones mostradas, en el orden fijo de la lista.                                                      |
-| chosen             | int         | Opción elegida.                                                                                                   |
-| is_correct         | boolean     |                                                                                                                   |
-| response_ms        | int         | Tiempo desde que aparece la pregunta hasta el disparo, sin contar el tiempo con la confirmación de salir abierta. |
-| answered_at        | timestamptz |                                                                                                                   |
+| Campo              | Tipo        | Notas                                                                                                                                                                                                                       |
+| ------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                 | uuid, PK    | Generado en el dispositivo; evita duplicados al sincronizar.                                                                                                                                                                |
+| session_id         | uuid, FK    |                                                                                                                                                                                                                             |
+| question_index     | int         | 1 a 10.                                                                                                                                                                                                                     |
+| factor_a, factor_b | int         |                                                                                                                                                                                                                             |
+| correct_answer     | int         |                                                                                                                                                                                                                             |
+| options            | int[]       | Las cuatro opciones mostradas, en el orden fijo de la lista.                                                                                                                                                                |
+| chosen             | int         | Opción elegida.                                                                                                                                                                                                             |
+| is_correct         | boolean     |                                                                                                                                                                                                                             |
+| response_ms        | int         | Tiempo desde que las cuatro dianas terminaron de aparecer (antes no se puede disparar) hasta el disparo, sin contar el tiempo con el menú de pausa o la configuración abiertos. La práctica del tutorial nunca se registra. |
+| answered_at        | timestamptz |                                                                                                                                                                                                                             |
 
 ### assessments
 
