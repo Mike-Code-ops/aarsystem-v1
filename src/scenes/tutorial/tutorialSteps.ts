@@ -97,3 +97,6 @@ export function bowInstructions(step: 'aim' | 'shoot', drawingHand: 'right' | 'l
     ? [`Acerca tu mano ${hand} a la cuerda del arco`, 'y aprieta el gatillo (o junta los dedos).']
     : ['¡Muy bien! Jala hacia atrás, mira la línea', 'blanca y suelta el gatillo para disparar.'];
 }
+
+/** One line in the immersive tutorial on how to pause with the controllers. */
+export const VR_PAUSE_HINT = 'Para pausar, aprieta A, B, X o Y.';

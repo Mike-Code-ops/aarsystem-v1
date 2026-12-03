@@ -15,6 +15,7 @@ import {
   type TutorialState,
   aimInstructions,
   bowInstructions,
+  VR_PAUSE_HINT,
   isPracticeAnswerRight,
   nextTutorialState,
   shootInstructions,
@@ -216,6 +217,7 @@ export class TutorialScene implements AppScene {
     this.setInfo([
       { text: '¡Listo!', size: 0.3 },
       { text: 'Ahora empieza el juego.', size: 0.2 },
+      ...(this.bow ? [{ text: VR_PAUSE_HINT, size: 0.16 }] : []),
     ]);
     this.play.replayAppear();
     this.aim.setTargets([this.play.target, this.skip.target]);

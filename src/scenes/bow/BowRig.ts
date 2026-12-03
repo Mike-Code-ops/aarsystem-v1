@@ -62,6 +62,7 @@ export class BowRig {
   private readonly worldForward = new Vector3();
   private state: BowState = BOW_AT_REST;
   private active = false;
+  private shown = true;
   private sinceVibration = 0;
 
   constructor(
@@ -86,6 +87,15 @@ export class BowRig {
     this.guide.visible = false;
   }
 
+  /** Hides the bow (and its arrow and guide) while a menu is open, and shows it again. */
+  setShown(shown: boolean): void {
+    this.shown = shown;
+    if (!shown) {
+      this.setActive(false);
+      this.model.object.visible = false;
+    }
+  }
+
   /** Whether the bow can be drawn now (only while a question waits for an answer). */
   setActive(active: boolean): void {
     this.active = active;
@@ -104,7 +114,7 @@ export class BowRig {
     const main = this.mainHand();
     const bowHand = this.hands.hand(main === 'right' ? 'left' : 'right');
     const drawHand = this.hands.hand(main);
-    this.model.object.visible = bowHand !== undefined;
+    this.model.object.visible = this.shown && bowHand !== undefined;
     if (!bowHand) {
       return {};
     }

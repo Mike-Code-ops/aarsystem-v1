@@ -20,7 +20,7 @@ import { Arrow, bowPosition } from './objects/Arrow';
 import { ArcheryTarget } from './objects/ArcheryTarget';
 import { Confetti } from './objects/Confetti';
 import type { AppScene, SceneContext } from './types';
-import { createButton } from './ui/Button';
+import { type Button, createButton } from './ui/Button';
 import { OverlayMenu } from './ui/OverlayMenu';
 import { PopIn } from './ui/PopIn';
 import { SettingsMenu } from './ui/SettingsMenu';
@@ -31,6 +31,10 @@ const TARGET_DISTANCE = 5;
 const FEEDBACK_SECONDS = 1.5;
 const TARGET_HEIGHT = 1.6;
 const PAUSE_POSITION = { x: 3, y: 3.85, z: -TARGET_DISTANCE };
+const PAUSE_WITH_BUTTONS: TextLine[] = [
+  { text: 'Pausa', size: 0.42, y: 0.38 },
+  { text: 'o botón A, B, X o Y', size: 0.2, y: 0.78 },
+];
 /** A missed arrow stays in the grass for a moment, then disappears. */
 const MISS_SECONDS = 0.8;
 const clock: Clock = () => performance.now();
@@ -52,7 +56,8 @@ export class GameScene implements AppScene {
   private readonly progress = new TextPanel(2.4, 0.45, [{ text: '', size: 0.5 }]);
   private readonly targets = TARGET_X.map(() => new ArcheryTarget());
   private readonly targetShots: ShootTarget[];
-  private readonly pauseButton = createButton('Pausa', 1.1, 0.45, () => this.requestPause(), 0.1);
+  private readonly pauseButton: Button;
+  private readonly stopMenuButton?: () => void;
   private readonly overlays: Record<Overlay, OverlayMenu | SettingsMenu>;
   private readonly arrow = new Arrow();
   private readonly confetti = new Confetti();
@@ -78,6 +83,11 @@ export class GameScene implements AppScene {
     this.question.mesh.position.set(0, 3, -TARGET_DISTANCE);
     this.progress.mesh.position.set(0, 3.85, -TARGET_DISTANCE);
     // Up and to the side of the panel, far from the targets so it is not shot by mistake.
+    const immersive = session.shootingMode === 'immersive' && context.vrHands !== undefined;
+    // With the bow, A, B, X or Y also pause; the button says so in small letters.
+    this.pauseButton = immersive
+      ? createButton(PAUSE_WITH_BUTTONS, 1.6, 0.6, () => this.requestPause(), 0.1)
+      : createButton('Pausa', 1.1, 0.45, () => this.requestPause(), 0.1);
     const { x, y, z } = PAUSE_POSITION;
     this.pauseButton.panel.mesh.position.set(x, y, z);
     // What an arrow can hit: the four targets (with a margin, the assisted aim) and "Pausa".
@@ -87,10 +97,11 @@ export class GameScene implements AppScene {
         radius: 0.6,
         assist: 0.25,
       })),
-      { center: PAUSE_POSITION, radius: 0.32, assist: 0 },
+      { center: PAUSE_POSITION, radius: immersive ? 0.4 : 0.32, assist: 0 },
     ];
     if (session.shootingMode === 'immersive' && context.vrHands) {
       this.bow = new BowRig(context.vrHands, () => context.settings.get().mainHand);
+      this.stopMenuButton = context.vrHands.onMenuButton(() => this.togglePause());
       this.scene.add(this.bow.guide);
     }
     this.overlays = {
@@ -172,6 +183,7 @@ export class GameScene implements AppScene {
   }
 
   dispose(): void {
+    this.stopMenuButton?.();
     this.aim.dispose();
     this.bow?.dispose();
     this.context.vrHands?.setRaysVisible(true);
@@ -284,6 +296,15 @@ export class GameScene implements AppScene {
     }
   }
 
+  /** A, B, X or Y (immersive mode): opens the pause, or closes whatever menu is open. */
+  private togglePause(): void {
+    if (this.phase === 'paused') {
+      this.resume();
+    } else {
+      this.requestPause();
+    }
+  }
+
   /** While the arrow flies or the feedback shows, the pause waits for the next question. */
   private requestPause(): void {
     if (this.phase === 'question' || this.phase === 'appearing') {
@@ -306,8 +327,9 @@ export class GameScene implements AppScene {
     (Object.keys(this.overlays) as Overlay[]).forEach((name) =>
       name === shown ? this.overlays[name].open() : this.overlays[name].close(),
     );
-    // Menus are always chosen with the pointing ray, also in immersive mode.
-    this.bow?.setActive(false);
+    // Menus are always chosen with the pointing ray, also in immersive mode: the bow and its
+    // drawn arrow hide while a menu is open.
+    this.bow?.setShown(false);
     this.setPointerVisible(true);
     this.aim.setTargets(this.overlays[shown].targets);
   }
@@ -334,10 +356,12 @@ export class GameScene implements AppScene {
 
   /**
    * Targets only take shots while a question waits for an answer; "Pausa" always works. In
-   * immersive mode the bow answers instead of the ray (an arrow on "Pausa" pauses).
+   * immersive mode the bow answers instead of the ray; A, B, X or Y (or an arrow on "Pausa",
+   * when playing with the hands) pause.
    */
   private useTargets(): void {
     if (this.bow) {
+      this.bow.setShown(true);
       this.bow.setActive(this.phase === 'question');
       this.setPointerVisible(false);
       this.aim.setTargets([]);

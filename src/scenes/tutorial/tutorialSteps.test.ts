@@ -8,6 +8,7 @@ import {
   type TutorialState,
   aimInstructions,
   bowInstructions,
+  VR_PAUSE_HINT,
   isPracticeAnswerRight,
   nextTutorialState,
   shootInstructions,
@@ -103,5 +104,14 @@ describe('bow instructions (immersive mode)', () => {
     expect(shoot).toMatch(/Jala hacia atrás/);
     expect(shoot).toMatch(/línea/);
     expect(shoot).toMatch(/suelta/);
+  });
+});
+
+describe('pause hint (immersive mode)', () => {
+  it('names the face buttons, not the trigger that draws the string', () => {
+    for (const name of ['A', 'B', 'X', 'Y']) {
+      expect(VR_PAUSE_HINT).toContain(name);
+    }
+    expect(VR_PAUSE_HINT).not.toMatch(/gatillo/);
   });
 });
