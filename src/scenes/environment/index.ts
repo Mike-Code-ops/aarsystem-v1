@@ -5,6 +5,7 @@ import { createCastle, isNearCastle } from './castle';
 import { createClouds } from './clouds';
 import { ENVIRONMENT_COLORS } from './colors';
 import { createDragon } from './dragon';
+import type { DragonRoute } from './dragonFlight';
 import { ISLANDS, createIslands } from './islands';
 import { createLights } from './lighting';
 import { createMountains } from './mountains';
@@ -75,14 +76,21 @@ export function createEnvironment(): Backdrop {
     object.matrixWorldAutoUpdate = isMoving;
   });
 
+  let dragonRoute: DragonRoute | undefined;
+  let routeStart = 0;
   return {
     root,
     fog: new Fog(ENVIRONMENT_COLORS.skyHorizon, FOG_NEAR, FOG_FAR),
-    update: (seconds) => {
+    update: (seconds, route) => {
       props.setTime(seconds);
       waterfall.update(seconds);
       clouds.rotation.y = cloudDrift(seconds);
-      dragon.update(seconds);
+      // Each route starts its own schedule when the screen changes, so the dragon never jumps.
+      if (route !== dragonRoute) {
+        dragonRoute = route;
+        routeStart = seconds;
+      }
+      dragon.update(seconds - routeStart, route);
       // The frozen root skips its children, so the moving parts refresh themselves.
       moving.forEach((part) => part.updateMatrixWorld());
     },

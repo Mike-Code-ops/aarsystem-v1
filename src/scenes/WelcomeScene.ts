@@ -23,6 +23,8 @@ export interface WelcomeActions {
 
 export class WelcomeScene implements AppScene {
   readonly scene = new Scene();
+  /** On the welcome screen the dragon crosses the sky in front, above the title. */
+  readonly dragonRoute = 'front';
   private readonly aim: AimController;
   private readonly context: SceneContext;
   private readonly title = new ArcTitle('Arquería de multiplicaciones', 5.2, 1.3, 3.9);
