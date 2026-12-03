@@ -12,6 +12,7 @@ import {
 import type { Clock, Exercise, SessionState } from '../core/types';
 import { AimController, type ShootTarget, type Shot } from './AimController';
 import { createShadowDiscs } from './environment/shadows';
+import { appearDelay, targetsReadyAfter } from './questionTiming';
 import { Arrow, bowPosition } from './objects/Arrow';
 import { ArcheryTarget } from './objects/ArcheryTarget';
 import { Confetti } from './objects/Confetti';
@@ -26,7 +27,6 @@ const TARGET_X = [-2.7, -0.9, 0.9, 2.7];
 const TARGET_DISTANCE = 5;
 const FEEDBACK_SECONDS = 1.5;
 /** Each target pops up a moment after the previous one. */
-const TARGET_STAGGER_SECONDS = 0.06;
 const clock: Clock = () => performance.now();
 
 export interface GameActions {
@@ -36,7 +36,7 @@ export interface GameActions {
   onExit(): void;
 }
 
-type Phase = 'question' | 'flying' | 'feedback' | 'paused';
+type Phase = 'appearing' | 'question' | 'flying' | 'feedback' | 'paused';
 type Overlay = 'pause' | 'settings' | 'confirm';
 
 export class GameScene implements AppScene {
@@ -52,7 +52,9 @@ export class GameScene implements AppScene {
   private readonly confetti = new Confetti();
   private readonly panelsPop: PopIn[];
   private readonly questionPop: PopIn;
-  private phase: Phase = 'question';
+  private phase: Phase = 'appearing';
+  private phaseBeforePause: Phase = 'appearing';
+  private appearingLeft = 0;
   private glowing?: ArcheryTarget;
   private feedbackLeft = 0;
   private pauseRequested = false;
@@ -126,6 +128,13 @@ export class GameScene implements AppScene {
     Object.values(this.overlays).forEach((overlay) => overlay.update(deltaSeconds));
     this.arrow.update(deltaSeconds);
     this.confetti.update(deltaSeconds);
+    if (this.phase === 'appearing') {
+      this.appearingLeft -= deltaSeconds;
+      if (this.appearingLeft <= 0) {
+        this.startTimer();
+      }
+      return;
+    }
     if (this.phase !== 'feedback') {
       return;
     }
@@ -191,7 +200,6 @@ export class GameScene implements AppScene {
       this.actions.onFinish(this.session);
       return;
     }
-    this.phase = 'question';
     this.showCurrentExercise();
     if (this.pauseRequested) {
       this.pause();
@@ -202,7 +210,7 @@ export class GameScene implements AppScene {
 
   /** While the arrow flies or the feedback shows, the pause waits for the next question. */
   private requestPause(): void {
-    if (this.phase === 'question') {
+    if (this.phase === 'question' || this.phase === 'appearing') {
       this.pause();
     } else if (this.phase === 'flying' || this.phase === 'feedback') {
       this.pauseRequested = true;
@@ -212,6 +220,7 @@ export class GameScene implements AppScene {
   /** The timer stops and the targets take no shots until the child goes back to the game. */
   private pause(): void {
     this.pauseRequested = false;
+    this.phaseBeforePause = this.phase;
     this.phase = 'paused';
     this.session = pauseQuestionTimer(this.session, clock);
     this.showOverlay('pause');
@@ -226,7 +235,7 @@ export class GameScene implements AppScene {
 
   private resume(): void {
     Object.values(this.overlays).forEach((overlay) => overlay.close());
-    this.phase = 'question';
+    this.phase = this.phaseBeforePause;
     this.session = resumeQuestionTimer(this.session, clock);
     this.useTargets();
   }
@@ -265,9 +274,17 @@ export class GameScene implements AppScene {
     this.questionPop.replay();
     exercise.options.forEach((option, index) => {
       this.targets[index].setNumber(option);
-      this.targets[index].appear(index * TARGET_STAGGER_SECONDS);
+      this.targets[index].appear(appearDelay(index));
     });
+    // The timer and the shots wait until the last target has finished appearing.
+    this.phase = 'appearing';
+    this.appearingLeft = targetsReadyAfter(exercise.options.length);
+  }
+
+  private startTimer(): void {
+    this.phase = 'question';
     this.session = markQuestionShown(this.session, clock);
+    this.useTargets();
   }
 }
 

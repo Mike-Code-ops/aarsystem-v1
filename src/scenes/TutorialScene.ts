@@ -2,6 +2,7 @@ import { Scene } from 'three';
 import type { Exercise } from '../core/types';
 import { AimController, type ShootTarget, type Shot } from './AimController';
 import { createShadowDiscs } from './environment/shadows';
+import { appearDelay } from './questionTiming';
 import { ArcheryTarget } from './objects/ArcheryTarget';
 import { Arrow, bowPosition } from './objects/Arrow';
 import { Confetti } from './objects/Confetti';
@@ -26,7 +27,6 @@ const DISTANCE = 5;
 const AIM_HOLD_SECONDS = 0.5;
 const PAUSE_AFTER_SHOT = 1.2;
 const FEEDBACK_SECONDS = 1.5;
-const STAGGER = 0.06;
 
 export interface TutorialActions {
   /** After "¡A jugar!" or "Omitir": the real session starts. */
@@ -179,7 +179,7 @@ export class TutorialScene implements AppScene {
       this.setInfo(practiceLines(this.state.practice, questionLine(exercise)));
       exercise.options.forEach((option, index) => {
         this.targets[index].setNumber(option);
-        this.targets[index].appear(index * STAGGER);
+        this.targets[index].appear(appearDelay(index));
       });
       this.aim.setTargets([...this.targets.map((t, i) => this.answerShot(t, i)), this.skip.target]);
       return;
