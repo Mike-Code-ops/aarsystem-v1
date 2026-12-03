@@ -7,6 +7,7 @@ import {
   type TutorialEvent,
   type TutorialState,
   aimInstructions,
+  bowInstructions,
   isPracticeAnswerRight,
   nextTutorialState,
   shootInstructions,
@@ -90,5 +91,17 @@ describe('instructions', () => {
   it('mention pinching the fingers in VR, for hand tracking', () => {
     expect(shootInstructions('xr').join(' ')).toMatch(/dedos/);
     expect(aimInstructions('xr').join(' ')).toMatch(/manos/);
+  });
+});
+
+describe('bow instructions (immersive mode)', () => {
+  it('say how to take the string with the drawing hand, pull back, look and let go', () => {
+    expect(bowInstructions('aim', 'right').join(' ')).toMatch(/mano derecha/);
+    expect(bowInstructions('aim', 'left').join(' ')).toMatch(/mano izquierda/);
+    expect(bowInstructions('aim', 'right').join(' ')).toMatch(/dedos/);
+    const shoot = bowInstructions('shoot', 'right').join(' ');
+    expect(shoot).toMatch(/Jala hacia atrás/);
+    expect(shoot).toMatch(/línea/);
+    expect(shoot).toMatch(/suelta/);
   });
 });

@@ -1,6 +1,8 @@
-import { Scene } from 'three';
+import { Scene, Vector3 } from 'three';
 import type { Exercise } from '../core/types';
 import { AimController, type ShootTarget, type Shot } from './AimController';
+import { type Disc, flightPath, landingPoint, simulateFlight } from './bow/ballistics';
+import { type BowShot, BowRig } from './bow/BowRig';
 import { createShadowDiscs } from './environment/shadows';
 import { appearDelay } from './questionTiming';
 import { ArcheryTarget } from './objects/ArcheryTarget';
@@ -12,6 +14,7 @@ import {
   type TutorialEvent,
   type TutorialState,
   aimInstructions,
+  bowInstructions,
   isPracticeAnswerRight,
   nextTutorialState,
   shootInstructions,
@@ -27,6 +30,15 @@ const DISTANCE = 5;
 const AIM_HOLD_SECONDS = 0.5;
 const PAUSE_AFTER_SHOT = 1.2;
 const FEEDBACK_SECONDS = 1.5;
+const TARGET_HEIGHT = 1.6;
+const SKIP_POSITION = { x: 3, y: 3.85, z: -DISTANCE };
+const disc = (x: number): Disc => ({
+  center: { x, y: TARGET_HEIGHT, z: -DISTANCE },
+  radius: 0.6,
+  assist: 0.25,
+});
+// With the bow an arrow on "Omitir" skips, since the pointing ray is hidden while shooting.
+const SKIP_DISC: Disc = { center: SKIP_POSITION, radius: 0.32, assist: 0 };
 
 export interface TutorialActions {
   /** After "¡A jugar!" or "Omitir": the real session starts. */
@@ -58,6 +70,8 @@ export class TutorialScene implements AppScene {
     TARGET_X.map((x) => ({ x, z: -DISTANCE, radius: 0.45 })),
     'tutorial-shadows',
   );
+  /** Only in immersive VR: the tutorial teaches the bow instead of the ray. */
+  private readonly bow?: BowRig;
   private state: TutorialState = TUTORIAL_START;
   private aimedFor = 0;
   private waitLeft = 0;
@@ -69,7 +83,11 @@ export class TutorialScene implements AppScene {
     private readonly actions: TutorialActions,
   ) {
     this.info.mesh.position.set(0, 3.55, -DISTANCE);
-    this.skip.panel.mesh.position.set(3, 3.85, -DISTANCE);
+    this.skip.panel.mesh.position.set(SKIP_POSITION.x, SKIP_POSITION.y, SKIP_POSITION.z);
+    if (context.shootingMode() === 'immersive' && context.vrHands) {
+      this.bow = new BowRig(context.vrHands, () => context.settings.get().mainHand);
+      this.scene.add(this.bow.guide);
+    }
     this.play.panel.mesh.position.set(0, 2.2, -DISTANCE);
     this.offer = new OverlayMenu(
       '¿Quieres ver cómo se juega?',
@@ -110,7 +128,8 @@ export class TutorialScene implements AppScene {
     this.targets.forEach((target) => target.update(deltaSeconds));
     this.arrow.update(deltaSeconds);
     this.confetti.update(deltaSeconds);
-    if (this.state.step === 'aim' && this.practiceTarget.isHovered) {
+    this.updateBow(deltaSeconds);
+    if (!this.bow && this.state.step === 'aim' && this.practiceTarget.isHovered) {
       this.aimedFor += deltaSeconds;
       if (this.aimedFor >= AIM_HOLD_SECONDS) {
         this.send('aimed');
@@ -128,6 +147,8 @@ export class TutorialScene implements AppScene {
 
   dispose(): void {
     this.aim.dispose();
+    this.bow?.dispose();
+    this.context.vrHands?.setRaysVisible(true);
   }
 
   private send(event: TutorialEvent): void {
@@ -159,19 +180,25 @@ export class TutorialScene implements AppScene {
     this.targets.forEach((target) => target.setGlowing(false));
 
     const modality = this.context.modality();
+    const shooting = step === 'aim' || step === 'shoot' || step === 'practice';
+    this.useBow(shooting);
     if (step === 'offer') {
       this.aim.setTargets(this.offer.targets);
       return;
     }
     if (step === 'aim' || step === 'shoot') {
-      const lines = step === 'aim' ? aimInstructions(modality) : shootInstructions(modality);
+      const lines = this.bow
+        ? bowInstructions(step, this.context.settings.get().mainHand)
+        : step === 'aim'
+          ? aimInstructions(modality)
+          : shootInstructions(modality);
       this.setInfo(lines.map((text) => ({ text, size: 0.2 })));
       if (step === 'aim') {
         this.aimedFor = 0;
         this.practiceTarget.setNumber('¡Aquí!');
         this.practiceTarget.appear(0);
       }
-      this.aim.setTargets([this.practiceShot(), this.skip.target]);
+      this.aim.setTargets(this.bow ? [] : [this.practiceShot(), this.skip.target]);
       return;
     }
     if (step === 'practice') {
@@ -181,7 +208,9 @@ export class TutorialScene implements AppScene {
         this.targets[index].setNumber(option);
         this.targets[index].appear(appearDelay(index));
       });
-      this.aim.setTargets([...this.targets.map((t, i) => this.answerShot(t, i)), this.skip.target]);
+      this.aim.setTargets(
+        this.bow ? [] : [...this.targets.map((t, i) => this.answerShot(t, i)), this.skip.target],
+      );
       return;
     }
     this.setInfo([
@@ -202,18 +231,7 @@ export class TutorialScene implements AppScene {
     return {
       hitObject: this.practiceTarget.face,
       onHoverChange: (hovered) => this.practiceTarget.setHovered(hovered),
-      onHit: (shot) => {
-        if (this.state.step !== 'shoot' || this.busy) {
-          return;
-        }
-        this.busy = true;
-        this.launch(shot, () => {
-          this.practiceTarget.celebrate();
-          this.confetti.burst(shot.point);
-          this.context.sound.play('correct');
-          this.after(PAUSE_AFTER_SHOT, 'shot');
-        });
-      },
+      onHit: (shot) => this.hitPractice(shot.point, (onArrive) => this.launch(shot, onArrive)),
     };
   }
 
@@ -221,33 +239,102 @@ export class TutorialScene implements AppScene {
     return {
       hitObject: target.face,
       onHoverChange: (hovered) => target.setHovered(hovered),
-      onHit: (shot) => {
-        if (this.busy) {
-          return;
-        }
-        this.busy = true;
-        const exercise = PRACTICE_EXERCISES[this.state.practice];
-        const isRight = isPracticeAnswerRight(exercise, exercise.options[index]);
-        this.launch(shot, () => {
-          this.context.sound.play(isRight ? 'correct' : 'almost');
-          if (isRight) {
-            target.celebrate();
-            this.confetti.burst(shot.point);
-          }
-          this.targets[exercise.options.indexOf(exercise.answer)].setGlowing(true);
-          this.setInfo(practiceLines(this.state.practice, feedbackLine(exercise, isRight)));
-          this.after(FEEDBACK_SECONDS, 'answered');
-        });
-      },
+      onHit: (shot) => this.hitAnswer(index, shot.point, (onArrive) => this.launch(shot, onArrive)),
     };
   }
 
+  private hitPractice(point: Vector3, fly: (onArrive: () => void) => void): void {
+    if (this.state.step !== 'shoot' || this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.useBow(false);
+    this.flyArrow(fly, () => {
+      this.practiceTarget.celebrate();
+      this.confetti.burst(point);
+      this.context.sound.play('correct');
+      this.after(PAUSE_AFTER_SHOT, 'shot');
+    });
+  }
+
+  private hitAnswer(index: number, point: Vector3, fly: (onArrive: () => void) => void): void {
+    if (this.state.step !== 'practice' || this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.useBow(false);
+    const exercise = PRACTICE_EXERCISES[this.state.practice];
+    const isRight = isPracticeAnswerRight(exercise, exercise.options[index]);
+    this.flyArrow(fly, () => {
+      this.context.sound.play(isRight ? 'correct' : 'almost');
+      if (isRight) {
+        this.targets[index].celebrate();
+        this.confetti.burst(point);
+      }
+      this.targets[exercise.options.indexOf(exercise.answer)].setGlowing(true);
+      this.setInfo(practiceLines(this.state.practice, feedbackLine(exercise, isRight)));
+      this.after(FEEDBACK_SECONDS, 'answered');
+    });
+  }
+
   private launch(shot: Shot, onArrive: () => void): void {
+    this.arrow.launch(bowPosition(shot, this.context.camera), shot.point, onArrive);
+  }
+
+  private flyArrow(fly: (onArrive: () => void) => void, onArrive: () => void): void {
     this.context.sound.play('shoot');
-    this.arrow.launch(bowPosition(shot, this.context.camera), shot.point, () => {
+    fly(() => {
       this.context.sound.play('hit');
       onArrive();
     });
+  }
+
+  /** With the bow the ray hides; it comes back for the offer and "¡A jugar!". */
+  private useBow(shooting: boolean): void {
+    if (!this.bow) {
+      return;
+    }
+    this.bow.setActive(shooting && !this.busy);
+    this.context.vrHands?.setRaysVisible(!shooting);
+    this.aim.setReticleVisible(!shooting);
+  }
+
+  private bowDiscs(): Disc[] {
+    return this.state.step === 'practice'
+      ? [...TARGET_X.map(disc), SKIP_DISC]
+      : [disc(0), SKIP_DISC];
+  }
+
+  private updateBow(deltaSeconds: number): void {
+    if (!this.bow) {
+      return;
+    }
+    const discs = this.bowDiscs();
+    const { event, shot } = this.bow.update(deltaSeconds, discs);
+    if (event === 'take' && this.state.step === 'aim') {
+      this.send('aimed');
+    }
+    if (shot) {
+      this.release(shot, discs);
+    }
+  }
+
+  /** A shot from the bow: a practice target counts, "Omitir" skips, the grass just misses. */
+  private release({ start, velocity }: BowShot, discs: readonly Disc[]): void {
+    const end = simulateFlight(start, velocity, discs);
+    const landing = landingPoint(end, discs);
+    const fly = (onArrive: () => void) =>
+      this.arrow.fly(flightPath(start, velocity, end, landing), end.time, onArrive);
+    const point = new Vector3(landing.x, landing.y, landing.z);
+    if (end.kind === 'disc' && end.index === discs.length - 1) {
+      this.flyArrow(fly, () => this.send('skip'));
+    } else if (end.kind === 'disc' && this.state.step === 'practice') {
+      this.hitAnswer(end.index, point, fly);
+    } else if (end.kind === 'disc') {
+      this.hitPractice(point, fly);
+    } else {
+      this.flyArrow(fly, () => undefined);
+    }
   }
 
   private after(seconds: number, event: TutorialEvent): void {

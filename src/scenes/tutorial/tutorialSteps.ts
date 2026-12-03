@@ -84,3 +84,16 @@ export function shootInstructions(modality: InputModality): string[] {
       return ['¡Muy bien! Jala el gatillo para disparar.', 'Con las manos, junta los dedos.'];
   }
 }
+
+const HAND_WORDS = { right: 'derecha', left: 'izquierda' } as const;
+
+/**
+ * The same two first steps with the immersive bow: take the string with the drawing hand
+ * (the main hand of the settings), then pull back, look at the line and let go.
+ */
+export function bowInstructions(step: 'aim' | 'shoot', drawingHand: 'right' | 'left'): string[] {
+  const hand = HAND_WORDS[drawingHand];
+  return step === 'aim'
+    ? [`Acerca tu mano ${hand} a la cuerda del arco`, 'y aprieta el gatillo (o junta los dedos).']
+    : ['¡Muy bien! Jala hacia atrás, mira la línea', 'blanca y suelta el gatillo para disparar.'];
+}
