@@ -41,7 +41,7 @@ export function createFlow(manager: SceneManager, { onSessionEnd }: FlowOptions)
   const showGame = (setId: FactorSetId, session: number): void =>
     manager.show((context) => {
       // The session keeps the list id (exercise_list), so the result says which list was played.
-      const state = createSession(listForSession(setId, session));
+      const state = createSession(listForSession(setId, session), context.shootingMode());
       return new GameScene(context, state, {
         onSessionEnd,
         onFinish: showResults,

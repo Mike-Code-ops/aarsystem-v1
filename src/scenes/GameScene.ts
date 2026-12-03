@@ -1,4 +1,4 @@
-import { Scene } from 'three';
+import { Scene, Vector3 } from 'three';
 import {
   currentExercise,
   currentQuestionNumber,
@@ -6,11 +6,14 @@ import {
   isFinished,
   markQuestionShown,
   pauseQuestionTimer,
+  recordMiss,
   resumeQuestionTimer,
   submitAnswer,
 } from '../core/session';
 import type { Clock, Exercise, SessionState } from '../core/types';
-import { AimController, type ShootTarget, type Shot } from './AimController';
+import { AimController, type ShootTarget } from './AimController';
+import { type Disc, flightPath, landingPoint, simulateFlight } from './bow/ballistics';
+import { type BowShot, BowRig } from './bow/BowRig';
 import { createShadowDiscs } from './environment/shadows';
 import { appearDelay, targetsReadyAfter } from './questionTiming';
 import { Arrow, bowPosition } from './objects/Arrow';
@@ -26,7 +29,10 @@ import { TextPanel, type TextLine } from './ui/TextPanel';
 const TARGET_X = [-2.7, -0.9, 0.9, 2.7];
 const TARGET_DISTANCE = 5;
 const FEEDBACK_SECONDS = 1.5;
-/** Each target pops up a moment after the previous one. */
+const TARGET_HEIGHT = 1.6;
+const PAUSE_POSITION = { x: 3, y: 3.85, z: -TARGET_DISTANCE };
+/** A missed arrow stays in the grass for a moment, then disappears. */
+const MISS_SECONDS = 0.8;
 const clock: Clock = () => performance.now();
 
 export interface GameActions {
@@ -50,6 +56,9 @@ export class GameScene implements AppScene {
   private readonly overlays: Record<Overlay, OverlayMenu | SettingsMenu>;
   private readonly arrow = new Arrow();
   private readonly confetti = new Confetti();
+  /** Only in immersive VR: the bow replaces the pointing ray during the questions. */
+  private readonly bow?: BowRig;
+  private readonly discs: Disc[];
   private readonly panelsPop: PopIn[];
   private readonly questionPop: PopIn;
   private phase: Phase = 'appearing';
@@ -59,6 +68,7 @@ export class GameScene implements AppScene {
   private feedbackLeft = 0;
   private pauseRequested = false;
   private ended = false;
+  private missLeft = 0;
 
   constructor(
     private readonly context: SceneContext,
@@ -68,7 +78,21 @@ export class GameScene implements AppScene {
     this.question.mesh.position.set(0, 3, -TARGET_DISTANCE);
     this.progress.mesh.position.set(0, 3.85, -TARGET_DISTANCE);
     // Up and to the side of the panel, far from the targets so it is not shot by mistake.
-    this.pauseButton.panel.mesh.position.set(3, 3.85, -TARGET_DISTANCE);
+    const { x, y, z } = PAUSE_POSITION;
+    this.pauseButton.panel.mesh.position.set(x, y, z);
+    // What an arrow can hit: the four targets (with a margin, the assisted aim) and "Pausa".
+    this.discs = [
+      ...TARGET_X.map((tx) => ({
+        center: { x: tx, y: TARGET_HEIGHT, z: -TARGET_DISTANCE },
+        radius: 0.6,
+        assist: 0.25,
+      })),
+      { center: PAUSE_POSITION, radius: 0.32, assist: 0 },
+    ];
+    if (session.shootingMode === 'immersive' && context.vrHands) {
+      this.bow = new BowRig(context.vrHands, () => context.settings.get().mainHand);
+      this.scene.add(this.bow.guide);
+    }
     this.overlays = {
       pause: new OverlayMenu(
         'Pausa',
@@ -128,6 +152,7 @@ export class GameScene implements AppScene {
     Object.values(this.overlays).forEach((overlay) => overlay.update(deltaSeconds));
     this.arrow.update(deltaSeconds);
     this.confetti.update(deltaSeconds);
+    this.updateBow(deltaSeconds);
     if (this.phase === 'appearing') {
       this.appearingLeft -= deltaSeconds;
       if (this.appearingLeft <= 0) {
@@ -148,6 +173,8 @@ export class GameScene implements AppScene {
 
   dispose(): void {
     this.aim.dispose();
+    this.bow?.dispose();
+    this.context.vrHands?.setRaysVisible(true);
     // Leaving the scene any other way (for example taking off the headset) ends it early.
     this.endWith(endSessionEarly(this.session));
   }
@@ -156,12 +183,15 @@ export class GameScene implements AppScene {
     return {
       hitObject: target.face,
       onHoverChange: (hovered) => target.setHovered(hovered),
-      onHit: (shot) => this.answer(index, shot),
+      onHit: (shot) =>
+        this.answer(index, shot.point, (onArrive) =>
+          this.arrow.launch(bowPosition(shot, this.context.camera), shot.point, onArrive),
+        ),
     };
   }
 
-  /** The response time stops at the shot; the feedback starts when the arrow lands. */
-  private answer(index: number, shot: Shot): void {
+  /** The response time stops at the shot that hits; the feedback starts when it lands. */
+  private answer(index: number, point: Vector3, fly: (onArrive: () => void) => void): void {
     const exercise = currentExercise(this.session);
     if (!exercise || this.phase !== 'question') {
       return;
@@ -173,14 +203,60 @@ export class GameScene implements AppScene {
     const isCorrect = chosen === exercise.answer;
     const { sound } = this.context;
     sound.play('shoot');
-    this.arrow.launch(bowPosition(shot, this.context.camera), shot.point, () => {
+    fly(() => {
       sound.play('hit');
       sound.play(isCorrect ? 'correct' : 'almost');
       if (isCorrect) {
         this.targets[index].celebrate();
-        this.confetti.burst(shot.point);
+        this.confetti.burst(point);
       }
       this.showFeedback(exercise, isCorrect);
+    });
+  }
+
+  private updateBow(deltaSeconds: number): void {
+    if (!this.bow) {
+      return;
+    }
+    const { shot } = this.bow.update(deltaSeconds, this.discs);
+    if (shot) {
+      this.release(shot);
+    }
+    if (this.missLeft > 0) {
+      this.missLeft -= deltaSeconds;
+      if (this.missLeft <= 0 && !this.arrow.isFlying) {
+        this.arrow.hide();
+      }
+    }
+  }
+
+  /**
+   * An arrow from the bow: where it ends is known when it leaves. A target answers (at the
+   * moment of the shot); "Pausa" opens the pause; the grass is a miss that does not answer.
+   */
+  private release({ start, velocity }: BowShot): void {
+    const end = simulateFlight(start, velocity, this.discs);
+    const landing = landingPoint(end, this.discs);
+    const path = flightPath(start, velocity, end, landing);
+    const fly = (onArrive: () => void) => this.arrow.fly(path, end.time, onArrive);
+    const point = new Vector3(landing.x, landing.y, landing.z);
+    if (end.kind === 'disc' && end.index < TARGET_X.length) {
+      this.answer(end.index, point, fly);
+      return;
+    }
+    const { sound } = this.context;
+    sound.play('shoot');
+    if (end.kind === 'disc') {
+      fly(() => {
+        this.arrow.hide();
+        this.requestPause();
+      });
+      return;
+    }
+    this.session = recordMiss(this.session);
+    fly(() => {
+      sound.play('hit');
+      this.missLeft = MISS_SECONDS;
     });
   }
 
@@ -230,6 +306,9 @@ export class GameScene implements AppScene {
     (Object.keys(this.overlays) as Overlay[]).forEach((name) =>
       name === shown ? this.overlays[name].open() : this.overlays[name].close(),
     );
+    // Menus are always chosen with the pointing ray, also in immersive mode.
+    this.bow?.setActive(false);
+    this.setPointerVisible(true);
     this.aim.setTargets(this.overlays[shown].targets);
   }
 
@@ -253,10 +332,24 @@ export class GameScene implements AppScene {
     }
   }
 
-  /** Targets only take shots while a question waits for an answer; "Pausa" always works. */
+  /**
+   * Targets only take shots while a question waits for an answer; "Pausa" always works. In
+   * immersive mode the bow answers instead of the ray (an arrow on "Pausa" pauses).
+   */
   private useTargets(): void {
+    if (this.bow) {
+      this.bow.setActive(this.phase === 'question');
+      this.setPointerVisible(false);
+      this.aim.setTargets([]);
+      return;
+    }
     const targets = this.phase === 'question' ? this.targetShots : [];
     this.aim.setTargets([...targets, this.pauseButton.target]);
+  }
+
+  private setPointerVisible(visible: boolean): void {
+    this.context.vrHands?.setRaysVisible(visible);
+    this.aim.setReticleVisible(visible);
   }
 
   private showCurrentExercise(): void {
