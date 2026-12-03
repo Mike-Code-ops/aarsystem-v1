@@ -3,10 +3,9 @@ import { FACTOR_SETS, type FactorSetId } from '../core/factorSets';
 import { AimController } from './AimController';
 import type { AppScene, SceneContext } from './types';
 import { type Button, createButton } from './ui/Button';
-import { ArcTitle } from './ui/ArcTitle';
+import { ArcText } from './ui/ArcText';
 import { drawGear } from './ui/icons';
 import { approach } from './ui/motion';
-import { GoldLabel } from './ui/GoldLabel';
 import { PopIn } from './ui/PopIn';
 import { SettingsMenu } from './ui/SettingsMenu';
 import type { TextLine } from './ui/TextPanel';
@@ -25,9 +24,12 @@ export class WelcomeScene implements AppScene {
   readonly scene = new Scene();
   private readonly aim: AimController;
   private readonly context: SceneContext;
-  private readonly title = new ArcTitle('Arquería de multiplicaciones', 5.2, 1.3, 3.9);
-  // Gold text with no panel behind, like the title.
-  private readonly subtitle = new GoldLabel(4.6, 0.62, CHOOSE_LINES);
+  private readonly title = new ArcText('Arquería de multiplicaciones', 5.2, 1.3, 3.9);
+  // Like the title, with a flatter arch so the shorter line still reads well.
+  private readonly subtitle = new ArcText(CHOOSE_LINES, 4.6, 0.72, 2.95, {
+    fontSize: 0.44,
+    arch: 3.2,
+  });
   private readonly buttons: Button[];
   private readonly details: { show: number; shown: number; draw(): void }[];
   private readonly pops: PopIn[];
@@ -40,7 +42,7 @@ export class WelcomeScene implements AppScene {
   constructor(context: SceneContext, actions: WelcomeActions) {
     this.context = context;
     this.title.mesh.position.z = -5.05;
-    this.subtitle.mesh.position.set(0, 2.98, -5);
+    this.subtitle.mesh.position.z = -5;
     this.scene.add(this.title.mesh, this.subtitle.mesh);
     this.pops = [new PopIn(this.title.mesh), new PopIn(this.subtitle.mesh, 0.05)];
 
@@ -82,6 +84,7 @@ export class WelcomeScene implements AppScene {
     this.aim.update();
     this.elapsed += deltaSeconds;
     this.title.update(this.elapsed);
+    this.subtitle.update(this.elapsed);
     this.pops.forEach((pop) => pop.update(deltaSeconds));
     this.buttons.forEach((button) => button.update(deltaSeconds));
     this.details.forEach((detail) => {
