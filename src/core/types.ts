@@ -17,9 +17,17 @@ export interface AnswerRecord {
   readonly exercise: Exercise;
   readonly chosen: number;
   readonly isCorrect: boolean;
-  /** Time from the moment the question appeared until the shot. */
+  /** Time from the moment the targets were ready until the shot that hit a target. */
   readonly responseMs: number;
+  /** Arrows that missed every target before this answer (always 0 in simple mode). */
+  readonly missedShots: number;
 }
+
+/**
+ * How the child shoots in VR: drawing a bow with both hands (immersive) or pointing and
+ * pulling the trigger (simple). Desktop and phone always play simple.
+ */
+export type ShootingMode = 'immersive' | 'simple';
 
 /** In progress while playing; complete after the 10th answer; incomplete if left early. */
 export type SessionStatus = 'inProgress' | 'complete' | 'incomplete';
@@ -27,6 +35,8 @@ export type SessionStatus = 'inProgress' | 'complete' | 'incomplete';
 export interface SessionState {
   /** Id of the fixed list the session was created from. */
   readonly listId: string;
+  /** Fixed for the whole session, so every answer was given the same way. */
+  readonly shootingMode: ShootingMode;
   readonly exercises: readonly Exercise[];
   readonly answers: readonly AnswerRecord[];
   readonly status: SessionStatus;
@@ -38,6 +48,8 @@ export interface SessionState {
   readonly pausedMs: number;
   /** When the current pause started; undefined while the timer runs. */
   readonly pausedAt?: number;
+  /** Arrows that missed every target on the current question so far. */
+  readonly pendingMisses: number;
 }
 
 /** A fixed list of exercises: every child who gets it sees exactly the same questions. */

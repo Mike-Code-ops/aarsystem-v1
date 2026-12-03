@@ -9,6 +9,7 @@ import {
   isFinished,
   markQuestionShown,
   pauseQuestionTimer,
+  recordMiss,
   resumeQuestionTimer,
   submitAnswer,
 } from './session';
@@ -274,5 +275,57 @@ describe('pausing the question timer', () => {
     const left = endSessionEarly(paused);
     expect(left.pausedAt).toBeUndefined();
     expect(left.status).toBe('incomplete');
+  });
+});
+
+describe('shooting mode', () => {
+  it('is simple unless the session is created for immersive VR, and stays fixed', () => {
+    expect(createSession(testList).shootingMode).toBe('simple');
+    const immersive = createSession(testList, 'immersive');
+    expect(immersive.shootingMode).toBe('immersive');
+    expect(answerAll(immersive, Array(10).fill(true)).shootingMode).toBe('immersive');
+  });
+});
+
+describe('missed shots', () => {
+  it('counts the arrows that hit no target before the answer, per question', () => {
+    const time = fakeClock();
+    let session = markQuestionShown(createSession(testList, 'immersive'), time);
+    session = recordMiss(recordMiss(session));
+    session = submitAnswer(session, exercises[0].answer, time);
+    session = markQuestionShown(session, time);
+    session = submitAnswer(session, exercises[1].answer, time);
+    expect(session.answers.map((record) => record.missedShots)).toEqual([2, 0]);
+  });
+
+  it('is not an answer: the question stays and the timer keeps running', () => {
+    const time = fakeClock();
+    let session = markQuestionShown(createSession(testList, 'immersive'), time);
+    time.advance(1000);
+    session = recordMiss(session);
+    expect(session.answers).toHaveLength(0);
+    expect(currentQuestionNumber(session)).toBe(1);
+    time.advance(1500);
+    session = submitAnswer(session, exercises[0].answer, time);
+    expect(session.answers[0].responseMs).toBe(2500);
+  });
+
+  it('is always 0 in simple mode, where every shot hits a target', () => {
+    const session = answerAll(createSession(testList), Array(10).fill(true));
+    expect(session.answers.every((record) => record.missedShots === 0)).toBe(true);
+  });
+
+  it('is ignored before the question is ready, while paused or after the end', () => {
+    const start = createSession(testList, 'immersive');
+    expect(recordMiss(start)).toBe(start);
+    const paused = pauseQuestionTimer(markQuestionShown(start, clock), clock);
+    expect(recordMiss(paused)).toBe(paused);
+    const done = endSessionEarly(markQuestionShown(start, clock));
+    expect(recordMiss(done)).toBe(done);
+  });
+
+  it('keeps the misses of an unanswered question out of the answers when leaving early', () => {
+    const missed = recordMiss(markQuestionShown(createSession(testList, 'immersive'), clock));
+    expect(endSessionEarly(missed).answers).toHaveLength(0);
   });
 });

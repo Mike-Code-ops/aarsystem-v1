@@ -1,8 +1,18 @@
-import type { AnswerRecord, Clock, Exercise, ExerciseList, SessionState } from './types';
+import type {
+  AnswerRecord,
+  Clock,
+  Exercise,
+  ExerciseList,
+  SessionState,
+  ShootingMode,
+} from './types';
 
 export const QUESTIONS_PER_SESSION = 10;
 
-export function createSession(list: ExerciseList): SessionState {
+export function createSession(
+  list: ExerciseList,
+  shootingMode: ShootingMode = 'simple',
+): SessionState {
   if (list.exercises.length !== QUESTIONS_PER_SESSION) {
     throw new Error(
       `A session needs ${QUESTIONS_PER_SESSION} exercises, list ${list.id} has ${list.exercises.length}`,
@@ -10,10 +20,12 @@ export function createSession(list: ExerciseList): SessionState {
   }
   return {
     listId: list.id,
+    shootingMode,
     exercises: [...list.exercises],
     answers: [],
     status: 'inProgress',
     pausedMs: 0,
+    pendingMisses: 0,
   };
 }
 
@@ -38,7 +50,13 @@ export function correctCount(state: SessionState): number {
 /** Starts the response timer: call it when the current question appears on screen. */
 export function markQuestionShown(state: SessionState, clock: Clock): SessionState {
   assertInProgress(state);
-  return { ...state, questionShownAt: clock(), pausedMs: 0, pausedAt: undefined };
+  return {
+    ...state,
+    questionShownAt: clock(),
+    pausedMs: 0,
+    pausedAt: undefined,
+    pendingMisses: 0,
+  };
 }
 
 export function submitAnswer(state: SessionState, chosen: number, clock: Clock): SessionState {
@@ -60,6 +78,7 @@ export function submitAnswer(state: SessionState, chosen: number, clock: Clock):
     chosen,
     isCorrect: chosen === exercise.answer,
     responseMs: Math.max(0, Math.round(clock() - state.questionShownAt - state.pausedMs)),
+    missedShots: state.pendingMisses,
   };
   const answers = [...state.answers, record];
   return {
@@ -68,7 +87,19 @@ export function submitAnswer(state: SessionState, chosen: number, clock: Clock):
     status: answers.length >= state.exercises.length ? 'complete' : 'inProgress',
     questionShownAt: undefined,
     pausedMs: 0,
+    pendingMisses: 0,
   };
+}
+
+/**
+ * An arrow that hit no target: it is not an answer, the question stays and the timer keeps
+ * running, but the miss is counted for the next answer.
+ */
+export function recordMiss(state: SessionState): SessionState {
+  if (isFinished(state) || state.questionShownAt === undefined || state.pausedAt !== undefined) {
+    return state;
+  }
+  return { ...state, pendingMisses: state.pendingMisses + 1 };
 }
 
 /** Stops the response timer, for example while the exit confirmation is open. */
