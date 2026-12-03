@@ -10,7 +10,7 @@ import {
   type XRTargetRaySpace,
 } from 'three';
 import { controllerRay } from './controllerRay';
-import type { AimInput } from './types';
+import type { AimInput, VrHand, VrHands } from './types';
 
 const CONTROLLER_COUNT = 2;
 // Ends just before the targets (5 m away), so the reticle marks where it hits.
@@ -26,7 +26,15 @@ interface ControllerEvent {
  * Quest controllers (either hand): the ray comes out of the controller that last pulled its
  * trigger, and the trigger shoots. Each controller shows a line along its ray.
  */
-export class XRInput implements AimInput {
+/** Old and new names of a controller's vibration, as browsers expose them. */
+interface HapticGamepad {
+  readonly hapticActuators?: readonly { pulse?(value: number, duration: number): unknown }[];
+  readonly vibrationActuator?: {
+    playEffect?(type: string, params: { duration: number; strongMagnitude: number }): unknown;
+  } | null;
+}
+
+export class XRInput implements AimInput, VrHands {
   private readonly controllers: XRTargetRaySpace[];
   private readonly connected = new Set<XRTargetRaySpace>();
   private readonly pressed = new Set<XRTargetRaySpace>();
@@ -43,6 +51,8 @@ export class XRInput implements AimInput {
     toneMapped: false,
   });
   private readonly hands = new Map<XRTargetRaySpace, XRHandedness>();
+  private readonly sources = new Map<XRTargetRaySpace, XRInputSource>();
+  private readonly rays: Line[] = [];
   private active?: XRTargetRaySpace;
   private lockedUntilRelease = false;
   private mainHand: XRHandedness = 'right';
@@ -53,7 +63,9 @@ export class XRInput implements AimInput {
   ) {
     this.controllers = Array.from({ length: CONTROLLER_COUNT }, (_, index) => {
       const controller = renderer.xr.getController(index);
-      controller.add(new Line(this.rayGeometry, this.rayMaterial));
+      const ray = new Line(this.rayGeometry, this.rayMaterial);
+      this.rays.push(ray);
+      controller.add(ray);
       controller.addEventListener('connected', this.handleConnected);
       controller.addEventListener('disconnected', this.handleDisconnected);
       controller.addEventListener('selectstart', this.handleSelectStart);
@@ -77,6 +89,23 @@ export class XRInput implements AimInput {
   onShoot(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  hand(handedness: 'left' | 'right'): VrHand | undefined {
+    const controller = [...this.connected].find((c) => this.hands.get(c) === handedness);
+    if (!controller) {
+      return undefined;
+    }
+    return {
+      space: controller,
+      pressed: this.pressed.has(controller),
+      pulse: (intensity, milliseconds) =>
+        vibrate(this.sources.get(controller), intensity, milliseconds),
+    };
+  }
+
+  setRaysVisible(visible: boolean): void {
+    this.rays.forEach((ray) => (ray.visible = visible));
   }
 
   /** The hand the ray comes from at the start (a setting); a trigger pull still switches. */
@@ -109,6 +138,7 @@ export class XRInput implements AimInput {
   private readonly handleConnected = ({ data, target: controller }: ControllerEvent): void => {
     this.connected.add(controller);
     this.hands.set(controller, data.handedness);
+    this.sources.set(controller, data);
     // Start with the main hand if there is one; any trigger pull switches hands later.
     if (!this.active || data.handedness === this.mainHand) {
       this.active = controller;
@@ -141,4 +171,23 @@ export class XRInput implements AimInput {
       this.lockedUntilRelease = false;
     }
   };
+}
+
+/** Vibration is optional: devices without it, or that refuse it, just do not vibrate. */
+function vibrate(source: XRInputSource | undefined, intensity: number, milliseconds: number): void {
+  const gamepad = source?.gamepad as (Gamepad & HapticGamepad) | null | undefined;
+  const strength = Math.min(Math.max(intensity, 0), 1);
+  try {
+    const actuator = gamepad?.hapticActuators?.[0];
+    if (actuator?.pulse) {
+      void actuator.pulse(strength, milliseconds);
+    } else {
+      void gamepad?.vibrationActuator?.playEffect?.('dual-rumble', {
+        duration: milliseconds,
+        strongMagnitude: strength,
+      });
+    }
+  } catch {
+    // No vibration this time; the game goes on the same.
+  }
 }

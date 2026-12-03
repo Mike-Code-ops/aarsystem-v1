@@ -135,4 +135,24 @@ describe('XRInput', () => {
     input.setMainHand('right');
     expect(aimFrom(input)!.ray.origin.x).toBeCloseTo(0.3);
   });
+
+  it('gives each hand with its trigger and a vibration that never fails', () => {
+    const { controllers, input, fire } = setup();
+    expect(input.hand('left')).toBeUndefined();
+    fire(1, 'connected', 'left');
+    const left = input.hand('left')!;
+    expect(left.space).toBe(controllers[1]);
+    expect(left.pressed).toBe(false);
+    fire(1, 'selectstart', 'left');
+    expect(input.hand('left')!.pressed).toBe(true);
+    expect(() => left.pulse(0.5, 50)).not.toThrow();
+  });
+
+  it('hides and shows the rays', () => {
+    const { controllers, input } = setup();
+    input.setRaysVisible(false);
+    expect(controllers.every((c) => c.children.every((line) => !line.visible))).toBe(true);
+    input.setRaysVisible(true);
+    expect(controllers.every((c) => c.children.every((line) => line.visible))).toBe(true);
+  });
 });

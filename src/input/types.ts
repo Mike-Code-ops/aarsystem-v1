@@ -1,4 +1,4 @@
-import type { Camera, Raycaster } from 'three';
+import type { Camera, Object3D, Raycaster } from 'three';
 
 /**
  * Aim-and-shoot input shared by every device. Mouse implements it now; touch (D5) and XR
@@ -12,4 +12,20 @@ export interface AimInput {
   /** Ignores shots until the trigger that is held right now, if any, is released. */
   waitForRelease(): void;
   dispose(): void;
+}
+
+/** One VR hand: its controller in the scene, its trigger (or pinch) and its vibration. */
+export interface VrHand {
+  /** Follows the controller; things held in this hand (the bow) hang from it. */
+  readonly space: Object3D;
+  readonly pressed: boolean;
+  /** Vibrates from 0 to 1 for a few milliseconds; does nothing without vibration. */
+  pulse(intensity: number, milliseconds: number): void;
+}
+
+/** Both VR hands, for the immersive bow (ADR 0025). */
+export interface VrHands {
+  hand(handedness: 'left' | 'right'): VrHand | undefined;
+  /** The pointing rays only show while a menu needs them. */
+  setRaysVisible(visible: boolean): void;
 }
