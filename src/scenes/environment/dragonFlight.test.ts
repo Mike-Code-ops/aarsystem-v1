@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { EYE_HEIGHT } from '../viewport';
 import {
-  DRAGON_FIRST_PASS_S,
-  DRAGON_MIN_ANGLE_DEG,
-  DRAGON_PASS_S,
+  DRAGON_FADE_S,
+  DRAGON_FIRST_LAP_S,
+  DRAGON_LAP_S,
   DRAGON_PERIOD_S,
   angleFromFront,
   dragonPose,
 } from './dragonFlight';
+import { MOUNTAINS_MAX_DISTANCE, MOUNTAINS_MAX_TOP } from './mountains';
 
-const visibleTimes = (until = 900): number[] => {
+// The top of the highest panel in the game ("Pregunta 1 de 10" and "Pausa"), 5 m ahead.
+const PANEL_TOP = 4.1;
+const PANEL_DISTANCE = 5;
+const toDegrees = (radians: number): number => (radians * 180) / Math.PI;
+
+const visibleTimes = (until = 600): number[] => {
   const times: number[] = [];
   for (let s = 0; s < until; s += 0.25) {
     if (dragonPose(s).visible) {
@@ -18,56 +25,90 @@ const visibleTimes = (until = 900): number[] => {
   return times;
 };
 
-const passStarts = (until = 600): number[] => {
-  const starts: number[] = [];
+/** Each lap as [first visible second, last visible second]. */
+const laps = (until = 600): [number, number][] => {
+  const found: [number, number][] = [];
   for (let s = 0.05; s < until; s += 0.05) {
-    if (dragonPose(s).visible && !dragonPose(s - 0.05).visible) {
-      starts.push(s);
+    const now = dragonPose(s).visible;
+    if (now && !dragonPose(s - 0.05).visible) {
+      found.push([s, s]);
+    }
+    if (now) {
+      found[found.length - 1][1] = s;
     }
   }
-  return starts;
+  return found;
 };
 
 describe('dragonPose', () => {
-  it('does not show up in the first 25 seconds', () => {
-    for (let s = 0; s < DRAGON_FIRST_PASS_S; s += 0.5) {
+  it('first shows up 20 seconds after the page opens', () => {
+    for (let s = 0; s < DRAGON_FIRST_LAP_S; s += 0.5) {
       expect(dragonPose(s).visible).toBe(false);
     }
-    expect(passStarts()[0]).toBeCloseTo(DRAGON_FIRST_PASS_S, 1);
+    expect(laps()[0][0]).toBeCloseTo(DRAGON_FIRST_LAP_S, 1);
   });
 
-  it('passes about every 70 seconds, with long pauses in between', () => {
-    const starts = passStarts();
-    starts.slice(1).forEach((start, index) => {
-      expect(start - starts[index]).toBeCloseTo(DRAGON_PERIOD_S, 1);
+  it('flies one lap of about 40 s, then is gone 50 to 60 s, and again', () => {
+    // The last lap may be cut off by the end of the sampled time.
+    const found = laps().slice(0, -1);
+    expect(found.length).toBeGreaterThan(4);
+    found.forEach(([start, end], index) => {
+      expect(end - start).toBeCloseTo(DRAGON_LAP_S, 0);
+      const next = found[index + 1];
+      if (next) {
+        expect(next[0] - end).toBeGreaterThanOrEqual(50);
+        expect(next[0] - end).toBeLessThanOrEqual(60);
+      }
     });
-    expect(DRAGON_PERIOD_S).toBe(70);
-    expect(dragonPose(DRAGON_FIRST_PASS_S + DRAGON_PASS_S + 5).visible).toBe(false);
-    expect(visibleTimes().length / (900 / 0.25)).toBeLessThan(0.35);
   });
 
-  it('only flies to the sides and behind, never across the front', () => {
-    for (const s of visibleTimes()) {
-      const { x, z } = dragonPose(s);
-      const angle = angleFromFront(x, z);
-      expect(angle).toBeGreaterThanOrEqual(DRAGON_MIN_ANGLE_DEG - 0.01);
-      expect(angle).toBeLessThanOrEqual(360 - DRAGON_MIN_ANGLE_DEG + 0.01);
+  it('goes exactly once around the player in each lap', () => {
+    let turned = 0;
+    const start = DRAGON_FIRST_LAP_S;
+    for (let s = start; s < start + DRAGON_LAP_S; s += 0.1) {
+      const a = dragonPose(s);
+      const b = dragonPose(Math.min(s + 0.1, start + DRAGON_LAP_S));
+      const step = angleFromFront(b.x, b.z) - angleFromFront(a.x, a.z);
+      turned += ((step + 540) % 360) - 180;
     }
+    expect(Math.abs(turned)).toBeCloseTo(360, 0);
   });
 
-  it('stays high and between 90 and 175 m away', () => {
+  it('flies farther than the mountains and higher than their peaks', () => {
     for (const s of visibleTimes()) {
       const { x, y, z } = dragonPose(s);
-      expect(y).toBeGreaterThan(20);
-      expect(y).toBeLessThan(40);
-      expect(Math.hypot(x, z)).toBeGreaterThanOrEqual(89.9);
-      expect(Math.hypot(x, z)).toBeLessThanOrEqual(175.1);
+      expect(Math.hypot(x, z)).toBeGreaterThan(MOUNTAINS_MAX_DISTANCE + 10);
+      expect(y).toBeGreaterThan(MOUNTAINS_MAX_TOP + 10);
     }
+  });
+
+  it('in front, always passes above the panels and the targets as the player sees them', () => {
+    const panelTop = toDegrees(Math.atan2(PANEL_TOP - EYE_HEIGHT, PANEL_DISTANCE));
+    for (const s of visibleTimes()) {
+      const { x, y, z } = dragonPose(s);
+      const angle = angleFromFront(x, z);
+      if (angle < 60 || angle > 300) {
+        const elevation = toDegrees(Math.atan2(y - EYE_HEIGHT, Math.hypot(x, z)));
+        expect(elevation).toBeGreaterThan(panelTop + 2);
+      }
+    }
+  });
+
+  it('fades in and out behind the player, never popping into view', () => {
+    const [start, end] = [DRAGON_FIRST_LAP_S, DRAGON_FIRST_LAP_S + DRAGON_LAP_S];
+    for (const s of [start, end]) {
+      const { x, z, opacity } = dragonPose(s);
+      expect(opacity).toBeLessThan(0.05);
+      expect(angleFromFront(x, z)).toBeGreaterThan(150);
+      expect(angleFromFront(x, z)).toBeLessThan(210);
+    }
+    expect(dragonPose(start + DRAGON_FADE_S / 2).opacity).toBeCloseTo(0.5, 1);
+    expect(dragonPose(start + DRAGON_LAP_S / 2).opacity).toBe(1);
   });
 
   it('moves smoothly, without jumps, and faces where it flies', () => {
-    const start = DRAGON_FIRST_PASS_S + 2;
-    for (let s = start; s < start + 15; s += 0.1) {
+    const start = DRAGON_FIRST_LAP_S + 1;
+    for (let s = start; s < start + DRAGON_LAP_S - 2; s += 0.1) {
       const a = dragonPose(s);
       const b = dragonPose(s + 0.1);
       expect(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)).toBeLessThan(5);
@@ -76,9 +117,9 @@ describe('dragonPose', () => {
     }
   });
 
-  it('flies the other way round on the next pass', () => {
-    const first = dragonPose(DRAGON_FIRST_PASS_S + 1);
-    const second = dragonPose(DRAGON_FIRST_PASS_S + DRAGON_PERIOD_S + 1);
+  it('flies the other way round on the next lap', () => {
+    const first = dragonPose(DRAGON_FIRST_LAP_S + 5);
+    const second = dragonPose(DRAGON_FIRST_LAP_S + DRAGON_PERIOD_S + 5);
     expect(Math.sign(first.x)).not.toBe(Math.sign(second.x));
   });
 });

@@ -23,8 +23,11 @@ export function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer {
 }
 
 /** First-person camera looking at the play area. In VR the headset sets its pose. */
+// Far enough for the dragon, which flies beyond the mountains (up to ~225 m away).
+const FAR_PLANE = 300;
+
 export function createCamera(): PerspectiveCamera {
-  const camera = new PerspectiveCamera(BASE_VERTICAL_FOV, 1, 0.1, 200);
+  const camera = new PerspectiveCamera(BASE_VERTICAL_FOV, 1, 0.1, FAR_PLANE);
   placeCamera(camera);
   return camera;
 }

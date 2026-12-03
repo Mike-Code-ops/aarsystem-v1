@@ -13,20 +13,28 @@ import { ENVIRONMENT_COLORS as C } from './colors';
 import { dragonPose } from './dragonFlight';
 import { glowingLowPolyMaterial, merge, piece } from './lowPoly';
 
-const SIZE = 1.6;
+// Big enough to make out far beyond the mountains, small enough to stay in the background.
+const SIZE = 2.4;
 
 /** A simple low-poly dragon (body, head, tail and two flapping wings) and its flight. */
 export function createDragon() {
   const dragon = new Group();
   dragon.name = 'dragon';
   dragon.scale.setScalar(SIZE);
-  const body = new Mesh(merge(bodyParts()), glowingLowPolyMaterial(0x202838));
+  const bodyMaterial = glowingLowPolyMaterial(0x202838);
   const wingMaterial = new MeshLambertMaterial({
     color: C.dragonWing,
     flatShading: true,
     side: DoubleSide,
     emissive: 0x241a3a,
   });
+  // Past the mountains the fog would hide it completely; it fades in and out instead.
+  const materials = [bodyMaterial, wingMaterial];
+  materials.forEach((material) => {
+    material.fog = false;
+    material.transparent = true;
+  });
+  const body = new Mesh(merge(bodyParts()), bodyMaterial);
   const left = new Mesh(wingGeometry(1), wingMaterial);
   const right = new Mesh(wingGeometry(-1), wingMaterial);
   left.position.set(0.3, 0.3, 0.2);
@@ -43,6 +51,7 @@ export function createDragon() {
       if (!pose.visible) {
         return;
       }
+      materials.forEach((material) => (material.opacity = pose.opacity));
       dragon.position.set(pose.x, pose.y, pose.z);
       dragon.rotation.y = pose.heading;
       left.rotation.z = pose.flap;
