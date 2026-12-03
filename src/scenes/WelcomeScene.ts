@@ -6,18 +6,16 @@ import { type Button, createButton } from './ui/Button';
 import { ArcTitle } from './ui/ArcTitle';
 import { drawGear } from './ui/icons';
 import { approach } from './ui/motion';
+import { GoldLabel } from './ui/GoldLabel';
 import { PopIn } from './ui/PopIn';
 import { SettingsMenu } from './ui/SettingsMenu';
-import { TextPanel, type TextLine } from './ui/TextPanel';
+import type { TextLine } from './ui/TextPanel';
 
 const BUTTON_TOP = 2.2;
 const BUTTON_GAP = 0.78;
 const DETAIL_RATE = 12;
-const CHOOSE_LINES: readonly TextLine[] = [{ text: 'Elige la dificultad', size: 0.5 }];
-const ENTER_VR_LINES: readonly TextLine[] = [
-  { text: 'Ponte los lentes y pulsa', size: 0.34 },
-  { text: 'Entrar a realidad virtual', size: 0.34 },
-];
+const CHOOSE_LINES = ['Elige la dificultad'];
+const ENTER_VR_LINES = ['Ponte los lentes y pulsa', 'Entrar a realidad virtual'];
 
 export interface WelcomeActions {
   onChooseSet(id: FactorSetId): void;
@@ -28,7 +26,8 @@ export class WelcomeScene implements AppScene {
   private readonly aim: AimController;
   private readonly context: SceneContext;
   private readonly title = new ArcTitle('Arquería de multiplicaciones', 5.2, 1.3, 3.9);
-  private readonly subtitle = new TextPanel(4.4, 0.6, CHOOSE_LINES);
+  // Gold text with no panel behind, like the title.
+  private readonly subtitle = new GoldLabel(4.6, 0.62, CHOOSE_LINES);
   private readonly buttons: Button[];
   private readonly details: { show: number; shown: number; draw(): void }[];
   private readonly pops: PopIn[];

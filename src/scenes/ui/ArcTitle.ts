@@ -1,5 +1,6 @@
 import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
-import { FONT_FAMILY, PALETTE } from './palette';
+import { drawGoldText, goldGradient } from './goldText';
+import { FONT_FAMILY } from './palette';
 import { arcLayout, floatOffset, glintPosition } from './titleMotion';
 
 const PIXELS_PER_UNIT = 256;
@@ -63,26 +64,18 @@ function drawArc(canvas: HTMLCanvasElement, text: string): void {
   context.font = fontFor(FONT_SIZE * height * Math.min(1, (width * TEXT_SPAN) / natural));
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.lineJoin = 'round';
   const glyphs = arcLayout(
     letters.map((letter) => context.measureText(letter).width),
     width * ARCH,
   );
   const top = height * 0.42;
-  const gold = context.createLinearGradient(0, top - height * 0.2, 0, top + height * 0.2);
-  gold.addColorStop(0, '#ffe680');
-  gold.addColorStop(0.5, PALETTE.button);
-  gold.addColorStop(1, '#e8961c');
+  const gold = goldGradient(context, top - height * 0.2, top + height * 0.2);
   letters.forEach((letter, index) => {
     const { x, y, angle } = glyphs[index];
     context.save();
     context.translate(width / 2 + x, top + y);
     context.rotate(angle);
-    context.lineWidth = height * 0.07;
-    context.strokeStyle = PALETTE.text;
-    context.strokeText(letter, 0, 0);
-    context.fillStyle = gold;
-    context.fillText(letter, 0, 0);
+    drawGoldText(context, letter, 0, 0, height * 0.07, gold);
     context.restore();
   });
 }
