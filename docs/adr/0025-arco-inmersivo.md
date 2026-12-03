@@ -36,8 +36,13 @@ niños respondan en las mismas condiciones.
 - **Tiempo de respuesta:** se mide hasta el disparo que pega en una diana (el momento de
   soltar, no el de la llegada).
 - **Menús:** se siguen eligiendo con el rayo en los dos modos. En inmersivo, el rayo solo
-  aparece cuando hay un menú; durante las preguntas se usa el arco, y una flecha en el
-  botón "Pausa" (o en "Omitir" del tutorial) lo pulsa.
+  aparece cuando hay un menú; durante las preguntas se usa el arco.
+- **Pausa en inmersivo** (actualización del 3 dic 2026): cualquiera de los botones A, B, X
+  o Y abre la pausa y cierra el menú abierto; no se usa el gatillo (tensa la cuerda) ni el
+  botón del sistema. El botón "Pausa" de la escena lo indica ("o botón A, B, X o Y") y, al
+  jugar con las manos sin controles, se abre disparándole una flecha (lo mismo "Omitir" en el
+  tutorial). Con un menú abierto, el arco y la flecha tensada se ocultan y aparece el rayo.
+  Antes la pausa solo se abría disparándole al botón, y era incómodo.
 - **Mismo modo para todos:** la sesión guarda su modo al empezar y lo conserva hasta el
   final, aunque se cambie la configuración. Para el análisis, todos los niños deben jugar
   con el mismo modo; el investigador lo deja fijo en el dispositivo antes de las sesiones.

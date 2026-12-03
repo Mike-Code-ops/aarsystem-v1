@@ -174,12 +174,14 @@ descargados ([ADR-0021](adr/0021-escenario-procedural.md)). Un archivo por pieza
   posiciones con semilla. `terrain.ts` expone `terrainHeight(x, z)` y `groundHeight(x, z)`
   (la altura exacta de la malla, para que el camino y las sombras no queden tapados).
   `path.ts` traza el camino, `motion.ts` da el giro de las nubes, el degradado por altura y la
-  bruma azulada de las montañas, y `dragonFlight.ts` dice cuándo y por dónde pasa el dragón,
-  con dos rutas: en la bienvenida cruza el cielo de enfrente cada 10 a 15 s, en línea recta a
-  60 m, siempre arriba del título en pantalla; en las demás pantallas pasa lejos, por los
-  lados y por detrás (a más de 100° del frente), cada 40 s. Cada escena dice su ruta
-  (`AppScene.dragonRoute`) y cada ruta empieza su horario al cambiar de pantalla. Todas
-  tienen pruebas.
+  bruma azulada de las montañas, y `dragonFlight.ts` dice cuándo y por dónde pasa el dragón:
+  en todas las pantallas, solo por los lados y por detrás (a más de 100° del frente), entre
+  90 y 175 m y a unos 30 m de altura, la primera vez a los 25 s y después cada 70 s,
+  alternando el sentido. Todas tienen pruebas.
+- **Reloj del escenario:** las partes vivas siguen un reloj propio (`steadyClock` en
+  `motion.ts`) que suma el tiempo de cada cuadro, nunca hacia atrás y como mucho 0.1 s por
+  cuadro. Si el reloj de los cuadros salta (por ejemplo al pasar al reloj de los lentes), el
+  dragón no aparece de golpe a mitad de una pasada.
 - **Partes vivas:** el pasto se mueve con el viento en el shader de sus copias (un material
   propio con `onBeforeCompile`); la cascada desplaza su textura; las nubes y el dragón son las
   únicas piezas que actualizan sus matrices.
@@ -300,14 +302,21 @@ defecto) y **simple** (el rayo y el gatillo de siempre). La sesión toma el modo
   velocidad va de 8 a 18 m/s y la vibración crece con el tensado, con un pulso al soltar.
 - **Vuelo** (`bow/ballistics.ts`, funciones puras): la flecha sale en la dirección del arco y
   cae con gravedad. Al soltar se calcula dónde termina: una diana (o a menos de 25 cm de su
-  borde: puntería asistida), el botón "Pausa" (o "Omitir" en el tutorial) o el pasto. El
+  borde: puntería asistida), el botón "Pausa" (útil con las manos) o "Omitir" en el tutorial,
+  o el pasto. El
   dibujo del vuelo se curva al final para quedar clavado en la diana.
 - **Guía** (`bow/BowRig.ts`): mientras se tensa, una línea blanca tenue dibuja la curva y un
   punto pequeño marca su final; se detiene antes de la diana para no tapar el número.
 - **En el juego:** durante las preguntas el rayo y la mira se ocultan y el arco responde: una
-  diana responde en el momento de soltar; "Pausa" abre la pausa; el pasto es un tiro fallido
-  (`recordMiss`), la flecha desaparece y sigue la misma pregunta. Los menús siempre se
-  eligen con el rayo, que reaparece al abrirse.
+  diana responde en el momento de soltar; el pasto es un tiro fallido (`recordMiss`), la
+  flecha desaparece y sigue la misma pregunta.
+- **Pausa en inmersivo:** cualquiera de los botones A, B, X o Y abre la pausa y cierra el menú
+  que esté abierto (`XRInput.onMenuButton`; los lee en cada cuadro porque no tienen eventos).
+  No se usan el gatillo, que tensa la cuerda, ni el botón del sistema. El botón "Pausa" de la
+  escena dice "o botón A, B, X o Y" y, sin controles (con las manos), se abre disparándole.
+  Con un menú abierto (pausa, configuración o "¿Quieres terminar?") el arco y la flecha
+  tensada se ocultan y aparece el rayo para elegir; al cerrarlo vuelve el arco. El
+  cronómetro se pausa igual que en el modo simple.
 - **Escritorio y celular** siempre usan el modo simple.
 
 #### Celular: orientación y campo de visión
@@ -366,10 +375,11 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
   `ui/SettingsMenu.ts`) se dibujan encima de la escena (`ui/layering.ts`) y no mueven la
   cámara.
 - **Bienvenida:** el título "Arquería de multiplicaciones" va en un arco suave, en dorado con
-  contorno oscuro (`ui/ArcTitle.ts`). Un brillo dorado lo recorre cada 4.5 s (efecto de
+  contorno oscuro (`ui/ArcText.ts`). Un brillo dorado lo recorre cada 4.5 s (efecto de
   shader, sin redibujar la textura) y flota despacio; el arco, el brillo y la flotación son
   funciones puras con pruebas (`ui/titleMotion.ts`). Debajo, "Elige la dificultad" (o el
-  aviso de RV) va sin panel, con el mismo dorado y contorno oscuro (`ui/GoldLabel.ts`). Los
+  aviso de RV, en dos líneas) va sin panel, también con `ArcText`: el mismo dorado, el mismo
+  brillo y la misma flotación, en un arco más suave para que se lea bien. Los
   botones solo dicen "Fácil",
   "Intermedio" y "Avanzado"; las tablas aparecen abajo, con una transición suave, solo
   mientras la mira está encima. El engrane abre la configuración.
