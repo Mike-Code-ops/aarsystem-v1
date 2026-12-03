@@ -32,3 +32,4 @@ Consecuencias.
 | [0022](0022-audio-generado-con-codigo.md)        | Música y efectos de sonido generados con código                        | Aceptado  | 2026-12-02           |
 | [0023](0023-salir-de-la-sesion.md)               | Salir de una sesión sin terminarla                                     | Aceptado  | 2026-12-02           |
 | [0024](0024-configuracion-y-tutorial.md)         | Configuración guardada en el dispositivo y tutorial antes de jugar     | Aceptado  | 2026-12-03           |
+| [0025](0025-arco-inmersivo.md)                   | Arco inmersivo en RV y modo simple                                     | Aceptado  | 2026-12-03           |
