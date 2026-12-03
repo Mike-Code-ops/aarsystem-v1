@@ -1,7 +1,8 @@
 import type { PerspectiveCamera, Scene } from 'three';
 import type { SoundEffects } from '../audio/types';
 import type { InputModality } from '../input/modality';
-import type { AimInput } from '../input/types';
+import type { ShootingMode } from '../core/types';
+import type { AimInput, VrHands } from '../input/types';
 import type { SettingsAccess } from '../settings/SettingsStore';
 
 /** What every scene receives: the shared camera and the active input. */
@@ -15,6 +16,10 @@ export interface SceneContext {
   readonly settings: SettingsAccess;
   /** The input in use right now (it changes when entering or leaving VR). */
   readonly modality: () => InputModality;
+  /** How a new session shoots: immersive only in VR with that setting, otherwise simple. */
+  readonly shootingMode: () => ShootingMode;
+  /** Both VR hands, on devices with VR; the immersive bow uses them. */
+  readonly vrHands?: VrHands;
 }
 
 export interface AppScene {

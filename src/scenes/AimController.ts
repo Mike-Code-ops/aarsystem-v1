@@ -41,6 +41,7 @@ export class AimController {
   private targets: readonly ShootTarget[] = [];
   private hovered?: ShootTarget;
   private enabled = true;
+  private reticleShown = true;
 
   constructor(
     scene: Scene,
@@ -54,6 +55,11 @@ export class AimController {
     this.targets = targets;
   }
 
+  /** Hides the reticle while the bow is used instead of the pointing ray. */
+  setReticleVisible(visible: boolean): void {
+    this.reticleShown = visible;
+  }
+
   /** While disabled the reticle still moves, but nothing is highlighted or shot. */
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
@@ -64,7 +70,7 @@ export class AimController {
 
   update(): void {
     const hit = this.pick();
-    this.reticle.visible = hit !== null;
+    this.reticle.visible = this.reticleShown && hit !== null;
     if (hit === null) {
       this.setHovered(undefined);
       return;
