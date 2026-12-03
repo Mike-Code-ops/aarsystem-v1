@@ -1,6 +1,7 @@
 import { Group } from 'three';
 import {
   type AimSpeed,
+  DEFAULT_SETTINGS,
   type Hand,
   MAX_VOLUME,
   type Settings,
@@ -38,6 +39,9 @@ const HAND_NAMES: Record<Hand, string> = { right: 'Derecha', left: 'Izquierda' }
 const SPEED_NAMES: Record<AimSpeed, string> = { slow: 'Lenta', normal: 'Normal', fast: 'Rápida' };
 const SHOOTING_NAMES: Record<VrShooting, string> = { immersive: 'Inmersivo', simple: 'Simple' };
 
+/** Returns true to hold a change back (for example, to ask first); the caller applies it. */
+export type HoldBack = (next: Settings) => boolean;
+
 /**
  * "Configuración" inside the scene, like the options menu of a game: volumes, main VR hand,
  * phone aim speed and the FPS counter. Works the same with mouse, joystick or VR controller.
@@ -52,6 +56,7 @@ export class SettingsMenu {
   constructor(
     private readonly settings: SettingsAccess,
     onBack: () => void,
+    private readonly holdBack?: HoldBack,
   ) {
     this.root.visible = false;
     const background = new TextPanel(WIDTH, HEIGHT, [
@@ -102,7 +107,13 @@ export class SettingsMenu {
 
     const bottom = ROW_TOP - ROW_GAP * 7 - 0.12;
     this.add(
-      createButton('Restablecer valores', 2.6, 0.42, () => this.settings.reset(), 0.2),
+      createButton(
+        'Restablecer valores',
+        2.6,
+        0.42,
+        () => this.change(DEFAULT_SETTINGS, () => this.settings.reset()),
+        0.2,
+      ),
       -1.2,
       bottom,
     );
@@ -130,8 +141,11 @@ export class SettingsMenu {
     this.buttons.forEach((button) => button.update(deltaSeconds));
   }
 
-  private change(next: Settings): void {
-    this.settings.set(next);
+  private change(next: Settings, write = () => this.settings.set(next)): void {
+    if (this.holdBack?.(next)) {
+      return;
+    }
+    write();
     this.refresh();
   }
 

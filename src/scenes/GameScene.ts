@@ -11,6 +11,7 @@ import {
   submitAnswer,
 } from '../core/session';
 import type { Clock, Exercise, SessionState } from '../core/types';
+import type { Settings } from '../settings/settings';
 import { AimController, type ShootTarget } from './AimController';
 import { type Disc, flightPath, landingPoint, simulateFlight } from './bow/ballistics';
 import { type BowShot, BowRig } from './bow/BowRig';
@@ -47,7 +48,7 @@ export interface GameActions {
 }
 
 type Phase = 'appearing' | 'question' | 'flying' | 'feedback' | 'paused';
-type Overlay = 'pause' | 'settings' | 'confirm';
+type Overlay = 'pause' | 'settings' | 'confirm' | 'modeChange';
 
 export class GameScene implements AppScene {
   readonly scene = new Scene();
@@ -74,6 +75,8 @@ export class GameScene implements AppScene {
   private pauseRequested = false;
   private ended = false;
   private missLeft = 0;
+  /** Settings with a new "Tiro en RV", waiting for "Terminar y cambiar". */
+  private heldSettings?: Settings;
 
   constructor(
     private readonly context: SceneContext,
@@ -114,7 +117,11 @@ export class GameScene implements AppScene {
         ],
         { width: 3.4, direction: 'column' },
       ),
-      settings: new SettingsMenu(context.settings, () => this.showOverlay('pause')),
+      settings: new SettingsMenu(
+        context.settings,
+        () => this.showOverlay('pause'),
+        (next) => this.holdModeChange(next),
+      ),
       confirm: new OverlayMenu(
         '¿Quieres terminar?',
         [
@@ -123,10 +130,19 @@ export class GameScene implements AppScene {
         ],
         { width: 3.4, direction: 'row' },
       ),
+      modeChange: new OverlayMenu(
+        'Para cambiar de modo, la sesión va a terminar.',
+        [
+          { label: 'Terminar y cambiar', onPress: () => this.changeMode() },
+          { label: 'Cancelar', onPress: () => this.showOverlay('settings') },
+        ],
+        { width: 5, direction: 'row' },
+      ),
     };
     this.overlays.pause.root.position.set(0, 2.6, -TARGET_DISTANCE + 0.5);
     this.overlays.settings.root.position.set(0, 2.5, -TARGET_DISTANCE + 0.6);
     this.overlays.confirm.root.position.set(0, 2.75, -TARGET_DISTANCE + 0.5);
+    this.overlays.modeChange.root.position.set(0, 2.75, -TARGET_DISTANCE + 0.5);
     this.scene.add(
       this.question.mesh,
       this.progress.mesh,
@@ -339,6 +355,27 @@ export class GameScene implements AppScene {
     this.phase = this.phaseBeforePause;
     this.session = resumeQuestionTimer(this.session, clock);
     this.useTargets();
+  }
+
+  /**
+   * A session is played in one shooting mode only: changing "Tiro en RV" during it asks
+   * first, and then ends the session. Any other setting changes right away.
+   */
+  private holdModeChange(next: Settings): boolean {
+    if (next.vrShooting === this.context.settings.get().vrShooting) {
+      return false;
+    }
+    this.heldSettings = next;
+    this.showOverlay('modeChange');
+    return true;
+  }
+
+  private changeMode(): void {
+    if (this.heldSettings) {
+      this.context.settings.set(this.heldSettings);
+    }
+    this.endWith(endSessionEarly(this.session, 'modeChange'));
+    this.actions.onExit();
   }
 
   private leave(): void {
