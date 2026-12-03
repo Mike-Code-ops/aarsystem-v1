@@ -1,0 +1,58 @@
+# ADR-0024: Configuración guardada en el dispositivo y tutorial antes de jugar
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-12-03
+
+## Contexto
+
+El juego necesitaba dos cosas que tiene cualquier videojuego: un menú de opciones (sobre todo
+para el volumen) y una forma de enseñar a jugar. Las opciones las puede usar cualquiera, no
+solo el investigador, así que no deben poder cambiar nada de las condiciones del estudio. El
+tutorial no debe contaminar los datos: la práctica no se registra ni cuenta tiempo.
+
+## Decisión
+
+**Configuración**
+
+- Un menú dentro de la escena 3D, con un botón de engrane en la bienvenida y la opción
+  "Configuración" del menú de pausa. Funciona igual con mouse, joystick y control de RV.
+- Opciones: volumen general, de música y de efectos (subir, bajar y silenciar), mano
+  principal en RV (de qué control sale el rayo al empezar), velocidad de la mira en el
+  celular (lenta, normal, rápida), mostrar FPS y "Restablecer valores".
+- No se puede configurar nada del estudio: número de preguntas, listas, tiempo de la
+  retroalimentación ni distractores.
+- Se guarda en el dispositivo con `localStorage`, dentro de `try/catch`: si el almacenamiento
+  falla o no existe, el juego sigue con los valores en memoria. Vive en una capa propia,
+  `src/settings/`, con una validación pura y probada: tipos incorrectos, valores fuera de
+  rango, campos que faltan o datos corruptos vuelven al valor por defecto. `core/` no la usa.
+
+**Tutorial**
+
+- Después de elegir dificultad y sesión aparece "¿Quieres ver cómo se juega?" con
+  "Ver tutorial" y "Omitir". Por ahora se ofrece antes de cada partida; cuando exista la
+  selección del niño (pantalla del investigador), se ofrecerá solo la primera vez de cada
+  niño.
+- Pasos cortos para niños de 8 a 9 años: mover la mira (con el texto de la entrada en uso:
+  mouse, joystick o control, y en RV la mención de las manos), disparar a una diana de
+  práctica, dos multiplicaciones fáciles con la retroalimentación de siempre y
+  "¡Listo! Ahora empieza el juego". "Omitir" se ve en todo momento.
+- La práctica nunca toca la sesión de juego: no se registra ni mide tiempo. Los pasos son una
+  máquina de estados pura con pruebas (`scenes/tutorial/tutorialSteps.ts`).
+
+## Alternativas consideradas
+
+- Guardar la configuración en Supabase con cada niño. Se descarta: no es un dato del estudio,
+  depende del dispositivo (la mano en RV, la velocidad en el celular) y no debe necesitar
+  conexión.
+- Un tutorial en video o en imágenes. Se descarta: practicar con la misma mira y las mismas
+  dianas enseña mejor y funciona igual en RV.
+- Mezclar la práctica en la sesión y marcarla. Se descarta: es más seguro que la práctica
+  nunca llegue a la sesión.
+
+## Consecuencias
+
+- Cada dispositivo recuerda sus opciones; borrar los datos del navegador las regresa a los
+  valores por defecto.
+- El tutorial agrega unos segundos antes de cada partida, que se pueden omitir.
+- El volumen de cada canal se mezcla en el motor de audio, así que "8 de 10" suena como los
+  volúmenes de antes ([ADR-0022](0022-audio-generado-con-codigo.md)).

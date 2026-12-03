@@ -31,3 +31,4 @@ Consecuencias.
 | [0021](0021-escenario-procedural.md)             | Escenario de fantasía procedural con Three.js                          | Aceptado  | 2026-12-02           |
 | [0022](0022-audio-generado-con-codigo.md)        | Música y efectos de sonido generados con código                        | Aceptado  | 2026-12-02           |
 | [0023](0023-salir-de-la-sesion.md)               | Salir de una sesión sin terminarla                                     | Aceptado  | 2026-12-02           |
+| [0024](0024-configuracion-y-tutorial.md)         | Configuración guardada en el dispositivo y tutorial antes de jugar     | Aceptado  | 2026-12-03           |
