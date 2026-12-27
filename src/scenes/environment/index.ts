@@ -9,6 +9,7 @@ import { ISLANDS, createIslands } from './islands';
 import { createLights } from './lighting';
 import { createMountains } from './mountains';
 import { cloudDrift, steadyClock } from './motion';
+import { type SceneryPart, hiddenParts } from './parts';
 import { clearPath, createPath } from './pathMesh';
 import { createProps } from './props';
 import { createShadowDiscs, spotsUnder } from './shadows';
@@ -27,9 +28,14 @@ const SHADOW_RADIUS = { trees: [1.5, 1.6, 1.2], rocks: 0.7 };
 /**
  * Builds the whole fantasy scenery once. Every piece comes from its own module and can be
  * swapped for a glTF model with the same name and position. update(seconds) moves the
- * living parts: wind in the grass, the waterfall, the clouds and the dragon.
+ * living parts: wind in the grass, the waterfall, the clouds and the dragon. `hidden` leaves
+ * parts out (`?ocultar=` in the address), to measure what each one costs.
  */
-export function createEnvironment(): Backdrop {
+export function createEnvironment(
+  hidden: ReadonlySet<SceneryPart> = hiddenParts(window.location.search),
+): Backdrop {
+  const shown = (part: SceneryPart, objects: Object3D[]): Object3D[] =>
+    hidden.has(part) ? [] : objects;
   const random = createSeededRandom(ENVIRONMENT_SEED);
   const { sky, sunDirection } = createSky();
   // Same order of random draws as before the living parts, so the old pieces stay put.
@@ -58,7 +64,7 @@ export function createEnvironment(): Backdrop {
     shadows,
     ...trees,
     ...props.meshes,
-    createCastle(),
+    ...shown('castillo', [createCastle()]),
     islands,
     waterfall.mesh,
     clouds,
