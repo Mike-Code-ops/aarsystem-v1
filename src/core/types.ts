@@ -34,9 +34,10 @@ export type SessionStatus = 'inProgress' | 'complete' | 'incomplete';
 
 /**
  * Why a session was left early: the child chose "Terminar sesión" in the pause menu (quit),
- * took off the headset or left VR (leftVr), or changed the VR shooting mode (modeChange).
+ * took off the headset or left VR (leftVr), changed the VR shooting mode (modeChange), or
+ * the 10 minutes of play ran out (timeUp).
  */
-export type EndReason = 'quit' | 'leftVr' | 'modeChange';
+export type EndReason = 'quit' | 'leftVr' | 'modeChange' | 'timeUp';
 
 export interface SessionState {
   /** Id of the fixed list the session was created from. */
