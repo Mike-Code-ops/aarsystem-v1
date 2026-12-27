@@ -9,6 +9,11 @@ import {
   dragonPose,
 } from './dragonFlight';
 import { MOUNTAINS_MAX_DISTANCE, MOUNTAINS_MAX_TOP } from './mountains';
+import { BIG_WATERFALL_SPOT, CLIFF_HEIGHT } from './bigWaterfall';
+import { CASTLE_POSITION } from './layout';
+import { PORTAL_HEIGHT, PORTAL_POSITION } from './stairs';
+import { STATUE_HEIGHT, STATUE_SPOTS } from './statues';
+import { terrainHeight } from './terrain';
 
 // The top of the highest panel in the game ("Pregunta 1 de 10" and "Pausa"), 5 m ahead.
 const PANEL_TOP = 4.1;
@@ -121,5 +126,23 @@ describe('dragonPose', () => {
     const first = dragonPose(DRAGON_FIRST_LAP_S + 5);
     const second = dragonPose(DRAGON_FIRST_LAP_S + DRAGON_PERIOD_S + 5);
     expect(Math.sign(first.x)).not.toBe(Math.sign(second.x));
+  });
+
+  it('stays far from and above every landmark of the scenery', () => {
+    // Each landmark as a column: where it stands, how far it spreads and how high it reaches.
+    const landmarks = [
+      ...STATUE_SPOTS.map((spot) => ({ spot, radius: 10, top: STATUE_HEIGHT })),
+      { spot: CASTLE_POSITION, radius: 22, top: 30 },
+      { spot: PORTAL_POSITION, radius: 6, top: PORTAL_HEIGHT },
+      { spot: BIG_WATERFALL_SPOT, radius: 31, top: CLIFF_HEIGHT },
+    ];
+    for (const s of visibleTimes()) {
+      const { x, y, z } = dragonPose(s);
+      for (const { spot, radius, top } of landmarks) {
+        const far = Math.hypot(x - spot.x, z - spot.z) > radius + 20;
+        const above = y > terrainHeight(spot.x, spot.z) + top + 20;
+        expect(far && above).toBe(true);
+      }
+    }
   });
 });
