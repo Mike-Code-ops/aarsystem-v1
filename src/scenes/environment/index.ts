@@ -2,6 +2,7 @@ import { Fog, Group, type InstancedMesh, type Object3D } from 'three';
 import { createSeededRandom } from '../../core/random';
 import type { Backdrop } from '../SceneManager';
 import { createAutumnTrees } from './autumnTrees';
+import { createBigWaterfall, isNearBigWaterfall } from './bigWaterfall';
 import { createCastle, isNearCastle } from './castle';
 import { createClouds } from './clouds';
 import { ENVIRONMENT_COLORS } from './colors';
@@ -52,6 +53,9 @@ export function createEnvironment(
   }
   if (!hidden.has('estatuas')) {
     landmarks.push({ object: createStatues(), isNear: isNearStatue });
+  }
+  if (!hidden.has('cascada')) {
+    landmarks.push({ ...createBigWaterfall(), isNear: isNearBigWaterfall });
   }
   // Nothing grows on the rock walls between terraces, on the path or on a landmark.
   const taken = (point: GroundPoint) =>
