@@ -3,6 +3,7 @@ import { createSeededRandom } from '../../core/random';
 import type { Backdrop } from '../SceneManager';
 import { createAutumnTrees } from './autumnTrees';
 import { createBigWaterfall, isNearBigWaterfall } from './bigWaterfall';
+import { createBridge, isNearBridge } from './bridge';
 import { createHuts, hutSpots } from './huts';
 import { createCastle, isNearCastle } from './castle';
 import { createClouds } from './clouds';
@@ -54,6 +55,9 @@ export function createEnvironment(
   }
   if (!hidden.has('estatuas')) {
     landmarks.push({ object: createStatues(), isNear: isNearStatue });
+  }
+  if (!hidden.has('puente')) {
+    landmarks.push({ object: createBridge(), isNear: isNearBridge });
   }
   if (!hidden.has('cascada')) {
     landmarks.push({ ...createBigWaterfall(), isNear: isNearBigWaterfall });
