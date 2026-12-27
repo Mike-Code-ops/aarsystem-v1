@@ -33,6 +33,8 @@ respondió aunque la sesión no se complete.
   (actualización del 3 dic 2026; ver [ADR-0025](0025-arco-inmersivo.md)).
 - La sesión incompleta guarda el motivo (`endReason`): `quit` (desde la pausa), `leftVr`
   (salió de la RV) o `modeChange` (cambió el modo de tiro). Actualización del 3 dic 2026.
+  Desde el 27 dic 2026 también `timeUp`, cuando se acaban los 10 minutos de juego
+  ([ADR-0026](0026-limite-de-tiempo-invisible.md)).
 - Tono positivo: no hay mensajes de "abandonaste" ni nada negativo.
 
 ## Alternativas consideradas

@@ -1,6 +1,6 @@
 # ADR-0019: Cardboard (visor de cartón con celular)
 
-- **Estado:** Rechazado (2026-12-02)
+- **Estado:** Reemplazado por [ADR-0028](0028-visor-cardboard.md) (2026-12-27); antes, rechazado (2026-12-02)
 - **Fecha:** 2026-12-01
 
 ## Contexto

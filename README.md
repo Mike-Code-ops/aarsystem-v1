@@ -57,6 +57,10 @@ empieza con `https://`. La primera vez hay que aceptar el aviso de sitio no segu
 certificado es local). Luego pulsa "Entrar a realidad virtual". Con `?debug=fps` en la URL
 se ve un contador de cuadros por segundo.
 
+Cada sesión termina sola a los 10 minutos de juego, con un reloj que no se ve. Para
+probarlo sin esperar, agrega `?limite=<segundos>` a la URL (por ejemplo `?limite=30`); con
+`?debug=session` se ve el tiempo restante y cada sesión aparece en la consola al terminar.
+
 ## Scripts disponibles
 
 | Comando                | Qué hace                                                       |

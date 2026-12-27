@@ -11,8 +11,10 @@ preguntas. Cada respuesta se registra con su tiempo para el estudio experimental
 El niño juega en primera persona: no hay personaje visible, solo la mira con la que apunta.
 Al disparar sale una flecha que vuela hasta la diana; el arco no se dibuja.
 
-Fuera de alcance de esta tesis: la plataforma para docentes y los reportes en línea.
-El análisis de datos se hace fuera del sistema, a partir de una exportación.
+Después del backend se construyen una plataforma web para docentes, con la misma base de
+datos ([ADR-0027](adr/0027-plataforma-para-docentes.md)), y una modalidad para celular en un
+visor tipo Cardboard ([ADR-0028](adr/0028-visor-cardboard.md)). El estudio con niños se hace
+solo con Meta Quest.
 
 ## 2. Estilo arquitectónico
 
@@ -108,10 +110,17 @@ entrada, y las escenas la leen y cambian con `SettingsAccess`. `core/` no la usa
 - **Estados de la sesión** ([ADR-0023](adr/0023-salir-de-la-sesion.md)): en curso, completa
   (al responder la décima) o incompleta. `endSessionEarly` la deja incompleta, con sus
   respuestas, la pregunta en la que se quedó (`stoppedAtQuestion`) y el motivo
-  (`endReason`): `quit` (salió desde la pausa), `leftVr` (salió de la RV) o `modeChange`
-  (cambió el modo de tiro). `pauseQuestionTimer` y
+  (`endReason`): `quit` (salió desde la pausa), `leftVr` (salió de la RV), `modeChange`
+  (cambió el modo de tiro) o `timeUp` (se acabaron los 10 minutos de juego). `pauseQuestionTimer` y
   `resumeQuestionTimer` sacan del tiempo de respuesta el tiempo con la confirmación de salir
   abierta. Una sesión terminada (completa o incompleta) rechaza respuestas.
+- **Límite de tiempo** ([ADR-0026](adr/0026-limite-de-tiempo-invisible.md)): `playTime.ts`
+  cuenta el tiempo de juego activo con un reloj inyectado. Empieza con la primera pregunta
+  (`startPlayTimer`), no cuenta las pausas (`pausePlayTimer` y `resumePlayTimer`, en los
+  mismos momentos que el cronómetro de la pregunta) y `shouldStopForTime` dice si hay que
+  detenerse: nunca mientras una respuesta va en camino (flecha en vuelo o
+  retroalimentación). El límite es `SESSION_TIME_LIMIT_MS` (10 minutos);
+  `timeLimitFromSeconds` lee `?limite=<segundos>` y usa el real si el valor no es válido.
 - **Modo de tiro y tiros fallidos** ([ADR-0025](adr/0025-arco-inmersivo.md)): la sesión guarda
   su modo (`immersive` o `simple`) al crearse y lo conserva. `recordMiss` cuenta una flecha que
   no pegó en ninguna diana sin responder ni detener el cronómetro; la siguiente respuesta
@@ -380,7 +389,8 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
 - **Pausa** ([ADR-0023](adr/0023-salir-de-la-sesion.md)): un botón "Pausa" arriba a la
   derecha del panel, lejos de las dianas, abre delante del juego "Seguir jugando",
   "Configuración" y "Terminar sesión"; esta última pregunta "¿Quieres terminar?" con
-  "Sí, salir" y "No, seguir". Mientras hay un menú abierto se pausa el cronómetro y las
+  "Sí, salir" y "No, seguir". Mientras hay un menú abierto se pausan el cronómetro de la
+  pregunta y el reloj de la sesión, y las
   dianas no aceptan disparos; si se pulsa mientras vuela la flecha o dura la
   retroalimentación, el menú aparece con la siguiente pregunta. Si en la configuración de la
   pausa se cambia "Tiro en RV", aparece "Para cambiar de modo, la sesión va a terminar." con
@@ -390,6 +400,14 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
   antes de guardarlo. Desde la bienvenida se cambia sin aviso. Los menús (`ui/OverlayMenu.ts`,
   `ui/SettingsMenu.ts`) se dibujan encima de la escena (`ui/layering.ts`) y no mueven la
   cámara.
+- **"¡Tiempo!"** ([ADR-0026](adr/0026-limite-de-tiempo-invisible.md)): `GameScene` lleva el
+  reloj de la sesión y nunca lo muestra (solo con `?debug=session`, arriba a la izquierda,
+  para pruebas). Al acabarse, si la pregunta espera un tiro, se detiene ya; si una flecha
+  vuela o se ve la retroalimentación, se detiene al terminar eso. Aparece "¡Tiempo!" dorado
+  en grande frente al jugador (`ui/TimeUpBanner.ts`, encima de todo), entra creciendo y
+  rebotando (`ui/bounce.ts`, funciones puras con pruebas), suena el silbato (`whistle`) y a
+  los 2 s siguen los resultados de siempre. Mientras tanto, las dianas, el arco y el botón
+  de pausa no responden.
 - **Bienvenida:** el título "Arquería de multiplicaciones" va en un arco suave, en dorado con
   contorno oscuro (`ui/ArcText.ts`). Un brillo dorado lo recorre cada 4.5 s (efecto de
   shader, sin redibujar la textura) y flota despacio; el arco, el brillo y la flotación son
@@ -489,18 +507,20 @@ Fuera de todo sistema: lista código ↔ niño, en papel, con la docente.
 
 ## 7. Modalidades de interacción
 
-| Dispositivo            | Detección                                                                             | Apuntar                                         | Disparar                                      |
-| ---------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------- |
-| Meta Quest en RV (D6)  | `navigator.xr.isSessionSupported('immersive-vr')` y botón "Entrar a realidad virtual" | Rayo del control (cualquier mano)               | Gatillo                                       |
-| Meta Quest fuera de RV | `immersive-vr` soportado, antes de entrar o al salir                                  | No se juega: solo el aviso para entrar a la RV  | —                                             |
-| Celular (D5)           | Pantalla táctil y puntero no preciso                                                  | Joystick de nipplejs (esquina inferior derecha) | Botón "Disparar" (esquina inferior izquierda) |
-| Escritorio (D3)        | Por defecto, o pantalla táctil con puntero preciso                                    | Mouse                                           | Clic izquierdo                                |
-| Cardboard              | Descartado ([ADR-0019](adr/0019-cardboard.md), rechazado)                             | —                                               | —                                             |
+| Dispositivo            | Detección                                                                             | Apuntar                                          | Disparar                                      |
+| ---------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------- |
+| Meta Quest en RV (D6)  | `navigator.xr.isSessionSupported('immersive-vr')` y botón "Entrar a realidad virtual" | Rayo del control (cualquier mano)                | Gatillo                                       |
+| Meta Quest fuera de RV | `immersive-vr` soportado, antes de entrar o al salir                                  | No se juega: solo el aviso para entrar a la RV   | —                                             |
+| Celular (D5)           | Pantalla táctil y puntero no preciso                                                  | Joystick de nipplejs (esquina inferior derecha)  | Botón "Disparar" (esquina inferior izquierda) |
+| Escritorio (D3)        | Por defecto, o pantalla táctil con puntero preciso                                    | Mouse                                            | Clic izquierdo                                |
+| Cardboard (D8B)        | Por definir en su fase ([ADR-0028](adr/0028-visor-cardboard.md))                      | Con la cabeza (rayo desde el centro de la vista) | Botón del visor                               |
 
 ## 8. Pendientes que afectan la arquitectura
 
-- Cardboard: descartado; el estudio se hace con lentes de RV ([ADR-0019](adr/0019-cardboard.md)).
-- Captura de pretest y postest: pantalla en la app o archivo que se importa.
+- Cardboard (D8B): WebXR en Android; en iPhone, Safari no tiene WebXR y puede hacer falta una
+  vista estereoscópica propia ([ADR-0028](adr/0028-visor-cardboard.md)).
+- Plataforma para docentes (D9): consultas por código, sesión y nivel, y captura de pretest,
+  postest y grupo de control ([ADR-0027](adr/0027-plataforma-para-docentes.md)).
 - Si se registra un cuestionario de caritas (Smileyometer) para la parte cualitativa.
 
 ## Referencias

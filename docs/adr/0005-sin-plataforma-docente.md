@@ -1,6 +1,6 @@
 # ADR-0005: Sin plataforma docente en esta tesis
 
-- **Estado:** Aceptado
+- **Estado:** Reemplazado por [ADR-0027](0027-plataforma-para-docentes.md) (2026-12-27)
 - **Fecha:** 2026-11-11
 
 ## Contexto
