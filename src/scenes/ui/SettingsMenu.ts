@@ -19,8 +19,8 @@ import { PALETTE } from './palette';
 import { type PanelStyle, TextPanel } from './TextPanel';
 
 const WIDTH = 5.6;
-const HEIGHT = 4.3;
-const ROW_TOP = 1.3;
+const HEIGHT = 4.72;
+const ROW_TOP = 1.51;
 const ROW_GAP = 0.42;
 const ROW_HEIGHT = 0.36;
 const LABEL_X = -1.55;
@@ -44,7 +44,8 @@ export type HoldBack = (next: Settings) => boolean;
 
 /**
  * "Configuración" inside the scene, like the options menu of a game: volumes, main VR hand,
- * phone aim speed and the FPS counter. Works the same with mouse, joystick or VR controller.
+ * VR shooting, phone aim speed, the FPS counter and the session time on the results. Works
+ * the same with mouse, joystick or VR controller.
  */
 export class SettingsMenu {
   readonly root = new Group();
@@ -60,7 +61,7 @@ export class SettingsMenu {
   ) {
     this.root.visible = false;
     const background = new TextPanel(WIDTH, HEIGHT, [
-      { text: 'Configuración', size: 0.068, y: 0.068 },
+      { text: 'Configuración', size: 0.062, y: 0.062 },
     ]);
     this.root.add(background.mesh);
     this.pop = new PopIn(background.mesh);
@@ -104,8 +105,18 @@ export class SettingsMenu {
       (s) => s.showFps,
       (s, show) => ({ ...s, showFps: show }),
     );
+    // Only on the results screen; changing it never touches the session or its clock.
+    this.choiceRow(
+      7,
+      'Mostrar tiempo de la sesión',
+      [true, false] as const,
+      { true: 'Sí', false: 'No' },
+      1.1,
+      (s) => s.showSessionTime,
+      (s, show) => ({ ...s, showSessionTime: show }),
+    );
 
-    const bottom = ROW_TOP - ROW_GAP * 7 - 0.12;
+    const bottom = ROW_TOP - ROW_GAP * 8 - 0.12;
     this.add(
       createButton(
         'Restablecer valores',

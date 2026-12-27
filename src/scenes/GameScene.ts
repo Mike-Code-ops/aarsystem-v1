@@ -171,7 +171,7 @@ export class GameScene implements AppScene {
       ),
     };
     this.overlays.pause.root.position.set(0, 2.6, -TARGET_DISTANCE + 0.5);
-    this.overlays.settings.root.position.set(0, 2.5, -TARGET_DISTANCE + 0.6);
+    this.overlays.settings.root.position.set(0, 2.6, -TARGET_DISTANCE + 0.6);
     this.overlays.confirm.root.position.set(0, 2.75, -TARGET_DISTANCE + 0.5);
     this.overlays.modeChange.root.position.set(0, 2.75, -TARGET_DISTANCE + 0.5);
     this.scene.add(
