@@ -21,6 +21,7 @@ import {
   shootInstructions,
 } from './tutorial/tutorialSteps';
 import type { AppScene, SceneContext } from './types';
+import { ArcText } from './ui/ArcText';
 import { createButton } from './ui/Button';
 import { OverlayMenu } from './ui/OverlayMenu';
 import { PopIn } from './ui/PopIn';
@@ -42,18 +43,19 @@ const disc = (x: number): Disc => ({
 const SKIP_DISC: Disc = { center: SKIP_POSITION, radius: 0.32, assist: 0 };
 
 export interface TutorialActions {
-  /** After "¡A jugar!" or "Omitir": the real session starts. */
+  /** After "¡A jugar!" or "Omitir": next comes the difficulty. */
   onDone(): void;
 }
 
 /**
- * "¿Quieres ver cómo se juega?" and, if so, a short practice: move the reticle, shoot one
- * target and answer two easy multiplications. Nothing here touches the game session and no
- * time is measured. "Omitir" is always there.
+ * Right after the welcome, "¿Quieres ver cómo se juega?" (under the title) and, if so, a short
+ * practice: move the reticle, shoot one target and answer two easy multiplications. Nothing
+ * here touches the game session and no time is measured. "Omitir" is always there.
  */
 export class TutorialScene implements AppScene {
   readonly scene = new Scene();
   private readonly aim: AimController;
+  private readonly title = new ArcText('Arquería de multiplicaciones', 5.2, 1.3, 3.9);
   private readonly info = new TextPanel(4.6, 1.1, [{ text: '', size: 0.2 }]);
   private readonly infoPop = new PopIn(this.info.mesh);
   private readonly offer: OverlayMenu;
@@ -78,6 +80,7 @@ export class TutorialScene implements AppScene {
   private waitLeft = 0;
   private pendingEvent?: TutorialEvent;
   private busy = false;
+  private elapsed = 0;
 
   constructor(
     private readonly context: SceneContext,
@@ -98,12 +101,14 @@ export class TutorialScene implements AppScene {
       ],
       { width: 4.2, direction: 'row' },
     );
-    this.offer.root.position.set(0, 2.6, -DISTANCE + 0.3);
+    this.offer.root.position.set(0, 2.45, -DISTANCE + 0.3);
+    this.title.mesh.position.z = -DISTANCE - 0.05;
     this.practiceTarget.group.position.set(0, 0, -DISTANCE);
     this.targets.forEach((target, index) => {
       target.group.position.set(TARGET_X[index], 0, -DISTANCE);
     });
     this.scene.add(
+      this.title.mesh,
       this.info.mesh,
       this.skip.panel.mesh,
       this.play.panel.mesh,
@@ -121,6 +126,8 @@ export class TutorialScene implements AppScene {
 
   update(deltaSeconds: number): void {
     this.aim.update();
+    this.elapsed += deltaSeconds;
+    this.title.update(this.elapsed);
     this.infoPop.update(deltaSeconds);
     this.offer.update(deltaSeconds);
     this.skip.update(deltaSeconds);
@@ -171,6 +178,7 @@ export class TutorialScene implements AppScene {
     this.busy = false;
     this.arrow.hide();
     this.offer[step === 'offer' ? 'open' : 'close']();
+    this.title.mesh.visible = step === 'offer';
     this.info.mesh.visible = step !== 'offer';
     this.skip.panel.mesh.visible = step !== 'offer';
     this.play.panel.mesh.visible = step === 'ready';
@@ -216,7 +224,7 @@ export class TutorialScene implements AppScene {
     }
     this.setInfo([
       { text: '¡Listo!', size: 0.3 },
-      { text: 'Ahora empieza el juego.', size: 0.2 },
+      { text: 'Ahora elige la dificultad.', size: 0.2 },
       ...(this.bow ? [{ text: VR_PAUSE_HINT, size: 0.16 }] : []),
     ]);
     this.play.replayAppear();

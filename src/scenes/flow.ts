@@ -2,11 +2,13 @@ import { listForSession } from '../core/exerciseLists';
 import { getFactorSet, type FactorSetId } from '../core/factorSets';
 import { createSession } from '../core/session';
 import type { SessionState } from '../core/types';
+import { DifficultyScene } from './DifficultyScene';
 import { GameScene } from './GameScene';
 import { ResultsScene } from './ResultsScene';
 import type { SceneManager } from './SceneManager';
 import { SessionScene } from './SessionScene';
 import { TutorialScene } from './TutorialScene';
+import type { SceneContext } from './types';
 import { WelcomeScene } from './WelcomeScene';
 
 export interface FlowOptions {
@@ -18,24 +20,36 @@ export interface Flow {
   showWelcome(): void;
 }
 
-// The order of the screens lives here, so each scene only knows its own callbacks.
+// The order of the screens lives here, so each scene only knows its own callbacks:
+// welcome, tutorial offer, difficulty, session, game, results.
 export function createFlow(manager: SceneManager, { onSessionEnd }: FlowOptions): Flow {
+  const tutorial = (context: SceneContext): TutorialScene =>
+    new TutorialScene(context, { onDone: showDifficulty });
+
+  // Inside VR, entering it already was "Iniciar": the tutorial offer is the first screen.
   const showWelcome = (): void =>
-    manager.show((context) => new WelcomeScene(context, { onChooseSet: showSessionChoice }));
+    manager.show((context) =>
+      context.modality() === 'xr'
+        ? tutorial(context)
+        : new WelcomeScene(context, { onStart: showTutorialOffer }),
+    );
+
+  // Offered before every game; from D9 on, only the first time for each child.
+  const showTutorialOffer = (): void => manager.show(tutorial);
+
+  const showDifficulty = (): void =>
+    manager.show(
+      (context) =>
+        new DifficultyScene(context, { onChooseSet: showSessionChoice, onBack: showWelcome }),
+    );
 
   const showSessionChoice = (setId: FactorSetId): void =>
     manager.show(
       (context) =>
         new SessionScene(context, getFactorSet(setId), {
-          onChooseSession: (session) => showTutorialOffer(setId, session),
-          onBack: showWelcome,
+          onChooseSession: (session) => showGame(setId, session),
+          onBack: showDifficulty,
         }),
-    );
-
-  // Offered before every game; from D9 on, only the first time for each child.
-  const showTutorialOffer = (setId: FactorSetId, session: number): void =>
-    manager.show(
-      (context) => new TutorialScene(context, { onDone: () => showGame(setId, session) }),
     );
 
   const showGame = (setId: FactorSetId, session: number): void =>
@@ -50,7 +64,7 @@ export function createFlow(manager: SceneManager, { onSessionEnd }: FlowOptions)
     });
 
   const showResults = (session: SessionState): void =>
-    manager.show((context) => new ResultsScene(context, session, { onPlayAgain: showWelcome }));
+    manager.show((context) => new ResultsScene(context, session, { onPlayAgain: showDifficulty }));
 
   return { showWelcome };
 }
