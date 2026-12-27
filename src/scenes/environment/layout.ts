@@ -6,8 +6,11 @@ export interface GroundPoint {
   readonly z: number;
 }
 
-/** Where the castle stands: far and to the front left, diagonal, never behind the targets. */
-export const CASTLE_POSITION: GroundPoint = { x: -58, z: -70 };
+/**
+ * Where the castle stands: far and to the front left, diagonal. About 44 degrees from the
+ * front, so even the big castle never stands behind a target or its green glow.
+ */
+export const CASTLE_POSITION: GroundPoint = { x: -63, z: -66 };
 
 /** Radius around the player that stays flat and empty. */
 export const PLAYER_CLEAR_RADIUS = 6;
