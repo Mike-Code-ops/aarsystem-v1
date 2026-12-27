@@ -408,6 +408,11 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
   rebotando (`ui/bounce.ts`, funciones puras con pruebas), suena el silbato (`whistle`) y a
   los 2 s siguen los resultados de siempre. Mientras tanto, las dianas, el arco y el botón
   de pausa no responden.
+- **Resultados:** "¡Buen trabajo!" y los aciertos: "Aciertos: N de 10" en una sesión
+  completa y "Aciertos: N" en una detenida por tiempo. Con "Mostrar tiempo de la sesión"
+  encendida, debajo dice "Tiempo: m:ss": el tiempo de juego que `GameScene` toma de
+  `playTime` al terminar la sesión y pasa a `ResultsScene` (`onFinish(session, playedMs)`).
+  Los textos son funciones puras con pruebas (`resultsText.ts`).
 - **Bienvenida:** el título "Arquería de multiplicaciones" va en un arco suave, en dorado con
   contorno oscuro (`ui/ArcText.ts`). Un brillo dorado lo recorre cada 4.5 s (efecto de
   shader, sin redibujar la textura) y flota despacio; el arco, el brillo y la flotación son
@@ -438,7 +443,8 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
 ([ADR-0024](adr/0024-configuracion-y-tutorial.md)):
 
 - `settings.ts`: el tipo `Settings` (volúmenes de 0 a 10 y silencio por canal, mano principal
-  en RV, tiro en RV inmersivo o simple, velocidad de la mira en celular, mostrar FPS), los
+  en RV, tiro en RV inmersivo o simple, velocidad de la mira en celular, mostrar FPS y
+  mostrar el tiempo de la sesión en los resultados), los
   valores por defecto y
   `validateSettings`, que convierte cualquier dato guardado en opciones válidas.
 - `SettingsStore.ts`: lee y escribe en `localStorage` dentro de `try/catch` y avisa a quien

@@ -18,7 +18,14 @@ tutorial no debe contaminar los datos: la práctica no se registra ni cuenta tie
   "Configuración" del menú de pausa. Funciona igual con mouse, joystick y control de RV.
 - Opciones: volumen general, de música y de efectos (subir, bajar y silenciar), mano
   principal en RV (de qué control sale el rayo al empezar), velocidad de la mira en el
-  celular (lenta, normal, rápida), mostrar FPS y "Restablecer valores".
+  celular (lenta, normal, rápida), mostrar FPS, "Mostrar tiempo de la sesión" y
+  "Restablecer valores".
+- "Mostrar tiempo de la sesión" (actualización del 27 dic 2026), apagada por defecto:
+  encendida, la pantalla de resultados muestra el tiempo de juego de la sesión ("Tiempo:
+  m:ss"), para que el encargado o el jugador vean al final cuánto tardó. Cambiarla, también a
+  mitad de una sesión, solo muestra u oculta ese tiempo: no pide confirmación, no termina la
+  sesión ni toca el reloj, el límite de 10 minutos o los datos
+  ([ADR-0026](0026-limite-de-tiempo-invisible.md)). "Restablecer valores" la vuelve a No.
 - No se puede configurar nada del estudio: número de preguntas, listas, tiempo de la
   retroalimentación ni distractores.
 - Se guarda en el dispositivo con `localStorage`, dentro de `try/catch`: si el almacenamiento

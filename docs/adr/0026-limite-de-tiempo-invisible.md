@@ -33,6 +33,14 @@ respuesta que mide el estudio.
   [ADR-0022](0022-audio-generado-con-codigo.md)) y, a los 2 segundos, sigue la pantalla de
   resultados de siempre ("¡Buen trabajo!" y los aciertos). Mientras se ve el aviso, las
   dianas y el arco no responden. Nada de rojo ni de mensajes de que se acabó el tiempo.
+- En los resultados de una sesión detenida por tiempo dice "Aciertos: N", sin "de 10", para
+  que no suene a preguntas que faltaron; las sesiones completas siguen con "Aciertos: N de
+  10" (actualización del 27 dic 2026).
+- El tiempo solo se puede ver al final y solo si se activa "Mostrar tiempo de la sesión" en
+  la configuración (apagada por defecto, [ADR-0024](0024-configuracion-y-tutorial.md)):
+  entonces los resultados muestran "Tiempo: m:ss", el tiempo de juego activo (sin tutorial
+  ni pausas; "Tiempo: 10:00" en una sesión detenida por tiempo). Durante el juego sigue
+  invisible (actualización del 27 dic 2026).
 - Para probar: `?limite=<segundos>` cambia el límite solo en esa carga de la página, y
   `?debug=session` muestra el tiempo restante arriba a la izquierda.
 
