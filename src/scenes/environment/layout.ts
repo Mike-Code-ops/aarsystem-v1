@@ -6,6 +6,9 @@ export interface GroundPoint {
   readonly z: number;
 }
 
+/** Where the castle stands: far and to the front left, diagonal, never behind the targets. */
+export const CASTLE_POSITION: GroundPoint = { x: -58, z: -70 };
+
 /** Radius around the player that stays flat and empty. */
 export const PLAYER_CLEAR_RADIUS = 6;
 /** The area with the panels and the targets (which stand at z = -5), flat and empty. */

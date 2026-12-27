@@ -5,67 +5,23 @@ import {
   Float32BufferAttribute,
   Group,
   InstancedMesh,
-  Matrix4,
   Mesh,
   Object3D,
-  Vector3,
 } from 'three';
 import type { RandomFn } from '../../core/types';
-import { CASTLE_POSITION } from './castle';
 import { ENVIRONMENT_COLORS } from './colors';
 import type { GroundPoint } from './layout';
 import { lowPolyMaterial, merge, paintFaces, piece, roughen } from './lowPoly';
-import {
-  PATH_CLEARANCE,
-  PATH_HALF_WIDTH,
-  PATH_START,
-  distanceToLine,
-  pathCenterline,
-} from './path';
+import { removeCopies } from './instances';
+import { PATH_HALF_WIDTH, PATH_LINE, isNearPath } from './path';
 import { groundHeight } from './terrain';
 
-const SEGMENTS = 60;
 const LIFT = 0.08;
 const STONES = 40;
-// Ends in front of the gate, which faces the player.
-const GATE_GAP = 10;
 
-const castleDistance = Math.hypot(CASTLE_POSITION.x, CASTLE_POSITION.z);
-export const PATH_END: GroundPoint = {
-  x: CASTLE_POSITION.x * (1 - GATE_GAP / castleDistance),
-  z: CASTLE_POSITION.z * (1 - GATE_GAP / castleDistance),
-};
-export const PATH_LINE = pathCenterline(PATH_START, PATH_END, SEGMENTS);
-
-export function isNearPath(point: GroundPoint): boolean {
-  return distanceToLine(point, PATH_LINE) < PATH_CLEARANCE;
-}
-
-/**
- * Takes out the copies of an instanced mesh that stand on the path. Done after placing them,
- * so the rest of the scenery keeps exactly the places it had before the path existed.
- */
+/** Takes out the copies of an instanced mesh that stand on the path. */
 export function clearPath(mesh: InstancedMesh): InstancedMesh {
-  const matrix = new Matrix4();
-  const color = new Color();
-  const position = new Vector3();
-  let kept = 0;
-  for (let index = 0; index < mesh.count; index++) {
-    mesh.getMatrixAt(index, matrix);
-    position.setFromMatrixPosition(matrix);
-    if (isNearPath({ x: position.x, z: position.z })) {
-      continue;
-    }
-    mesh.setMatrixAt(kept, matrix);
-    if (mesh.instanceColor) {
-      mesh.getColorAt(index, color);
-      mesh.setColorAt(kept, color);
-    }
-    kept++;
-  }
-  mesh.count = kept;
-  mesh.computeBoundingSphere();
-  return mesh;
+  return removeCopies(mesh, isNearPath);
 }
 
 /** Dirt path from beside the player to the castle, with stones along its edges. */

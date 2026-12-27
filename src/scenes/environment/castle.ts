@@ -11,12 +11,10 @@ import {
   Vector3,
 } from 'three';
 import { ENVIRONMENT_COLORS as C } from './colors';
-import type { GroundPoint } from './layout';
+import { CASTLE_POSITION, type GroundPoint } from './layout';
 import { lowPolyDoubleSided, lowPolyMaterial, merge, piece } from './lowPoly';
 import { terrainHeight } from './terrain';
 
-/** Far and to the front left, diagonal, never behind the panel or the targets. */
-export const CASTLE_POSITION: GroundPoint = { x: -58, z: -70 };
 /** Ground the castle occupies (plus a margin), kept free of trees and props. */
 export const CASTLE_RADIUS = 16;
 

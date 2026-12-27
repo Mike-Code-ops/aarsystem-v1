@@ -1,4 +1,4 @@
-import type { GroundPoint } from './layout';
+import { CASTLE_POSITION, type GroundPoint } from './layout';
 
 /** Starts beside the player, to the left of the targets, and ends at the castle gate. */
 export const PATH_START: GroundPoint = { x: -5, z: 0.5 };
@@ -7,6 +7,9 @@ export const PATH_HALF_WIDTH = 1.1;
 /** Trees and props keep this far from the middle of the path. */
 export const PATH_CLEARANCE = 3;
 const WIGGLE = 4;
+const SEGMENTS = 60;
+// Ends in front of the gate, which faces the player.
+const GATE_GAP = 10;
 
 /**
  * Middle line of the path: a gentle S between two points. The bends are zero at both ends,
@@ -27,6 +30,18 @@ export function pathCenterline(
     const bend = Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI) * WIGGLE;
     return { x: from.x + dx * t + side.x * bend, z: from.z + dz * t + side.z * bend };
   });
+}
+
+const castleDistance = Math.hypot(CASTLE_POSITION.x, CASTLE_POSITION.z);
+export const PATH_END: GroundPoint = {
+  x: CASTLE_POSITION.x * (1 - GATE_GAP / castleDistance),
+  z: CASTLE_POSITION.z * (1 - GATE_GAP / castleDistance),
+};
+/** Middle line of the dirt path, from beside the player to the castle gate. */
+export const PATH_LINE = pathCenterline(PATH_START, PATH_END, SEGMENTS);
+
+export function isNearPath(point: GroundPoint): boolean {
+  return distanceToLine(point, PATH_LINE) < PATH_CLEARANCE;
 }
 
 /** Shortest distance from a point to a line made of segments. */
