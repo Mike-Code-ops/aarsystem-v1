@@ -169,22 +169,29 @@ dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
 `scenes/environment/` construye un escenario de fantasía low-poly con código, sin modelos
 descargados ([ADR-0021](adr/0021-escenario-procedural.md)). Un archivo por pieza:
 
-| Archivo        | Pieza                 | Cómo se construye                                                                                                         |
-| -------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `sky.ts`       | Cielo                 | Complemento `Sky` de three.js (sol, turbidez, rayleigh); sus nubes de shader están apagadas.                              |
-| `lighting.ts`  | Luces                 | Luz hemisférica y una direccional alineada con el sol del cielo. Sin sombras.                                             |
-| `terrain.ts`   | Terreno               | Plano con vértices desplazados por `ImprovedNoise`, caras planas y verdes por cara. Plano a altura 0 en el área de juego. |
-| `mountains.ts` | Montañas              | Anillo de conos irregulares con nieve en la punta, unidos en una malla.                                                   |
-| `trees.ts`     | Árboles               | Tres variantes (pino, árbol redondo, pino alto), cada una un `InstancedMesh`.                                             |
-| `props.ts`     | Rocas, flores y pasto | Un `InstancedMesh` por tipo, con tono o color por copia.                                                                  |
-| `castle.ts`    | Castillo              | Muros con almenas, torres, torre central, puerta y banderines, unidos en dos mallas.                                      |
-| `islands.ts`   | Islas flotantes       | Conos de roca invertidos con pasto y árboles encima, en una malla.                                                        |
-| `clouds.ts`    | Nubes                 | Grupos de icosaedros aplanados, unidos en una malla. La capa gira despacio de ida y vuelta sin llegar al frente.          |
-| `pathMesh.ts`  | Camino                | Franja de tierra del lado del jugador hasta la puerta del castillo, con piedras en las orillas (`InstancedMesh`).         |
-| `shadows.ts`   | Sombras falsas        | Discos oscuros y difuminados bajo árboles, rocas y dianas, en un `InstancedMesh` por grupo.                               |
-| `waterfall.ts` | Cascada               | Plano con una textura de franjas que se desplaza; cae de la isla de la derecha y se desvanece a medio camino.             |
-| `dragon.ts`    | Dragón                | Cuerpo, cabeza y cola unidos, y dos alas que aletean. Vuela según `dragonFlight.ts`.                                      |
-| `index.ts`     | Todo                  | `createEnvironment()` arma las piezas con una semilla fija y devuelve el `Backdrop`.                                      |
+| Archivo           | Pieza                 | Cómo se construye                                                                                                                                                                          |
+| ----------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sky.ts`          | Cielo                 | Complemento `Sky` de three.js (sol, turbidez, rayleigh); sus nubes de shader están apagadas.                                                                                               |
+| `lighting.ts`     | Luces                 | Luz hemisférica y una direccional alineada con el sol del cielo. Sin sombras.                                                                                                              |
+| `terrain.ts`      | Terreno               | Terrazas de pasto sobre muros de roca (escalones de 4 m), cortadas de un relieve de `ImprovedNoise`. Plano a 0 en el área de juego; al frente baja.                                        |
+| `mountains.ts`    | Montañas              | Anillo de conos irregulares con nieve en la punta, unidos en una malla.                                                                                                                    |
+| `trees.ts`        | Árboles               | Tres variantes (pino, árbol redondo, pino alto), cada una un `InstancedMesh`.                                                                                                              |
+| `props.ts`        | Rocas, flores y pasto | Un `InstancedMesh` por tipo, con tono o color por copia.                                                                                                                                   |
+| `castle.ts`       | Castillo              | Muros con almenas, cuatro torres, torre de entrada, torre del homenaje, foso, puente levadizo bajado con dos cadenas, luz cálida en la puerta y estandartes azules y dorados. Tres mallas. |
+| `stairs.ts`       | Escaleras y portal    | Escalones de piedra que suben y bajan las terrazas de la derecha y terminan en un arco con un brillo azul y dorado que gira (shader).                                                      |
+| `statues.ts`      | Estatuas guardianas   | Dos arqueros de piedra gigantes (unos 34 m) en pedestales, a ±63° del frente, en una sola malla.                                                                                           |
+| `autumnTrees.ts`  | Árboles de otoño      | Copa ancha amarilla o naranja, a los lados y atrás, en un `InstancedMesh` con color por copia y su propia semilla.                                                                         |
+| `bigWaterfall.ts` | Cascada grande        | Un risco de roca al pie de las montañas, atrás a la derecha, con una cascada de 40 m y un estanque con espuma.                                                                             |
+| `huts.ts`         | Chozas                | Cuatro chozas con techo de tejas moradas o azules; cada una busca suelo plano cerca de su ángulo. Humo de chimenea animado (`InstancedMesh`).                                              |
+| `bridge.ts`       | Puente                | Puente de piedra con muretes, dos pilares y un arco, entre dos terrazas detrás a la izquierda.                                                                                             |
+| `islands.ts`      | Islas flotantes       | Conos de roca invertidos con pasto y árboles encima, en una malla.                                                                                                                         |
+| `clouds.ts`       | Nubes                 | Grupos de icosaedros aplanados, unidos en una malla. La capa gira despacio de ida y vuelta sin llegar al frente.                                                                           |
+| `pathMesh.ts`     | Camino                | Franja de tierra del lado del jugador hasta la puerta del castillo, con piedras en las orillas (`InstancedMesh`).                                                                          |
+| `shadows.ts`      | Sombras falsas        | Discos oscuros y difuminados bajo árboles, rocas y dianas, en un `InstancedMesh` por grupo.                                                                                                |
+| `waterfall.ts`    | Cascada               | Plano con una textura de franjas que se desplaza; cae de la isla de la derecha y se desvanece a medio camino.                                                                              |
+| `dragon.ts`       | Dragón                | Cuerpo, cabeza y cola unidos, y dos alas que aletean. Vuela según `dragonFlight.ts`.                                                                                                       |
+| `parts.ts`        | Bandera `?ocultar=`   | Lee qué piezas apagar (terreno, escaleras, castillo, estatuas, arboles, cascada, chozas, puente), para medir su costo.                                                                     |
+| `index.ts`        | Todo                  | `createEnvironment()` arma las piezas con una semilla fija y devuelve el `Backdrop`.                                                                                                       |
 
 - **Funciones puras:** `layout.ts` define las zonas despejadas (el lugar del jugador, el área
   con el panel y las dianas, y una cuña de 40° al frente donde no va nada alto) y reparte
@@ -207,14 +214,30 @@ descargados ([ADR-0021](adr/0021-escenario-procedural.md)). Un archivo por pieza
   únicas piezas que actualizan sus matrices.
 - **Color por altura:** el terreno es más claro en las crestas y más oscuro en los valles, y
   las montañas lejanas se mezclan con un azul de bruma.
-- **Camino sin mover lo demás:** los árboles y detalles que caen sobre el camino se quitan
-  después de colocarlos, así el resto del escenario conserva sus lugares.
+- **Camino sin mover lo demás:** los árboles y detalles que caen sobre el camino, sobre un
+  muro de roca o sobre una de las piezas grandes (escaleras, estatuas, cascada, chozas,
+  puente) se quitan después de colocarlos (`instances.ts`), así el resto del escenario
+  conserva sus lugares. Las piezas nuevas no usan la semilla común.
+- **Terrazas** (D6E): `terrainHeight` corta un relieve suave en escalones de 4 m con muros
+  empinados (`terrace`); las caras empinadas se pintan de roca. El castillo queda sobre una
+  terraza plana (radio 26 m) y el camino es una calzada a la altura de la terraza del
+  jugador y del castillo, sin muros. Al frente (cuña de unos 40°) el suelo baja y el pasto
+  es de un tono seco y suave, para que el verde de acierto destaque. La malla tiene 135
+  divisiones por lado (número impar, para que el jugador quede en medio de una celda).
+- **Nada detrás de las dianas:** el castillo está a unos 46° del frente y las estatuas a
+  ±63°; una prueba revisa con la geometría real que el castillo nunca quede detrás de una
+  diana ni de su brillo verde. El dragón vuela lejos y por encima de todas las piezas
+  (también con prueba).
+- **Bandera `?ocultar=`:** apaga piezas en esa carga de la página, por ejemplo
+  `?ocultar=estatuas,chozas`. `terreno` deja el relieve suave de antes (sin terrazas); las
+  demás quitan su pieza.
 - **Rendimiento:** un solo material para casi todo (`lowPoly.ts`, Lambert con caras planas y
   color por vértice), `InstancedMesh` para lo que se repite y geometrías unidas para lo
   estático. Las matrices de lo fijo se calculan una vez y no se actualizan cada cuadro.
-  Medido en escritorio: 20 draw calls y unos 57 mil triángulos en la bienvenida, 31 y unos
-  57 mil en el juego. Con el dragón a la vista, la flecha, el confeti y la confirmación
-  abierta se llega a unos 40 (presupuesto: menos de 100 y menos de 150 mil).
+  Medido en escritorio después de la D6E: 29 draw calls y unos 81 mil triángulos en la
+  bienvenida, 37 y unos 81 mil en el juego (antes, 23 y 57 mil; 31 y 57 mil). Mirando
+  alrededor en RV, la peor dirección queda en unos 28 y 81 mil por ojo (presupuesto: menos
+  de 100 y menos de 150 mil).
 - **Color:** el renderer usa tone mapping ACES (lo necesita el cielo). Los materiales de la
   interfaz lo desactivan (`toneMapped: false`) para que los paneles, las dianas y la mira se
   vean igual que antes.

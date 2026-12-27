@@ -20,7 +20,8 @@ con retroalimentación positiva después de cada disparo. Al disparar vuela una 
 acertar sale confeti. Después de la bienvenida se ofrece un tutorial opcional, un menú de pausa
 (seguir, configuración o terminar la sesión) y un menú de configuración (volúmenes, mano
 principal en RV, modo de tiro en RV, velocidad de la mira en celular y FPS) que se recuerda en el dispositivo. El escenario
-está vivo (viento, cascada, nubes y un dragón a lo lejos) y hay música y efectos de sonido
+está vivo (viento, cascada, nubes y un dragón a lo lejos), con terrazas de roca, un castillo con
+puente levadizo, estatuas de arqueros, árboles de otoño, chozas y un portal, y hay música y efectos de sonido
 generados con código. El juego elige solo la entrada según el dispositivo; en los lentes
 solo se juega dentro de la realidad virtual.
 
@@ -60,6 +61,8 @@ se ve un contador de cuadros por segundo.
 Cada sesión termina sola a los 10 minutos de juego, con un reloj que no se ve. Para
 probarlo sin esperar, agrega `?limite=<segundos>` a la URL (por ejemplo `?limite=30`); con
 `?debug=session` se ve el tiempo restante y cada sesión aparece en la consola al terminar.
+Para medir cuánto cuesta cada pieza del escenario, `?ocultar=estatuas,chozas` (u otros
+nombres: terreno, escaleras, castillo, arboles, cascada, puente) las apaga en esa carga.
 
 ## Scripts disponibles
 

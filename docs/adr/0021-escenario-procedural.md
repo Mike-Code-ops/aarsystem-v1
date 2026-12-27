@@ -62,3 +62,13 @@ los complementos `Sky`, `ImprovedNoise` y `BufferGeometryUtils`.
   altura, con montañas lejanas azuladas. Las piezas fijas siguen con sus matrices congeladas;
   solo las nubes y el dragón actualizan las suyas. Medido: 20 draw calls y unos 57 mil
   triángulos en la bienvenida; 31 y unos 57 mil en el juego.
+- Desde el 27 dic 2026 (escenario 2.0) el mundo deja de ser plano y suma piezas más
+  vistosas, todas procedurales y con el estilo propio del juego: terrazas de pasto sobre
+  muros de roca (el jugador en una terraza plana; al frente el suelo baja), escaleras que
+  terminan en un portal con brillo, un castillo más grande con foso, puente levadizo
+  bajado, cadenas y luz cálida (movido a unos 46° del frente para no quedar detrás de las
+  dianas), dos estatuas gigantes de arqueros, árboles de otoño amarillos y naranjas, una
+  cascada grande en un risco, chozas con humo y un puente entre terrazas. Lo vistoso va a
+  los lados, atrás o lejos; detrás de las dianas solo hay cielo, montañas lejanas y pasto
+  de tono suave. `?ocultar=` apaga cada pieza para medir su costo. Medido: 29 draw calls y
+  unos 81 mil triángulos en la bienvenida; 37 y unos 81 mil en el juego.
