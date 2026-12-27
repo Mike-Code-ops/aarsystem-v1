@@ -65,8 +65,10 @@ export function createFlow(manager: SceneManager, options: FlowOptions): Flow {
       );
     });
 
-  const showResults = (session: SessionState): void =>
-    manager.show((context) => new ResultsScene(context, session, { onPlayAgain: showDifficulty }));
+  const showResults = (session: SessionState, playedMs: number): void =>
+    manager.show(
+      (context) => new ResultsScene(context, session, playedMs, { onPlayAgain: showDifficulty }),
+    );
 
   return { showWelcome };
 }

@@ -1,9 +1,9 @@
 import { Scene } from 'three';
-import { correctCount } from '../core/session';
 import type { SessionState } from '../core/types';
 import { AimController } from './AimController';
 import type { AppScene, SceneContext } from './types';
 import { type Button, createButton } from './ui/Button';
+import { scoreLine, timeLine } from './resultsText';
 import { PopIn } from './ui/PopIn';
 import { TextPanel } from './ui/TextPanel';
 
@@ -17,11 +17,24 @@ export class ResultsScene implements AppScene {
   private readonly playAgain: Button;
   private readonly summaryPop: PopIn;
 
-  constructor(context: SceneContext, session: SessionState, actions: ResultsActions) {
-    const summary = new TextPanel(4, 1.5, [
-      { text: '¡Buen trabajo!', size: 0.25 },
-      { text: `Aciertos: ${correctCount(session)} de ${session.exercises.length}`, size: 0.2 },
-    ]);
+  /** `playedMs`: play time of the session, shown only with "Mostrar tiempo de la sesión". */
+  constructor(
+    context: SceneContext,
+    session: SessionState,
+    playedMs: number,
+    actions: ResultsActions,
+  ) {
+    const showTime = context.settings.get().showSessionTime;
+    const summary = showTime
+      ? new TextPanel(4, 1.8, [
+          { text: '¡Buen trabajo!', size: 0.21 },
+          { text: scoreLine(session), size: 0.16 },
+          { text: timeLine(playedMs), size: 0.16 },
+        ])
+      : new TextPanel(4, 1.5, [
+          { text: '¡Buen trabajo!', size: 0.25 },
+          { text: scoreLine(session), size: 0.2 },
+        ]);
     summary.mesh.position.set(0, 3.1, -5);
     this.summaryPop = new PopIn(summary.mesh);
 

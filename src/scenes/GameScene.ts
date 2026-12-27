@@ -14,6 +14,7 @@ import {
   type PlayTimer,
   createPlayTimer,
   pausePlayTimer,
+  playedMs,
   remainingMs,
   resumePlayTimer,
   shouldStopForTime,
@@ -26,6 +27,7 @@ import { type Disc, flightPath, landingPoint, simulateFlight } from './bow/balli
 import { type BowShot, BowRig } from './bow/BowRig';
 import { createShadowDiscs } from './environment/shadows';
 import { appearDelay, targetsReadyAfter } from './questionTiming';
+import { formatClock } from './resultsText';
 import { Arrow, bowPosition } from './objects/Arrow';
 import { ArcheryTarget } from './objects/ArcheryTarget';
 import { Confetti } from './objects/Confetti';
@@ -55,7 +57,8 @@ const clock: Clock = () => performance.now();
 export interface GameActions {
   /** Called once when the session ends: complete, ended from the pause menu or interrupted. */
   onSessionEnd(session: SessionState): void;
-  onFinish(session: SessionState): void;
+  /** To the results, with the play time (from the first question, without pauses). */
+  onFinish(session: SessionState, playedMs: number): void;
   onExit(): void;
 }
 
@@ -91,6 +94,8 @@ export class GameScene implements AppScene {
   private timer: PlayTimer;
   private timeUpLeft = 0;
   private timeLeftText = '';
+  /** Play time when the session ended; the clock is not read after that. */
+  private finalPlayedMs = 0;
   private phase: Phase = 'appearing';
   private phaseBeforePause: Phase = 'appearing';
   private appearingLeft = 0;
@@ -218,7 +223,7 @@ export class GameScene implements AppScene {
       this.timeUpLeft -= deltaSeconds;
       if (this.timeUpLeft <= 0) {
         this.timeUpLeft = Infinity; // The results are on their way: ask only once.
-        this.actions.onFinish(this.session);
+        this.actions.onFinish(this.session, this.finalPlayedMs);
       }
       return;
     }
@@ -349,7 +354,7 @@ export class GameScene implements AppScene {
     this.arrow.hide();
     if (isFinished(this.session)) {
       this.endWith(this.session);
-      this.actions.onFinish(this.session);
+      this.actions.onFinish(this.session, this.finalPlayedMs);
       return;
     }
     if (shouldStopForTime(this.timer, clock, false)) {
@@ -457,8 +462,7 @@ export class GameScene implements AppScene {
     if (!this.timeLeft) {
       return;
     }
-    const seconds = Math.ceil(remainingMs(this.timer, clock) / 1000);
-    const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    const text = formatClock(Math.ceil(remainingMs(this.timer, clock) / 1000));
     if (text !== this.timeLeftText) {
       this.timeLeftText = text;
       this.timeLeft.setLines([{ text, size: 0.5 }]);
@@ -474,6 +478,7 @@ export class GameScene implements AppScene {
     this.session = session;
     if (!this.ended && isFinished(session)) {
       this.ended = true;
+      this.finalPlayedMs = playedMs(this.timer, clock);
       this.actions.onSessionEnd(session);
     }
   }
