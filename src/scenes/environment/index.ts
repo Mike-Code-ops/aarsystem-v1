@@ -15,6 +15,7 @@ import { createProps } from './props';
 import { createShadowDiscs, spotsUnder } from './shadows';
 import { createSky } from './sky';
 import { createStairsAndPortal, isNearStairs } from './stairs';
+import { createStatues, isNearStatue } from './statues';
 import type { GroundPoint } from './layout';
 import { createTerrain, isOnCliff, useTerraces } from './terrain';
 import { removeCopies } from './instances';
@@ -46,6 +47,9 @@ export function createEnvironment(
   if (!hidden.has('escaleras')) {
     const stairs = createStairsAndPortal();
     landmarks.push({ ...stairs, isNear: isNearStairs });
+  }
+  if (!hidden.has('estatuas')) {
+    landmarks.push({ object: createStatues(), isNear: isNearStatue });
   }
   // Nothing grows on the rock walls between terraces, on the path or on a landmark.
   const taken = (point: GroundPoint) =>

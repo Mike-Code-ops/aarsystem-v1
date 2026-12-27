@@ -20,6 +20,7 @@ export const ENVIRONMENT_COLORS = {
   gateLight: 0xffcf7a,
   moat: 0x4f86b8,
   chain: 0x4d4d55,
+  statue: [0xc2bcad, 0x9e9888],
   banner: [0xffc83d, 0x3a6fd8],
   islandRock: 0xa58f74,
   cloud: 0xffffff,
