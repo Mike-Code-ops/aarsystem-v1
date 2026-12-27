@@ -1,4 +1,4 @@
-import { Fog, Group, type Object3D } from 'three';
+import { Fog, Group, type InstancedMesh, type Object3D } from 'three';
 import { createSeededRandom } from '../../core/random';
 import type { Backdrop } from '../SceneManager';
 import { createCastle, isNearCastle } from './castle';
@@ -14,7 +14,8 @@ import { clearPath, createPath } from './pathMesh';
 import { createProps } from './props';
 import { createShadowDiscs, spotsUnder } from './shadows';
 import { createSky } from './sky';
-import { createTerrain } from './terrain';
+import { createTerrain, isOnCliff, useTerraces } from './terrain';
+import { removeCopies } from './instances';
 import { createTrees } from './trees';
 import { createWaterfall } from './waterfall';
 
@@ -36,13 +37,16 @@ export function createEnvironment(
 ): Backdrop {
   const shown = (part: SceneryPart, objects: Object3D[]): Object3D[] =>
     hidden.has(part) ? [] : objects;
+  useTerraces(!hidden.has('terreno'));
   const random = createSeededRandom(ENVIRONMENT_SEED);
+  // Nothing grows on the rock walls between terraces.
+  const offCliffs = (mesh: InstancedMesh) => removeCopies(clearPath(mesh), isOnCliff);
   const { sky, sunDirection } = createSky();
   // Same order of random draws as before the living parts, so the old pieces stay put.
   const mountains = createMountains(random);
-  const trees = createTrees(random, isNearCastle).map(clearPath);
+  const trees = createTrees(random, isNearCastle).map(offCliffs);
   const props = createProps(random, isNearCastle);
-  props.meshes.forEach(clearPath);
+  props.meshes.forEach(offCliffs);
   const [rocks] = props.meshes;
   const islands = createIslands(random);
   const clouds = createClouds(random);

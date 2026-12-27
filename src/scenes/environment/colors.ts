@@ -1,6 +1,10 @@
 // Fantasy low-poly palette for the scenery. No red: the game never uses it.
 export const ENVIRONMENT_COLORS = {
   grass: [0x5fa64a, 0x6bb553, 0x78c25a, 0x86cc62, 0x6fae4c],
+  // Behind the targets: a soft, dry-looking grass, so the green of a right answer stands out.
+  softGrass: 0xb3b48c,
+  // Rock walls under the terraces, warm greys (never red).
+  cliff: [0x9a907f, 0x8a8172, 0xa79d8a, 0x7f776a],
   trunk: 0x7a5232,
   pine: [0x2f7d4a, 0x3a8f55],
   leaves: [0x5fb04f, 0x7cc35a],
