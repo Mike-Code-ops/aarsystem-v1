@@ -19,10 +19,11 @@ import { PALETTE } from './palette';
 import { type PanelStyle, TextPanel } from './TextPanel';
 
 const WIDTH = 5.6;
-const HEIGHT = 4.72;
-const ROW_TOP = 1.51;
-const ROW_GAP = 0.42;
-const ROW_HEIGHT = 0.36;
+// Eight rows, close enough together that the whole menu fits a desktop screen.
+const HEIGHT = 4.48;
+const ROW_TOP = 1.39;
+const ROW_GAP = 0.39;
+const ROW_HEIGHT = 0.34;
 const LABEL_X = -1.55;
 const LABEL_STYLE: PanelStyle = {
   background: 'rgba(0, 0, 0, 0)',
@@ -61,7 +62,7 @@ export class SettingsMenu {
   ) {
     this.root.visible = false;
     const background = new TextPanel(WIDTH, HEIGHT, [
-      { text: 'Configuración', size: 0.062, y: 0.062 },
+      { text: 'Configuración', size: 0.065, y: 0.065 },
     ]);
     this.root.add(background.mesh);
     this.pop = new PopIn(background.mesh);

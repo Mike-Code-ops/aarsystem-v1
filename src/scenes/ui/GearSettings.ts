@@ -23,7 +23,7 @@ export class GearSettings {
     this.gear = createButton('', 0.62, 0.62, () => this.setOpen(true), 0.3, drawGear);
     this.gear.panel.mesh.position.set(3.05, 3.95, -5);
     this.menu = new SettingsMenu(settings, () => this.setOpen(false));
-    this.menu.root.position.set(0, 2.6, -4.4);
+    this.menu.root.position.set(0, 2.5, -4.4);
     this.objects = [this.gear.panel.mesh, this.menu.root];
   }
 
