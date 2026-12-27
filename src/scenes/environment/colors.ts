@@ -8,6 +8,8 @@ export const ENVIRONMENT_COLORS = {
   trunk: 0x7a5232,
   pine: [0x2f7d4a, 0x3a8f55],
   leaves: [0x5fb04f, 0x7cc35a],
+  // Autumn crowns: golden yellows and oranges, never red.
+  autumn: [0xf2c14e, 0xf0a03c, 0xf5d36a, 0xe8892f],
   rock: 0x9a9a8e,
   rockDark: 0x7d7d72,
   snow: 0xf4f7fb,

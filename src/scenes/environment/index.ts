@@ -1,6 +1,7 @@
 import { Fog, Group, type InstancedMesh, type Object3D } from 'three';
 import { createSeededRandom } from '../../core/random';
 import type { Backdrop } from '../SceneManager';
+import { createAutumnTrees } from './autumnTrees';
 import { createCastle, isNearCastle } from './castle';
 import { createClouds } from './clouds';
 import { ENVIRONMENT_COLORS } from './colors';
@@ -11,6 +12,7 @@ import { createMountains } from './mountains';
 import { cloudDrift, steadyClock } from './motion';
 import { type SceneryPart, hiddenParts } from './parts';
 import { clearPath, createPath } from './pathMesh';
+import { isNearPath } from './path';
 import { createProps } from './props';
 import { createShadowDiscs, spotsUnder } from './shadows';
 import { createSky } from './sky';
@@ -27,7 +29,7 @@ export const ENVIRONMENT_SEED = 3110;
 const FOG_NEAR = 45;
 const FOG_FAR = 190;
 // Shadow radius per unit of scale, roughly the size of each crown or rock.
-const SHADOW_RADIUS = { trees: [1.5, 1.6, 1.2], rocks: 0.7 };
+const SHADOW_RADIUS = { trees: [1.5, 1.6, 1.2], autumn: 2.2, rocks: 0.7 };
 
 /**
  * Builds the whole fantasy scenery once. Every piece comes from its own module and can be
@@ -62,6 +64,9 @@ export function createEnvironment(
   const props = createProps(random, isNearCastle);
   props.meshes.forEach(offCliffs);
   const [rocks] = props.meshes;
+  const autumn = hidden.has('arboles')
+    ? undefined
+    : createAutumnTrees((point) => isNearCastle(point) || isNearPath(point) || taken(point));
   const islands = createIslands(random);
   const clouds = createClouds(random);
   const path = createPath(random);
@@ -69,6 +74,7 @@ export function createEnvironment(
   const dragon = createDragon();
   const shadows = createShadowDiscs([
     ...trees.flatMap((mesh, index) => spotsUnder(mesh, SHADOW_RADIUS.trees[index])),
+    ...(autumn ? spotsUnder(autumn, SHADOW_RADIUS.autumn) : []),
     ...spotsUnder(rocks, SHADOW_RADIUS.rocks),
   ]);
 
@@ -81,6 +87,7 @@ export function createEnvironment(
     path,
     shadows,
     ...trees,
+    ...(autumn ? [autumn] : []),
     ...props.meshes,
     ...shown('castillo', [createCastle()]),
     islands,
