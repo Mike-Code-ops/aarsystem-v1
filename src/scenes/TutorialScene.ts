@@ -190,6 +190,8 @@ export class TutorialScene implements AppScene {
 
     const modality = this.context.modality();
     const shooting = step === 'aim' || step === 'shoot' || step === 'practice';
+    // Like in the game, the bow hides while a menu ("¿Quieres ver...?", "¡Listo!") is shown.
+    this.bow?.setShown(shooting);
     this.useBow(shooting);
     if (step === 'offer') {
       this.aim.setTargets(this.offer.targets);
