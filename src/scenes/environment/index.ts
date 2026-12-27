@@ -3,6 +3,7 @@ import { createSeededRandom } from '../../core/random';
 import type { Backdrop } from '../SceneManager';
 import { createAutumnTrees } from './autumnTrees';
 import { createBigWaterfall, isNearBigWaterfall } from './bigWaterfall';
+import { createHuts, hutSpots } from './huts';
 import { createCastle, isNearCastle } from './castle';
 import { createClouds } from './clouds';
 import { ENVIRONMENT_COLORS } from './colors';
@@ -60,6 +61,12 @@ export function createEnvironment(
   // Nothing grows on the rock walls between terraces, on the path or on a landmark.
   const taken = (point: GroundPoint) =>
     isOnCliff(point) || landmarks.some((landmark) => landmark.isNear?.(point));
+  if (!hidden.has('chozas')) {
+    const spots = hutSpots((point) => taken(point) || isNearPath(point) || isNearCastle(point));
+    const isNear = ({ x, z }: GroundPoint) =>
+      spots.some((spot) => Math.hypot(x - spot.x, z - spot.z) < 6);
+    landmarks.push({ ...createHuts(spots), isNear });
+  }
   const offCliffs = (mesh: InstancedMesh) => removeCopies(clearPath(mesh), taken);
   const { sky, sunDirection } = createSky();
   // Same order of random draws as before the living parts, so the old pieces stay put.
