@@ -20,6 +20,8 @@ export interface Settings {
   /** Only used in VR; desktop and phone always shoot the simple way. */
   readonly vrShooting: VrShooting;
   readonly showFps: boolean;
+  /** Shows the play time of the session on the results screen (never during the game). */
+  readonly showSessionTime: boolean;
 }
 
 export const MAX_VOLUME = 10;
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aimSpeed: 'normal',
   vrShooting: 'immersive',
   showFps: false,
+  showSessionTime: false,
 };
 
 /**
@@ -62,8 +65,13 @@ export function validateSettings(raw: unknown): Settings {
     mainHand: oneOf(source.mainHand, HANDS, DEFAULT_SETTINGS.mainHand),
     aimSpeed: oneOf(source.aimSpeed, AIM_SPEEDS, DEFAULT_SETTINGS.aimSpeed),
     vrShooting: oneOf(source.vrShooting, VR_SHOOTING, DEFAULT_SETTINGS.vrShooting),
-    showFps: typeof source.showFps === 'boolean' ? source.showFps : DEFAULT_SETTINGS.showFps,
+    showFps: flag(source.showFps, DEFAULT_SETTINGS.showFps),
+    showSessionTime: flag(source.showSessionTime, DEFAULT_SETTINGS.showSessionTime),
   };
+}
+
+function flag(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
 }
 
 /** The volume a channel plays at, from 0 to 1 (0 when muted). */

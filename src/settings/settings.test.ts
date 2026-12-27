@@ -23,6 +23,7 @@ describe('validateSettings', () => {
       aimSpeed: 'fast',
       vrShooting: 'simple',
       showFps: true,
+      showSessionTime: true,
     };
     expect(validateSettings(custom)).toEqual(custom);
   });
@@ -40,6 +41,7 @@ describe('validateSettings', () => {
       aimSpeed: 3,
       vrShooting: 'laser',
       showFps: 'true',
+      showSessionTime: 1,
     });
     expect(settings).toEqual(DEFAULT_SETTINGS);
   });
@@ -58,9 +60,33 @@ describe('validateSettings', () => {
       'mainHand',
       'muted',
       'showFps',
+      'showSessionTime',
       'volume',
       'vrShooting',
     ]);
+  });
+});
+
+describe('session time on the results', () => {
+  it('is off by default and settings saved before it existed load with it off', () => {
+    expect(DEFAULT_SETTINGS.showSessionTime).toBe(false);
+    const saved = {
+      volume: { master: 5, music: 5, effects: 5 },
+      muted: { master: false, music: false, effects: false },
+      mainHand: 'left',
+      aimSpeed: 'slow',
+      vrShooting: 'simple',
+      showFps: true,
+    };
+    expect(validateSettings(saved)).toEqual({ ...saved, showSessionTime: false });
+  });
+
+  it('keeps true or false and ignores anything else', () => {
+    expect(validateSettings({ showSessionTime: true }).showSessionTime).toBe(true);
+    expect(validateSettings({ showSessionTime: false }).showSessionTime).toBe(false);
+    for (const value of ['true', 1, null, {}]) {
+      expect(validateSettings({ showSessionTime: value }).showSessionTime).toBe(false);
+    }
   });
 });
 
