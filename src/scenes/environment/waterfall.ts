@@ -15,20 +15,30 @@ const HEIGHT = 30;
 const SPEED = 0.35;
 
 /**
- * Water falling from the edge of an island towards the player, fading out halfway down.
- * The streaks move by shifting the texture every frame.
+ * A sheet of falling water, `width` by `height`, with streaks that move down. It is opaque at
+ * the top and fades out from `fade[0]` to `fade[1]` of the way down (0 top, 1 bottom).
  */
-export function createWaterfall(islandCenter: Vector3, islandRadius: number) {
-  const streaks = streakTexture();
+export function createWaterSheet(width: number, height: number, fade: [number, number]) {
+  const streaks = streakTexture(height / HEIGHT);
   const material = new MeshBasicMaterial({
     color: ENVIRONMENT_COLORS.water,
     map: streaks,
-    alphaMap: fadeTexture(),
+    alphaMap: fadeTexture(fade),
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
   });
-  const mesh = new Mesh(new PlaneGeometry(WIDTH, HEIGHT), material);
+  return {
+    mesh: new Mesh(new PlaneGeometry(width, height), material),
+    update: (seconds: number) => {
+      streaks.offset.y = (seconds * SPEED) % 1;
+    },
+  };
+}
+
+/** Water falling from the edge of an island towards the player, fading out halfway down. */
+export function createWaterfall(islandCenter: Vector3, islandRadius: number) {
+  const { mesh, update } = createWaterSheet(WIDTH, HEIGHT, [0.45, 0.8]);
   mesh.name = 'waterfall';
   const toPlayer = Math.atan2(-islandCenter.x, -islandCenter.z);
   mesh.position.set(
@@ -37,15 +47,11 @@ export function createWaterfall(islandCenter: Vector3, islandRadius: number) {
     islandCenter.z + Math.cos(toPlayer) * islandRadius * 1.04,
   );
   mesh.rotation.y = toPlayer;
-  return {
-    mesh,
-    update: (seconds: number) => {
-      streaks.offset.y = (seconds * SPEED) % 1;
-    },
-  };
+  return { mesh, update };
 }
 
-function streakTexture(): CanvasTexture {
+/** `length` repeats the stripes, so a taller sheet keeps streaks of the same size. */
+function streakTexture(length: number): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
   canvas.height = 128;
@@ -64,12 +70,12 @@ function streakTexture(): CanvasTexture {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.repeat.set(1, 3);
+  texture.repeat.set(1, 3 * length);
   return texture;
 }
 
-/** Opaque at the top, gone a bit past the middle. */
-function fadeTexture(): CanvasTexture {
+/** Opaque at the top, fading out between the two fractions of the height. */
+function fadeTexture([from, to]: [number, number]): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 4;
   canvas.height = 64;
@@ -77,8 +83,8 @@ function fadeTexture(): CanvasTexture {
   if (context) {
     const gradient = context.createLinearGradient(0, 0, 0, 64);
     gradient.addColorStop(0, '#f0f0f0');
-    gradient.addColorStop(0.45, '#c8c8c8');
-    gradient.addColorStop(0.8, '#000000');
+    gradient.addColorStop(from, '#c8c8c8');
+    gradient.addColorStop(to, '#000000');
     gradient.addColorStop(1, '#000000');
     context.fillStyle = gradient;
     context.fillRect(0, 0, 4, 64);
