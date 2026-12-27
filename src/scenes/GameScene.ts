@@ -10,6 +10,15 @@ import {
   resumeQuestionTimer,
   submitAnswer,
 } from '../core/session';
+import {
+  type PlayTimer,
+  createPlayTimer,
+  pausePlayTimer,
+  remainingMs,
+  resumePlayTimer,
+  shouldStopForTime,
+  startPlayTimer,
+} from '../core/playTime';
 import type { Clock, Exercise, SessionState } from '../core/types';
 import type { Settings } from '../settings/settings';
 import { AimController, type ShootTarget } from './AimController';
@@ -26,6 +35,7 @@ import { OverlayMenu } from './ui/OverlayMenu';
 import { PopIn } from './ui/PopIn';
 import { SettingsMenu } from './ui/SettingsMenu';
 import { TextPanel, type TextLine } from './ui/TextPanel';
+import { TimeUpBanner } from './ui/TimeUpBanner';
 
 const TARGET_X = [-2.7, -0.9, 0.9, 2.7];
 const TARGET_DISTANCE = 5;
@@ -38,6 +48,8 @@ const PAUSE_WITH_BUTTONS: TextLine[] = [
 ];
 /** A missed arrow stays in the grass for a moment, then disappears. */
 const MISS_SECONDS = 0.8;
+/** "¡Tiempo!" stays this long before the results. */
+const TIME_UP_SECONDS = 2;
 const clock: Clock = () => performance.now();
 
 export interface GameActions {
@@ -47,7 +59,14 @@ export interface GameActions {
   onExit(): void;
 }
 
-type Phase = 'appearing' | 'question' | 'flying' | 'feedback' | 'paused';
+export interface GameOptions {
+  /** Play time before the session stops by itself (10 minutes, or `?limite=` to test). */
+  readonly timeLimitMs: number;
+  /** Only with `?debug=session`: the time left, for tests. The child never sees it. */
+  readonly showTimeLeft: boolean;
+}
+
+type Phase = 'appearing' | 'question' | 'flying' | 'feedback' | 'paused' | 'timeUp';
 type Overlay = 'pause' | 'settings' | 'confirm' | 'modeChange';
 
 export class GameScene implements AppScene {
@@ -67,6 +86,11 @@ export class GameScene implements AppScene {
   private readonly discs: Disc[];
   private readonly panelsPop: PopIn[];
   private readonly questionPop: PopIn;
+  private readonly timeUpBanner = new TimeUpBanner();
+  private readonly timeLeft?: TextPanel;
+  private timer: PlayTimer;
+  private timeUpLeft = 0;
+  private timeLeftText = '';
   private phase: Phase = 'appearing';
   private phaseBeforePause: Phase = 'appearing';
   private appearingLeft = 0;
@@ -82,7 +106,14 @@ export class GameScene implements AppScene {
     private readonly context: SceneContext,
     private session: SessionState,
     private readonly actions: GameActions,
+    options: GameOptions,
   ) {
+    this.timer = createPlayTimer(options.timeLimitMs);
+    if (options.showTimeLeft) {
+      this.timeLeft = new TextPanel(1.6, 0.4, [{ text: '', size: 0.5 }]);
+      this.timeLeft.mesh.position.set(-3, 3.85, -TARGET_DISTANCE);
+      this.scene.add(this.timeLeft.mesh);
+    }
     this.question.mesh.position.set(0, 3, -TARGET_DISTANCE);
     this.progress.mesh.position.set(0, 3.85, -TARGET_DISTANCE);
     // Up and to the side of the panel, far from the targets so it is not shot by mistake.
@@ -150,6 +181,7 @@ export class GameScene implements AppScene {
       ...Object.values(this.overlays).map((overlay) => overlay.root),
       this.arrow.object,
       this.confetti.mesh,
+      this.timeUpBanner.mesh,
     );
     this.questionPop = new PopIn(this.question.mesh);
     this.panelsPop = [new PopIn(this.progress.mesh), this.questionPop];
@@ -180,6 +212,22 @@ export class GameScene implements AppScene {
     this.arrow.update(deltaSeconds);
     this.confetti.update(deltaSeconds);
     this.updateBow(deltaSeconds);
+    this.timeUpBanner.update(deltaSeconds);
+    this.showTimeLeft();
+    if (this.phase === 'timeUp') {
+      this.timeUpLeft -= deltaSeconds;
+      if (this.timeUpLeft <= 0) {
+        this.timeUpLeft = Infinity; // The results are on their way: ask only once.
+        this.actions.onFinish(this.session);
+      }
+      return;
+    }
+    // A shot on its way (arrow or feedback) finishes first; advance() checks again after it.
+    const waiting = this.phase === 'question' || this.phase === 'appearing';
+    if (waiting && shouldStopForTime(this.timer, clock, false)) {
+      this.stopForTime();
+      return;
+    }
     if (this.phase === 'appearing') {
       this.appearingLeft -= deltaSeconds;
       if (this.appearingLeft <= 0) {
@@ -304,6 +352,10 @@ export class GameScene implements AppScene {
       this.actions.onFinish(this.session);
       return;
     }
+    if (shouldStopForTime(this.timer, clock, false)) {
+      this.stopForTime();
+      return;
+    }
     this.showCurrentExercise();
     if (this.pauseRequested) {
       this.pause();
@@ -314,6 +366,9 @@ export class GameScene implements AppScene {
 
   /** A (immersive mode): opens the pause, or closes whatever menu is open. */
   private togglePause(): void {
+    if (this.phase === 'timeUp') {
+      return;
+    }
     if (this.phase === 'paused') {
       this.resume();
     } else {
@@ -336,6 +391,7 @@ export class GameScene implements AppScene {
     this.phaseBeforePause = this.phase;
     this.phase = 'paused';
     this.session = pauseQuestionTimer(this.session, clock);
+    this.timer = pausePlayTimer(this.timer, clock);
     this.showOverlay('pause');
   }
 
@@ -354,6 +410,7 @@ export class GameScene implements AppScene {
     Object.values(this.overlays).forEach((overlay) => overlay.close());
     this.phase = this.phaseBeforePause;
     this.session = resumeQuestionTimer(this.session, clock);
+    this.timer = resumePlayTimer(this.timer, clock);
     this.useTargets();
   }
 
@@ -376,6 +433,36 @@ export class GameScene implements AppScene {
     }
     this.endWith(endSessionEarly(this.session, 'modeChange'));
     this.actions.onExit();
+  }
+
+  /**
+   * The play time ran out: the question on screen stays unanswered, "¡Tiempo!" bounces in
+   * with a whistle and, after a moment, the usual results. Nothing can be shot meanwhile.
+   */
+  private stopForTime(): void {
+    this.phase = 'timeUp';
+    this.timeUpLeft = TIME_UP_SECONDS;
+    this.endWith(endSessionEarly(this.session, 'timeUp'));
+    this.arrow.hide();
+    this.pauseButton.panel.mesh.visible = false;
+    this.bow?.setShown(false);
+    this.setPointerVisible(false);
+    this.aim.setTargets([]);
+    this.timeUpBanner.show();
+    this.context.sound.play('whistle');
+  }
+
+  /** Only with `?debug=session`: minutes and seconds of play left. */
+  private showTimeLeft(): void {
+    if (!this.timeLeft) {
+      return;
+    }
+    const seconds = Math.ceil(remainingMs(this.timer, clock) / 1000);
+    const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    if (text !== this.timeLeftText) {
+      this.timeLeftText = text;
+      this.timeLeft.setLines([{ text, size: 0.5 }]);
+    }
   }
 
   private leave(): void {
@@ -438,6 +525,7 @@ export class GameScene implements AppScene {
   private startTimer(): void {
     this.phase = 'question';
     this.session = markQuestionShown(this.session, clock);
+    this.timer = startPlayTimer(this.timer, clock);
     this.useTargets();
   }
 }

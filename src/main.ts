@@ -1,4 +1,5 @@
 import { AudioEngine } from './audio/AudioEngine';
+import { timeLimitFromSeconds } from './core/playTime';
 import { InputSwitch } from './input/InputSwitch';
 import { MouseInput } from './input/MouseInput';
 import { TouchInput } from './input/TouchInput';
@@ -64,7 +65,8 @@ if (detectModality(capabilities) === 'xr') {
   });
 }
 
-const debug = new URLSearchParams(window.location.search).get('debug');
+const params = new URLSearchParams(window.location.search);
+const debug = params.get('debug');
 const fps = new FpsMeter(camera);
 
 // Settings are kept on this device and applied right away whenever they change.
@@ -97,8 +99,11 @@ const scenes = new SceneManager({
     renderer.xr.isPresenting && settings.get().vrShooting === 'immersive' ? 'immersive' : 'simple',
   vrHands: xrInput,
 });
-// Nothing is saved before D7; with ?debug=session every ended session shows in the console.
+// Nothing is saved before D7; with ?debug=session every ended session shows in the console
+// and the game shows the play time left. ?limite=<seconds> shortens the 10 minutes, to test.
 const flow = createFlow(scenes, {
+  timeLimitMs: timeLimitFromSeconds(params.get('limite')),
+  showTimeLeft: debug === 'session',
   onSessionEnd: (session) => {
     if (debug === 'session') {
       console.info('Session ended', session);
