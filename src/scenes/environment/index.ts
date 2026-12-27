@@ -14,6 +14,8 @@ import { clearPath, createPath } from './pathMesh';
 import { createProps } from './props';
 import { createShadowDiscs, spotsUnder } from './shadows';
 import { createSky } from './sky';
+import { createStairsAndPortal, isNearStairs } from './stairs';
+import type { GroundPoint } from './layout';
 import { createTerrain, isOnCliff, useTerraces } from './terrain';
 import { removeCopies } from './instances';
 import { createTrees } from './trees';
@@ -39,8 +41,16 @@ export function createEnvironment(
     hidden.has(part) ? [] : objects;
   useTerraces(!hidden.has('terreno'));
   const random = createSeededRandom(ENVIRONMENT_SEED);
-  // Nothing grows on the rock walls between terraces.
-  const offCliffs = (mesh: InstancedMesh) => removeCopies(clearPath(mesh), isOnCliff);
+  // The newer landmarks: none of them takes random draws, so the older pieces stay put.
+  const landmarks: Landmark[] = [];
+  if (!hidden.has('escaleras')) {
+    const stairs = createStairsAndPortal();
+    landmarks.push({ ...stairs, isNear: isNearStairs });
+  }
+  // Nothing grows on the rock walls between terraces, on the path or on a landmark.
+  const taken = (point: GroundPoint) =>
+    isOnCliff(point) || landmarks.some((landmark) => landmark.isNear?.(point));
+  const offCliffs = (mesh: InstancedMesh) => removeCopies(clearPath(mesh), taken);
   const { sky, sunDirection } = createSky();
   // Same order of random draws as before the living parts, so the old pieces stay put.
   const mountains = createMountains(random);
@@ -72,6 +82,7 @@ export function createEnvironment(
     islands,
     waterfall.mesh,
     clouds,
+    ...landmarks.map((landmark) => landmark.object),
     dragon.object,
     ...createLights(sunDirection),
   );
@@ -94,12 +105,20 @@ export function createEnvironment(
       const seconds = clock(frameSeconds);
       props.setTime(seconds);
       waterfall.update(seconds);
+      landmarks.forEach((landmark) => landmark.update?.(seconds));
       clouds.rotation.y = cloudDrift(seconds);
       dragon.update(seconds);
       // The frozen root skips its children, so the moving parts refresh themselves.
       moving.forEach((part) => part.updateMatrixWorld());
     },
   };
+}
+
+/** A landmark of the scenery: what it draws, what moves in it and the ground it keeps clear. */
+interface Landmark {
+  readonly object: Object3D;
+  update?(seconds: number): void;
+  isNear?(point: GroundPoint): boolean;
 }
 
 function isInside(object: Object3D, ancestor: Object3D): boolean {
