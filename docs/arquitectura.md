@@ -131,9 +131,15 @@ dibuja en cada cuadro del bucle `renderer.setAnimationLoop`, el que exige WebXR.
   la cámara: en RV cubre los dos ojos por igual y nada se mueve, para no marear.
 - Al salir de una escena se liberan sus geometrías, materiales, texturas y luces, y la
   escena cancela sus suscripciones a la entrada.
-- `scenes/flow.ts` define el orden de las pantallas: bienvenida (elige la dificultad),
-  sesión (elige "Sesión 1", "Sesión 2" o "Sesión 3", o "Volver" a la bienvenida), oferta del
-  tutorial, juego y resultados; "Terminar sesión" en la pausa regresa a la bienvenida. Cada sesión que termina,
+- `scenes/flow.ts` define el orden de las pantallas: bienvenida ("Iniciar"), oferta del
+  tutorial ([ADR-0024](adr/0024-configuracion-y-tutorial.md)), dificultad
+  (`DifficultyScene`: "Fácil", "Intermedio" o "Avanzado", o "Volver"), sesión ("Sesión 1",
+  "Sesión 2" o "Sesión 3", o "Volver" a la dificultad), juego y resultados ("Jugar de nuevo"
+  regresa a la dificultad, sin volver a ofrecer el tutorial). En el Quest, el botón "Entrar
+  a realidad virtual" hace de "Iniciar": al entrar a la RV la bienvenida pasa sola a la
+  oferta del tutorial, y dentro de la RV la oferta (con el título arriba) es la primera
+  pantalla: "Volver" desde la dificultad y "Terminar sesión" en la pausa llevan ahí. Fuera de
+  la RV, "Volver" y "Terminar sesión" regresan a la bienvenida. Cada sesión que termina,
   completa o incompleta, se entrega a `onSessionEnd` (con `?debug=session` se muestra en la
   consola; el guardado llega en D7). Cada escena solo conoce sus propias acciones (por ejemplo, `onChooseSession` o
   `onFinish`), no a las demás escenas. La sesión de juego guarda el id de la lista que usó.
@@ -387,17 +393,23 @@ virtual", que se usa antes de ponerse los lentes ([ADR-0018](adr/0018-boton-entr
 - **Bienvenida:** el título "Arquería de multiplicaciones" va en un arco suave, en dorado con
   contorno oscuro (`ui/ArcText.ts`). Un brillo dorado lo recorre cada 4.5 s (efecto de
   shader, sin redibujar la textura) y flota despacio; el arco, el brillo y la flotación son
-  funciones puras con pruebas (`ui/titleMotion.ts`). Debajo, "Elige la dificultad" (o el
+  funciones puras con pruebas (`ui/titleMotion.ts`). Debajo, "¡Prepara tu arco!" (o el
   aviso de RV, en dos líneas) va sin panel, también con `ArcText`: el mismo dorado, el mismo
-  brillo y la misma flotación, en un arco más suave para que se lea bien. Los
-  botones solo dicen "Fácil",
-  "Intermedio" y "Avanzado"; las tablas aparecen abajo, con una transición suave, solo
-  mientras la mira está encima. El engrane abre la configuración.
+  brillo y la misma flotación, en un arco más suave para que se lea bien. Más abajo, un
+  botón "Iniciar". El engrane abre la configuración (`ui/GearSettings.ts`, el mismo engrane
+  y menú en la bienvenida y en la dificultad).
+- **Dificultad** (`DifficultyScene`): "Elige la dificultad" en el mismo dorado en arco,
+  botones que solo dicen "Fácil", "Intermedio" y "Avanzado" (las tablas aparecen abajo, con
+  una transición suave, solo mientras la mira está encima), "Volver" arriba a la izquierda
+  y el engrane arriba a la derecha.
 - **Tutorial** ([ADR-0024](adr/0024-configuracion-y-tutorial.md)): `TutorialScene` ofrece
-  "¿Quieres ver cómo se juega?" antes de cada partida y, si se elige, enseña a mover la mira
+  "¿Quieres ver cómo se juega?", bajo el título, justo después de la bienvenida y antes de
+  la dificultad. No depende de la dificultad (usa sus propias multiplicaciones). Al terminar
+  o al omitirlo se pasa a la dificultad. Si se elige, enseña a mover la mira
   (texto según la entrada en uso: `SceneContext.modality`), a disparar y dos multiplicaciones
   de práctica con la retroalimentación de siempre; en modo inmersivo enseña el arco (tomar la
-  cuerda, jalar, mirar la línea y soltar) y las prácticas se tiran con el arco.
+  cuerda, jalar, mirar la línea y soltar) y las prácticas se tiran con el arco; en la oferta
+  y en "¡Listo!" el arco se oculta y vuelve el rayo, como en los menús del juego.
   "Omitir" siempre está visible. Los pasos
   son una máquina de estados pura (`tutorial/tutorialSteps.ts`); la práctica nunca toca la
   sesión ni mide tiempo.

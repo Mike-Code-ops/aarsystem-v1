@@ -129,13 +129,9 @@ consola del navegador antes de empezar.
 - [ ] A los ~20 s aparece un dragón pequeño, muy lejos y alto, que da una vuelta completa
       alrededor: enfrente pasa por encima del título, sin taparlo. Aparece y desaparece poco
       a poco, nunca de golpe.
-- [ ] Debajo, "Elige la dificultad" en un arco suave, en dorado con contorno oscuro, con el
-      mismo brillo y la misma flotación que el título, sin rectángulo blanco
-      detrás, y tres botones amarillos que solo dicen "Fácil",
-      "Intermedio" y "Avanzado". La palabra "Difícil" no aparece en ningún lado.
-- [ ] Al pasar la mira sobre un botón, el nombre sube un poco y aparecen sus tablas debajo
-      con una transición suave ("Tablas del 2, 5 y 10", "Tablas del 3 y 4" o
-      "Tablas del 6, 7, 8 y 9"); al quitar la mira, desaparecen.
+- [ ] Debajo, "¡Prepara tu arco!" en un arco suave, en dorado con contorno oscuro, con el
+      mismo brillo y la misma flotación que el título, sin rectángulo blanco detrás, y un
+      botón amarillo "Iniciar". No hay botones de dificultad.
 - [ ] Arriba a la derecha hay un engrane amarillo.
 - [ ] La pestaña del navegador muestra el ícono de una diana.
 - [ ] El cursor del sistema no se ve sobre la escena; en su lugar hay una mira circular
@@ -143,6 +139,19 @@ consola del navegador antes de empezar.
 - [ ] Al pasar la mira sobre un botón, se aclara y crece un poco; al salir, vuelve a la
       normalidad.
 - [ ] Un clic fuera de los botones no hace nada.
+- [ ] Un clic en "Iniciar" muestra, bajo el título, "¿Quieres ver cómo se juega?" con
+      "Ver tutorial" y "Omitir". "Omitir" abre la pantalla de dificultad.
+
+**Dificultad**
+
+- [ ] Arriba, "Elige la dificultad" en el mismo dorado en arco; debajo, tres botones
+      amarillos que solo dicen "Fácil", "Intermedio" y "Avanzado". La palabra "Difícil" no
+      aparece en ningún lado.
+- [ ] Al pasar la mira sobre un botón, el nombre sube un poco y aparecen sus tablas debajo
+      con una transición suave ("Tablas del 2, 5 y 10", "Tablas del 3 y 4" o
+      "Tablas del 6, 7, 8 y 9"); al quitar la mira, desaparecen.
+- [ ] Arriba a la izquierda, "Volver" regresa a la bienvenida; arriba a la derecha, el
+      engrane abre la configuración.
 - [ ] Un clic en un botón abre la pantalla de sesión de esa dificultad.
 
 **Sesión**
@@ -150,24 +159,24 @@ consola del navegador antes de empezar.
 - [ ] El panel muestra el nombre de la dificultad, sus tablas y "Elige la sesión". Debajo
       hay tres botones, "Sesión 1", "Sesión 2" y "Sesión 3", y un botón "Volver".
 - [ ] El clic que eligió la dificultad no eligió también una sesión.
-- [ ] "Volver" regresa a la bienvenida, sin elegir nada por sí solo.
-- [ ] Un clic en una sesión muestra "¿Quieres ver cómo se juega?" con "Ver tutorial" y
-      "Omitir". "Omitir" abre el juego con la lista de esa sesión.
+- [ ] "Volver" regresa a la dificultad, sin elegir nada por sí solo.
+- [ ] Un clic en una sesión abre el juego con la lista de esa sesión. Ya no aparece
+      "¿Quieres ver cómo se juega?" aquí.
 
 **Tutorial**
 
-- [ ] "Ver tutorial": arriba se lee "Mueve el mouse para mover la mira." y en medio hay una
+- [ ] Desde la bienvenida, "Iniciar" y luego "Ver tutorial": arriba se lee "Mueve el mouse para mover la mira." y en medio hay una
       diana que dice "¡Aquí!". "Omitir" se ve arriba a la derecha en todos los pasos.
 - [ ] Al dejar la mira un momento sobre la diana, el texto cambia a "¡Muy bien! Ahora haz
       clic para disparar a la diana."
 - [ ] Al disparar sale la flecha, la diana salta, sale confeti y pasa a "Práctica 1 de 2"
       con 2 × 2 y cuatro dianas (2, 4, 6, 8). Acertar muestra "¡Muy bien!"; fallar muestra
       "¡Casi! ..." con la correcta en verde, como en el juego.
-- [ ] Después de la práctica 2 (5 × 2) aparece "¡Listo! Ahora empieza el juego." con
-      "¡A jugar!". Al pulsarlo empieza el juego en "Pregunta 1 de 10".
+- [ ] Después de la práctica 2 (5 × 2) aparece "¡Listo! Ahora elige la dificultad." con
+      "¡A jugar!". Al pulsarlo se abre la pantalla de dificultad.
 - [ ] Con `?debug=session`, la sesión que se juega después no incluye las respuestas de la
       práctica (10 respuestas al terminar, ni una más).
-- [ ] "Omitir" en cualquier paso del tutorial lleva directo al juego.
+- [ ] "Omitir" en cualquier paso del tutorial lleva a la dificultad.
 
 **Juego (repetir con cada dificultad y sesión)**
 
@@ -267,8 +276,8 @@ Abre el juego con `?debug=session` al final de la dirección (por ejemplo
 
 - [ ] Se ve "¡Buen trabajo!" y "Aciertos: N de 10", donde N coincide con las respuestas
       correctas que diste.
-- [ ] Un clic en "Jugar de nuevo" regresa a la bienvenida para elegir dificultad; ese clic
-      no elige ninguna dificultad por sí solo.
+- [ ] Un clic en "Jugar de nuevo" lleva directo a la dificultad, sin volver a ofrecer el
+      tutorial; ese clic no elige ninguna dificultad por sí solo.
 
 **Toda la sesión**
 
@@ -315,14 +324,16 @@ Abre el juego con `?debug=session` al final de la dirección (por ejemplo
 
 - [ ] **Vertical:** con el celular en vertical se ve un panel "Gira tu celular" sobre el
       cielo y no hay controles. Tocar la pantalla no hace nada.
-- [ ] **Horizontal:** al girar se ve la bienvenida completa (título y los tres botones) con
-      el botón amarillo "Disparar" abajo a la izquierda y el joystick abajo a la derecha.
+- [ ] **Horizontal:** al girar se ve la bienvenida completa (título, "¡Prepara tu arco!" e
+      "Iniciar") con el botón amarillo "Disparar" abajo a la izquierda y el joystick abajo a
+      la derecha.
 - [ ] La mira empieza en el centro. Al mover el joystick, la mira se mueve en esa
       dirección: más rápido cuanto más se inclina, y se detiene al soltarlo.
 - [ ] La mira no sale de la pantalla aunque se empuje el joystick contra un borde.
 - [ ] Al pasar la mira sobre un botón, el botón se aclara y crece un poco.
-- [ ] Al tocar "Disparar" con la mira sobre un botón de dificultad, aparece la pantalla de
-      sesión; al tocarlo sobre "Sesión 1", empieza el juego. Tocar "Disparar" con la mira en
+- [ ] Al tocar "Disparar" sobre "Iniciar" aparece la oferta del tutorial; sobre "Omitir",
+      la dificultad; sobre un botón de dificultad, la pantalla de sesión; sobre "Sesión 1",
+      empieza el juego. Tocar "Disparar" con la mira en
       el cielo no hace nada.
 - [ ] El toque que eligió la sesión no contó como respuesta: el contador dice
       "Pregunta 1 de 10".
@@ -344,7 +355,7 @@ Abre el juego con `?debug=session` al final de la dirección (por ejemplo
 - [ ] Con el primer toque empieza la música y suenan los efectos (si el iPhone tiene el
       interruptor de silencio activado, puede que no suene: desactívalo para probar).
 - [ ] Se pueden jugar las 10 preguntas y llegar a "¡Buen trabajo!" con los aciertos.
-- [ ] "Jugar de nuevo" regresa a la bienvenida.
+- [ ] "Jugar de nuevo" lleva a la dificultad.
 - [ ] Mover el joystick y disparar al mismo tiempo (dos dedos) funciona.
 - [ ] En ningún momento la página hace scroll, zoom, selecciona texto ni abre un menú al
       dejar el dedo presionado.
@@ -376,10 +387,16 @@ Abre el juego con `?debug=session` al final de la dirección (por ejemplo
 - [ ] Fuera de la RV, apuntar con el control al panel o a donde estaban los botones y jalar
       el gatillo no hace nada: no se puede elegir dificultad ni jugar.
 - [ ] Al pulsar "Entrar a realidad virtual" se entra a los lentes sin errores. El botón HTML
-      no se ve dentro, y el panel ya dice "Elige la dificultad" con los botones "Fácil",
-      "Intermedio" y "Avanzado".
-- [ ] Al elegir una dificultad aparece la pantalla de sesión; "Volver" regresa y "Sesión 2"
-      abre el juego con la lista de esa sesión (ver la tabla de primeras preguntas).
+      no se ve dentro, y aparece directamente "¿Quieres ver cómo se juega?" bajo el título,
+      sin otro botón "Iniciar". En modo inmersivo no se ve el arco en esta pantalla, solo el
+      rayo.
+- [ ] "Omitir" abre "Elige la dificultad" con "Fácil", "Intermedio" y "Avanzado". "Volver"
+      regresa a la oferta del tutorial (no a la bienvenida).
+- [ ] Al elegir una dificultad aparece la pantalla de sesión; "Volver" regresa a la
+      dificultad y "Sesión 2" abre el juego con la lista de esa sesión (ver la tabla de
+      primeras preguntas). Ya no aparece la oferta del tutorial aquí.
+- [ ] En la pausa, "Terminar sesión" y "Sí, salir" llevan a la oferta del tutorial, dentro
+      de la RV.
 - [ ] Dentro de la RV, las dianas quedan a la altura de los ojos y el panel un poco más
       arriba, de frente. Funciona igual de pie y sentado.
 - [ ] De cada control sale una línea blanca, y en el punto donde pega el rayo se ve la mira.
@@ -397,11 +414,12 @@ Abre el juego con `?debug=session` al final de la dirección (por ejemplo
 - [ ] Al fallar a propósito: la diana correcta brilla en verde, la elegida no cambia y el
       panel dice "¡Casi! a × b = c". Nada rojo ni "incorrecto".
 - [ ] Se juegan las 10 preguntas y se llega a "¡Buen trabajo!" con los aciertos.
-- [ ] "Jugar de nuevo" regresa a la bienvenida, dentro de la RV.
+- [ ] "Jugar de nuevo" lleva a la dificultad, dentro de la RV, sin volver a ofrecer el
+      tutorial.
 - [ ] **Pausa:** en una partida, apunta a "Pausa" (arriba a la derecha) y jala el gatillo;
       aparece el menú. "Seguir jugando" sigue en la misma pregunta; "Configuración" abre las
-      opciones y "Volver" regresa; "Terminar sesión" y "Sí, salir" regresan a la bienvenida
-      dentro de la RV.
+      opciones y "Volver" regresa; "Terminar sesión" y "Sí, salir" regresan a la oferta del
+      tutorial dentro de la RV.
 - [ ] **Arco inmersivo (con "Tiro en RV: Inmersivo", el valor por defecto):**
   - [ ] Con "Mano en RV: Derecha", al empezar una partida aparece un arco en la mano
         izquierda. Durante las preguntas no hay rayo ni mira; en los menús, sí.
@@ -423,7 +441,7 @@ Abre el juego con `?debug=session` al final de la dirección (por ejemplo
         cierra el menú y regresa al juego.
   - [ ] En la configuración de la pausa elige "Tiro en RV: Simple": aparece "Para cambiar de
         modo, la sesión va a terminar.". "Cancelar" deja Inmersivo; "Terminar y cambiar"
-        vuelve a la bienvenida y la siguiente partida es en simple.
+        vuelve a la oferta del tutorial (ya en simple) y la siguiente partida es en simple.
   - [ ] Sin controles (con las manos), dispara al botón "Pausa": se abre la pausa con el rayo.
   - [ ] Cambia a "Mano en RV: Izquierda": el arco pasa a la mano derecha y la izquierda
         jala la cuerda.

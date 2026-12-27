@@ -28,14 +28,19 @@ tutorial no debe contaminar los datos: la práctica no se registra ni cuenta tie
 
 **Tutorial**
 
-- Después de elegir dificultad y sesión aparece "¿Quieres ver cómo se juega?" con
-  "Ver tutorial" y "Omitir". Por ahora se ofrece antes de cada partida; cuando exista la
-  selección del niño (pantalla del investigador), se ofrecerá solo la primera vez de cada
-  niño.
+- "¿Quieres ver cómo se juega?", con "Ver tutorial" y "Omitir", aparece justo después de la
+  bienvenida ("Iniciar"; en el Quest, al entrar a la RV) y antes de elegir la dificultad.
+  Al terminar o al omitirlo se pasa a la dificultad; "Jugar de nuevo" no lo vuelve a
+  ofrecer. Cuando exista la selección del niño (pantalla del investigador), se ofrecerá
+  solo la primera vez de cada niño, en este mismo punto del flujo.
+- Actualización del 3 dic 2026: al principio el tutorial se ofrecía después de elegir
+  dificultad y sesión. Se movió a después de la bienvenida por petición del director de
+  tesis, para que el niño aprenda a jugar antes de cualquier otra elección. El tutorial no
+  depende de la dificultad elegida.
 - Pasos cortos para niños de 8 a 9 años: mover la mira (con el texto de la entrada en uso:
   mouse, joystick o control, y en RV la mención de las manos), disparar a una diana de
   práctica, dos multiplicaciones fáciles con la retroalimentación de siempre y
-  "¡Listo! Ahora empieza el juego". "Omitir" se ve en todo momento.
+  "¡Listo! Ahora elige la dificultad". "Omitir" se ve en todo momento.
 - La práctica nunca toca la sesión de juego: no se registra ni mide tiempo. Los pasos son una
   máquina de estados pura con pruebas (`scenes/tutorial/tutorialSteps.ts`).
 
@@ -53,6 +58,6 @@ tutorial no debe contaminar los datos: la práctica no se registra ni cuenta tie
 
 - Cada dispositivo recuerda sus opciones; borrar los datos del navegador las regresa a los
   valores por defecto.
-- El tutorial agrega unos segundos antes de cada partida, que se pueden omitir.
+- El tutorial agrega unos segundos al empezar, que se pueden omitir.
 - El volumen de cada canal se mezcla en el motor de audio, así que "8 de 10" suena como los
   volúmenes de antes ([ADR-0022](0022-audio-generado-con-codigo.md)).
