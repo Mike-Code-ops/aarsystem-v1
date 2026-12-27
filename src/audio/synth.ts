@@ -35,6 +35,38 @@ export function tone(context: AudioContext, output: AudioNode, options: ToneOpti
   oscillator.stop(start + duration + 0.05);
 }
 
+export interface TrillOptions {
+  readonly frequency: number;
+  /** How fast and how far the pitch warbles. */
+  readonly trillHz: number;
+  readonly trillDepth: number;
+  readonly start: number;
+  readonly duration: number;
+  readonly volume: number;
+}
+
+/** A held note that warbles fast, like the little ball inside a referee's whistle. */
+export function trill(context: AudioContext, output: AudioNode, options: TrillOptions): void {
+  const { frequency, trillHz, trillDepth, start, duration, volume } = options;
+  const oscillator = context.createOscillator();
+  oscillator.frequency.setValueAtTime(frequency, start);
+  const wobble = context.createOscillator();
+  wobble.frequency.setValueAtTime(trillHz, start);
+  const depth = context.createGain();
+  depth.gain.setValueAtTime(trillDepth, start);
+  wobble.connect(depth).connect(oscillator.frequency);
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+  gain.gain.setValueAtTime(volume, start + duration - 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  oscillator.connect(gain).connect(output);
+  for (const source of [oscillator, wobble]) {
+    source.start(start);
+    source.stop(start + duration + 0.05);
+  }
+}
+
 export interface NoiseOptions {
   readonly start: number;
   readonly duration: number;

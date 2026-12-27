@@ -1,5 +1,5 @@
 import { midiToFrequency } from './musicScore';
-import { noise, tone } from './synth';
+import { noise, tone, trill } from './synth';
 import type { SoundName } from './types';
 
 type Effect = (context: AudioContext, output: AudioNode, noiseBuffer: AudioBuffer) => void;
@@ -98,6 +98,31 @@ const EFFECTS: Record<SoundName, Effect> = {
       start: context.currentTime,
       duration: 0.04,
       volume: 0.035,
+    });
+  },
+  // A referee's whistle, short and then long: the end of the time, cheerful like a game.
+  whistle: (context, output, buffer) => {
+    const t = context.currentTime;
+    [
+      { start: t, duration: 0.22 },
+      { start: t + 0.32, duration: 0.75 },
+    ].forEach(({ start, duration }) => {
+      trill(context, output, {
+        frequency: 2700,
+        trillHz: 32,
+        trillDepth: 160,
+        start,
+        duration,
+        volume: 0.13,
+      });
+      noise(context, output, buffer, {
+        start,
+        duration,
+        volume: 0.05,
+        filter: 'bandpass',
+        frequency: 2700,
+        attack: 0.02,
+      });
     });
   },
   transition: (context, output, buffer) => {

@@ -1,5 +1,6 @@
 /** Every sound effect of the game. None of them sounds like an error. */
-export type SoundName = 'shoot' | 'hit' | 'correct' | 'almost' | 'click' | 'hover' | 'transition';
+export type SoundName =
+  'shoot' | 'hit' | 'correct' | 'almost' | 'click' | 'hover' | 'transition' | 'whistle';
 
 /** What the scenes use to make sounds; they never touch the Web Audio API themselves. */
 export interface SoundEffects {
