@@ -1,6 +1,11 @@
 import type { InstancedMesh } from 'three';
 import type { RandomFn } from '../../core/types';
-import { AUTUMN_CROWN_MAX, AUTUMN_CROWN_RADIUS, createAutumnTrees } from './autumnTrees';
+import {
+  AUTUMN_CROWN_MAX,
+  AUTUMN_CROWN_RADIUS,
+  createAutumnTrees,
+  createValleyTrees,
+} from './autumnTrees';
 import { removeCopies } from './instances';
 import type { GroundPoint } from './layout';
 import { TREE_CROWN_RADII, createTrees } from './trees';
@@ -12,6 +17,14 @@ export interface ForestOptions {
   readonly clear: (mesh: InstancedMesh) => InstancedMesh;
   /** Where autumn trees are never placed; without it there are none (`?ocultar=arboles`). */
   readonly autumnAvoid?: (point: GroundPoint) => boolean;
+  /**
+   * The valley ahead (`?ocultar=lago` leaves it out): the trees of before give way there to
+   * a calm autumn forest, never placed where `avoid` says.
+   */
+  readonly valley?: {
+    readonly isIn: (point: GroundPoint) => boolean;
+    readonly avoid: (point: GroundPoint) => boolean;
+  };
 }
 
 /** One instanced mesh per kind of tree, with the crown radius of each copy at size 1. */
@@ -32,16 +45,22 @@ interface Crown {
  * trees are only placed where they have room.
  */
 export function createForest(random: RandomFn, options: ForestOptions): Forest {
-  const meshes = createTrees(random, options.avoid).map(options.clear);
+  const { autumnAvoid, valley } = options;
+  const meshes = createTrees(random, options.avoid)
+    .map(options.clear)
+    .map((mesh) => (valley ? removeCopies(mesh, valley.isIn) : mesh));
   const crownRadii: number[] = [...TREE_CROWN_RADII];
   const crowns = spaceOut(meshes, crownRadii);
-  const { autumnAvoid } = options;
+  const crowded = ({ x, z }: GroundPoint) =>
+    crowns.some((crown) => Math.hypot(crown.x - x, crown.z - z) < crown.radius + AUTUMN_CROWN_MAX);
   if (autumnAvoid) {
-    const crowded = ({ x, z }: GroundPoint) =>
-      crowns.some(
-        (crown) => Math.hypot(crown.x - x, crown.z - z) < crown.radius + AUTUMN_CROWN_MAX,
-      );
-    meshes.push(createAutumnTrees((point) => autumnAvoid(point) || crowded(point)));
+    const autumn = createAutumnTrees((point) => autumnAvoid(point) || crowded(point));
+    meshes.push(autumn);
+    crownRadii.push(AUTUMN_CROWN_RADIUS);
+    crowns.push(...spaceOut([autumn], [AUTUMN_CROWN_RADIUS]));
+  }
+  if (valley) {
+    meshes.push(createValleyTrees((point) => valley.avoid(point) || crowded(point)));
     crownRadii.push(AUTUMN_CROWN_RADIUS);
   }
   return { meshes, crownRadii };

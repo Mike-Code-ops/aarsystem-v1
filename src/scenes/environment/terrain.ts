@@ -7,7 +7,15 @@ import {
   Vector3,
 } from 'three';
 import { ENVIRONMENT_COLORS } from './colors';
-import { CASTLE_POSITION, type GroundPoint, LOOKOUT, angleFromFront, flatness } from './layout';
+import {
+  CASTLE_POSITION,
+  type GroundPoint,
+  LOOKOUT,
+  angleFromFront,
+  flatness,
+  lakeReach,
+  valleyWeight,
+} from './layout';
 import { lowPolyMaterial, noise3 } from './lowPoly';
 import { heightShade } from './motion';
 import { PATH_HALF_WIDTH, PATH_LINE, distanceToLine } from './path';
@@ -29,12 +37,21 @@ const ROCK_NORMAL_Y = 0.8;
 /** How far the ground drops behind the lookout railing, and over how many meters. */
 const LOOKOUT_DROP = TERRACE_STEP;
 const LOOKOUT_SLOPE = 7;
+/** The lake: its water lies this far under the valley floor, and its bottom deeper still. */
+export const WATER_LEVEL = -TERRACE_STEP - 0.55;
+const LAKE_BOTTOM = -TERRACE_STEP - 1.3;
 
 let terraced = true;
+let withValley = true;
 
 /** Terraces on (the default) or the plain rolling ground of before (`?ocultar=terreno`). */
 export function useTerraces(on: boolean): void {
   terraced = on;
+}
+
+/** The valley with the lake ahead (the default), or the lowland of before (`?ocultar=lago`). */
+export function useValley(on: boolean): void {
+  withValley = on;
 }
 
 /**
@@ -53,6 +70,9 @@ export function terrainHeight(x: number, z: number): number {
   }
   let height = terrace(levelField(x, z) * shape);
   height += (Math.min(height, lookoutDrop(x, z)) - height) * lookout;
+  if (withValley) {
+    height += (valleyFloor(x, z) - height) * valleyWeight({ x, z });
+  }
   height += (pathLevel(x, z) - height) * pathWeight(x, z);
   const pad = 1 - smoothstep(CASTLE_PAD_RADIUS, CASTLE_PAD_RADIUS + 8, toCastle(x, z));
   return height + (castleLevel() - height) * pad;
@@ -61,6 +81,13 @@ export function terrainHeight(x: number, z: number): number {
 /** Behind the lookout railing the ground falls at least a whole terrace, in a rocky slope. */
 function lookoutDrop(x: number, z: number): number {
   return -LOOKOUT_DROP * smoothstep(LOOKOUT.edge, LOOKOUT.edge + LOOKOUT_SLOPE, Math.hypot(x, z));
+}
+
+/** One terrace down from the lookout, and down to the lake's bottom inside its edge. */
+function valleyFloor(x: number, z: number): number {
+  const floor = lookoutDrop(x, z);
+  const lake = 1 - smoothstep(0.7, 1.05, lakeReach({ x, z }));
+  return floor + (LAKE_BOTTOM - floor) * lake;
 }
 
 /** 1 just behind the railing, fading out past its ends and farther away. */
@@ -138,6 +165,7 @@ function paintGround(geometry: BufferGeometry): void {
   const greens = ENVIRONMENT_COLORS.grass.map((hex) => new Color(hex));
   const rocks = ENVIRONMENT_COLORS.cliff.map((hex) => new Color(hex));
   const soft = new Color(ENVIRONMENT_COLORS.softGrass);
+  const shore = new Color(ENVIRONMENT_COLORS.shore);
   const color = new Color();
   const a = new Vector3();
   const b = new Vector3();
@@ -152,7 +180,9 @@ function paintGround(geometry: BufferGeometry): void {
     const y = (a.y + b.y + c.y) / 3;
     const z = (a.z + b.z + c.z) / 3;
     const pick = noise3(x * 0.08, 7.3, z * 0.08) * 0.5 + 0.5;
-    if (Math.abs(normal.y) < ROCK_NORMAL_Y) {
+    if (withValley && isShore(x, y, z)) {
+      color.copy(shore).multiplyScalar(0.92 + pick * 0.12);
+    } else if (Math.abs(normal.y) < ROCK_NORMAL_Y) {
       // Bands of rock in a few warm greys.
       color.copy(rocks[Math.abs(Math.floor(y / 1.1 + pick * 2)) % rocks.length]);
     } else {
@@ -168,6 +198,11 @@ function paintGround(geometry: BufferGeometry): void {
     }
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+}
+
+/** Sand and pebbles around the lake, from under the water to a little above it. */
+function isShore(x: number, y: number, z: number): boolean {
+  return y < WATER_LEVEL + 0.5 && lakeReach({ x, z }) < 1.15;
 }
 
 /** 1 in the wedge of ground seen behind the targets, fading out to the sides. */

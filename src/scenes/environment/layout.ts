@@ -1,4 +1,5 @@
 import type { RandomFn } from '../../core/types';
+import { EYE_HEIGHT } from '../viewport';
 
 /** A point on the ground (y is the height, given by the terrain). */
 export interface GroundPoint {
@@ -18,6 +19,42 @@ export const CASTLE_POSITION: GroundPoint = { x: -66, z: -63 };
  * Close enough that, from the eyes, the railing always shows below the targets.
  */
 export const LOOKOUT = { radius: 8.2, halfAngleDeg: 60, edge: 9.2 } as const;
+
+/**
+ * Lowest edge of the targets seen from the eyes, in degrees (negative is below level): the
+ * middle targets, 5.1 m away, with their 0.6 m faces grown to 1.1 times.
+ */
+export const TARGETS_BOTTOM_DEG = (Math.atan2(-0.6 * 1.1, Math.hypot(0.9, 5)) * 180) / Math.PI;
+
+/** Degrees above (or below, negative) level of a point `height` high, `distance` away. */
+export function sightElevation(distance: number, height: number): number {
+  return (Math.atan2(height - EYE_HEIGHT, distance) * 180) / Math.PI;
+}
+
+/** The lake in the valley ahead: an ellipse (center and half-widths, in meters). */
+export const LAKE = { x: 0, z: -60, radiusX: 26, radiusZ: 16 } as const;
+
+/** 0 at the middle of the lake, 1 on its edge, more outside it. */
+export function lakeReach({ x, z }: GroundPoint): number {
+  return Math.hypot((x - LAKE.x) / LAKE.radiusX, (z - LAKE.z) / LAKE.radiusZ);
+}
+
+/**
+ * The valley ahead, past the lookout: 1 in the middle, fading out to the sides and far away.
+ */
+export function valleyWeight({ x, z }: GroundPoint): number {
+  const distance = Math.hypot(x, z);
+  if (z >= 0 || distance <= LOOKOUT.edge) {
+    return 0;
+  }
+  const angle = angleFromFront({ x, z });
+  return (1 - smooth(38, 56, angle)) * (1 - smooth(84, 100, distance));
+}
+
+function smooth(edge0: number, edge1: number, value: number): number {
+  const t = Math.min(Math.max((value - edge0) / (edge1 - edge0), 0), 1);
+  return t * t * (3 - 2 * t);
+}
 
 /** Degrees between straight ahead and the direction of a point, on either side (0 to 180). */
 export function angleFromFront({ x, z }: GroundPoint): number {

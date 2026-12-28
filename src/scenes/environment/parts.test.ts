@@ -16,7 +16,7 @@ describe('hiddenParts', () => {
   });
 
   it('knows the parts added after the first scenery', () => {
-    expect([...hiddenParts('?ocultar=Mirador')]).toEqual(['mirador']);
+    expect([...hiddenParts('?ocultar=Mirador,lago')]).toEqual(['mirador', 'lago']);
   });
 
   it('ignores upper case, accents, spaces and unknown names', () => {

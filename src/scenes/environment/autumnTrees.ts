@@ -8,12 +8,14 @@ import {
 } from 'three';
 import { createSeededRandom } from '../../core/random';
 import { ENVIRONMENT_COLORS as C } from './colors';
-import { type GroundPoint, angleFromFront, scatter } from './layout';
+import { type GroundPoint, angleFromFront, lakeReach, scatter, valleyWeight } from './layout';
 import { merge, piece, roughen } from './lowPoly';
 import { plant } from './trees';
 
-/** Their own seed, so the trees of before keep exactly their places. */
+/** Their own seeds, so the trees of before keep exactly their places. */
 const AUTUMN_SEED = 2611;
+const VALLEY_SEED = 7043;
+const VALLEY_COUNT = 46;
 const COUNT = 80;
 const SIZE: [number, number] = [0.9, 1.4];
 /** How far the wide crown spreads around the trunk at size 1, and at the biggest size. */
@@ -54,6 +56,27 @@ export function createAutumnTrees(avoid: (point: GroundPoint) => boolean): Insta
   const mesh = plant(autumnTreeGeometry(), points, random, SIZE);
   mesh.name = 'autumn-trees';
   const leaves = C.autumn.map((hex) => new Color(hex));
+  points.forEach((_, index) => mesh.setColorAt(index, leaves[index % leaves.length]));
+  return mesh;
+}
+
+/**
+ * A calm autumn forest down in the valley ahead, around the lake: the same wide trees in
+ * muted ochres, so they stay quiet behind the targets.
+ */
+export function createValleyTrees(avoid: (point: GroundPoint) => boolean): InstancedMesh {
+  const random = createSeededRandom(VALLEY_SEED);
+  const points = scatter({
+    count: VALLEY_COUNT,
+    random,
+    minRadius: 38,
+    maxRadius: 96,
+    accept: (point) => !avoid(point) && valleyWeight(point) > 0.6 && lakeReach(point) < 1.8,
+    spacing: AUTUMN_CROWN_MAX * 2,
+  });
+  const mesh = plant(autumnTreeGeometry(), points, random, SIZE);
+  mesh.name = 'valley-trees';
+  const leaves = C.autumnMuted.map((hex) => new Color(hex));
   points.forEach((_, index) => mesh.setColorAt(index, leaves[index % leaves.length]));
   return mesh;
 }

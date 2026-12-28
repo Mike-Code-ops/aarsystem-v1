@@ -27,6 +27,12 @@ export const ENVIRONMENT_COLORS = {
   gate: 0x5a3e2b,
   gateLight: 0xffcf7a,
   moat: 0x4f86b8,
+  // The lake: deep water and the sky it reflects, with a sandy shore, all soft.
+  lakeDeep: 0x3f6f8c,
+  lakeSky: 0xcfe2ee,
+  shore: 0xc9bd98,
+  // Autumn crowns down in the valley, muted so they stay calm behind the targets.
+  autumnMuted: [0xd6b677, 0xc9a472, 0xbcae7c, 0xb3a072],
   chain: 0x4d4d55,
   statue: [0xc2bcad, 0x9e9888],
   banner: [0xffc83d, 0x3a6fd8],

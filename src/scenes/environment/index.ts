@@ -11,6 +11,7 @@ import { createDragon } from './dragon';
 import { createForest } from './forest';
 import { ISLANDS, createIslands } from './islands';
 import { createLights } from './lighting';
+import { createLake, isNearLake } from './lake';
 import { createLookout, isNearLookout } from './lookout';
 import { createMountains } from './mountains';
 import { cloudDrift, steadyClock } from './motion';
@@ -22,8 +23,8 @@ import { createShadowDiscs, spotsUnder } from './shadows';
 import { createSky } from './sky';
 import { createStairsAndPortal, isNearStairs } from './stairs';
 import { createStatues, isNearStatue } from './statues';
-import type { GroundPoint } from './layout';
-import { createTerrain, isOnCliff, useTerraces } from './terrain';
+import { type GroundPoint, valleyWeight } from './layout';
+import { createTerrain, isOnCliff, useTerraces, useValley } from './terrain';
 import { removeCopies } from './instances';
 import { createWaterfall } from './waterfall';
 
@@ -31,8 +32,8 @@ import { createWaterfall } from './waterfall';
 export const ENVIRONMENT_SEED = 3110;
 const FOG_NEAR = 45;
 const FOG_FAR = 190;
-// Shadow radius per unit of scale: each kind of tree (pine, round, tall pine, autumn) and rocks.
-const SHADOW_RADIUS = { trees: [1.5, 1.6, 1.2, 2.2], rocks: 0.7 };
+// Shadow radius per unit of scale: each kind of tree (pine, round, tall pine, autumn, valley) and rocks.
+const SHADOW_RADIUS = { trees: [1.5, 1.6, 1.2, 2.2, 2.2], rocks: 0.7 };
 
 /**
  * Builds the whole fantasy scenery once. Every piece comes from its own module and can be
@@ -46,6 +47,7 @@ export function createEnvironment(
   const shown = (part: SceneryPart, objects: Object3D[]): Object3D[] =>
     hidden.has(part) ? [] : objects;
   useTerraces(!hidden.has('terreno'));
+  useValley(!hidden.has('lago'));
   const random = createSeededRandom(ENVIRONMENT_SEED);
   // The newer landmarks: none of them takes random draws, so the older pieces stay put.
   const landmarks: Landmark[] = [];
@@ -55,6 +57,9 @@ export function createEnvironment(
   }
   if (!hidden.has('mirador')) {
     landmarks.push({ object: createLookout(), isNear: isNearLookout });
+  }
+  if (!hidden.has('lago')) {
+    landmarks.push({ ...createLake(), isNear: isNearLake });
   }
   if (!hidden.has('estatuas')) {
     landmarks.push({ object: createStatues(), isNear: isNearStatue });
@@ -84,6 +89,12 @@ export function createEnvironment(
     autumnAvoid: hidden.has('arboles')
       ? undefined
       : (point) => isNearCastle(point) || isNearPath(point) || taken(point),
+    valley: hidden.has('lago')
+      ? undefined
+      : {
+          isIn: (point) => valleyWeight(point) > 0.3,
+          avoid: (point) => isNearCastle(point) || isNearPath(point) || taken(point),
+        },
   });
   const props = createProps(random, isNearCastle);
   props.meshes.forEach(offCliffs);

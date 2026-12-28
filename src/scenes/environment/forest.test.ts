@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createSeededRandom } from '../../core/random';
 import { isNearCastle } from './castle';
 import { createForest } from './forest';
+import { isNearLake } from './lake';
+import { valleyWeight } from './layout';
 import { ENVIRONMENT_SEED } from './index';
 import { createMountains } from './mountains';
 import { isNearPath } from './path';
@@ -15,6 +17,10 @@ function forest() {
     avoid: isNearCastle,
     clear: (mesh) => mesh,
     autumnAvoid: (point) => isNearCastle(point) || isNearPath(point),
+    valley: {
+      isIn: (point) => valleyWeight(point) > 0.3,
+      avoid: (point) => isNearCastle(point) || isNearPath(point) || isNearLake(point),
+    },
   });
 }
 
@@ -35,7 +41,7 @@ function crowns(meshes: readonly InstancedMesh[], radii: readonly number[]) {
 describe('createForest', () => {
   it('declares a crown radius that covers every kind of tree', () => {
     const { meshes, crownRadii } = forest();
-    expect(meshes).toHaveLength(4);
+    expect(meshes).toHaveLength(5);
     meshes.forEach((mesh, kind) => {
       const position = mesh.geometry.getAttribute('position');
       let widest = 0;
@@ -47,7 +53,7 @@ describe('createForest', () => {
     });
   });
 
-  it('never lets two crowns overlap, old and autumn trees alike', () => {
+  it('never lets two crowns overlap, old, autumn and valley trees alike', () => {
     const { meshes, crownRadii } = forest();
     const all = crowns(meshes, crownRadii);
     expect(all.length).toBeGreaterThan(200);
@@ -57,6 +63,17 @@ describe('createForest', () => {
         expect(gap).toBeGreaterThanOrEqual(all[a].radius + all[b].radius);
       }
     }
+  });
+
+  it('puts only the calm valley trees in the valley, all clear of the lake', () => {
+    const { meshes, crownRadii } = forest();
+    const [old, valley] = [meshes.slice(0, 3), meshes[4]];
+    crowns(old, crownRadii).forEach((crown) =>
+      expect(valleyWeight(crown)).toBeLessThanOrEqual(0.3),
+    );
+    const placed = crowns([valley], [crownRadii[4]]);
+    expect(placed.length).toBeGreaterThan(20);
+    placed.forEach((crown) => expect(isNearLake(crown)).toBe(false));
   });
 
   it('leaves the autumn trees out when they are hidden', () => {
