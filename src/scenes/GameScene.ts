@@ -38,6 +38,7 @@ import { PopIn } from './ui/PopIn';
 import { SettingsMenu } from './ui/SettingsMenu';
 import { TextPanel, type TextLine } from './ui/TextPanel';
 import { TimeUpBanner } from './ui/TimeUpBanner';
+import { groundHeight } from './environment/terrain';
 
 const TARGET_X = [-2.7, -0.9, 0.9, 2.7];
 const TARGET_DISTANCE = 5;
@@ -316,7 +317,7 @@ export class GameScene implements AppScene {
    * moment of the shot); "Pausa" opens the pause; the grass is a miss that does not answer.
    */
   private release({ start, velocity }: BowShot): void {
-    const end = simulateFlight(start, velocity, this.discs);
+    const end = simulateFlight(start, velocity, this.discs, groundHeight);
     const landing = landingPoint(end, this.discs);
     const path = flightPath(start, velocity, end, landing);
     const fly = (onArrive: () => void) => this.arrow.fly(path, end.time, onArrive);

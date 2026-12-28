@@ -28,13 +28,14 @@ export function positionAt(start: Point3, velocity: Point3, seconds: number): Po
 
 /**
  * Follows the arrow until it crosses a disc (or passes close enough to one) or reaches the
- * ground. When it passes near several, the closest center wins.
+ * ground. When it passes near several, the closest center wins. The ground is flat at 0
+ * unless `groundAt` says it is lower there (past the lookout, the arrow falls to the valley).
  */
 export function simulateFlight(
   start: Point3,
   velocity: Point3,
   discs: readonly Disc[],
-  groundY = 0,
+  groundAt: (x: number, z: number) => number = () => 0,
 ): FlightEnd {
   let previous = start;
   for (let time = STEP; time <= MAX_SECONDS; time += STEP) {
@@ -43,6 +44,8 @@ export function simulateFlight(
     if (hit) {
       return hit;
     }
+    // The ground is only looked up once the arrow is low, so a flight stays cheap.
+    const groundY = current.y <= 0 ? Math.min(groundAt(current.x, current.z), 0) : 0;
     if (current.y <= groundY) {
       const fraction = (previous.y - groundY) / (previous.y - current.y);
       return {
@@ -53,6 +56,7 @@ export function simulateFlight(
     }
     previous = current;
   }
+  const groundY = Math.min(groundAt(previous.x, previous.z), 0);
   return { kind: 'ground', point: { ...previous, y: groundY }, time: MAX_SECONDS };
 }
 

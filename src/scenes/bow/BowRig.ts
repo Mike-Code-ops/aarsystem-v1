@@ -25,6 +25,7 @@ import {
   stepBow,
 } from './bowMechanics';
 import { BowModel } from './BowModel';
+import { groundHeight } from '../environment/terrain';
 
 const GUIDE_POINTS = 32;
 const VIBRATION_EVERY = 0.1;
@@ -170,7 +171,7 @@ export class BowRig {
   }
 
   private showGuide({ start, velocity }: BowShot, discs: readonly Disc[]): void {
-    const end = simulateFlight(start, velocity, discs);
+    const end = simulateFlight(start, velocity, discs, groundHeight);
     const points = guidePoints(start, velocity, end, GUIDE_POINTS);
     points.forEach(({ x, y, z }, index) => this.guidePositions.setXYZ(index, x, y, z));
     this.guidePositions.needsUpdate = true;

@@ -74,6 +74,21 @@ describe('simulateFlight', () => {
     const end = simulateFlight(BOW, forward(launchSpeed(1), 1), TARGETS);
     expect(end.kind).toBe('ground');
   });
+
+  it('falls on to lower ground past the edge, and lands at 0 before it', () => {
+    const valley = (_x: number, z: number) => (z < -10 ? -4 : 0);
+    const far = simulateFlight(BOW, forward(launchSpeed(1), 0.6), TARGETS, valley);
+    expect(far.point.z).toBeLessThan(-10);
+    expect(far.point.y).toBeCloseTo(-4, 1);
+    const near = simulateFlight(BOW, forward(launchSpeed(0.25), -0.3), TARGETS, valley);
+    expect(near.point.z).toBeGreaterThan(-10);
+    expect(near.point.y).toBeCloseTo(0, 1);
+  });
+
+  it('never lands above 0, even where the ground rises', () => {
+    const end = simulateFlight(BOW, forward(launchSpeed(0.5)), TARGETS, () => 3);
+    expect(end.point.y).toBeCloseTo(0, 1);
+  });
 });
 
 describe('landingPoint and flightPath', () => {

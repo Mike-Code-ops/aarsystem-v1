@@ -26,6 +26,7 @@ import { createButton } from './ui/Button';
 import { OverlayMenu } from './ui/OverlayMenu';
 import { PopIn } from './ui/PopIn';
 import { TextPanel, type TextLine } from './ui/TextPanel';
+import { groundHeight } from './environment/terrain';
 
 const TARGET_X = [-2.7, -0.9, 0.9, 2.7];
 const DISTANCE = 5;
@@ -333,7 +334,7 @@ export class TutorialScene implements AppScene {
 
   /** A shot from the bow: a practice target counts, "Omitir" skips, the grass just misses. */
   private release({ start, velocity }: BowShot, discs: readonly Disc[]): void {
-    const end = simulateFlight(start, velocity, discs);
+    const end = simulateFlight(start, velocity, discs, groundHeight);
     const landing = landingPoint(end, discs);
     const fly = (onArrive: () => void) =>
       this.arrow.fly(flightPath(start, velocity, end, landing), end.time, onArrive);
