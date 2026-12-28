@@ -1,7 +1,6 @@
 import { Fog, Group, type InstancedMesh, type Object3D } from 'three';
 import { createSeededRandom } from '../../core/random';
 import type { Backdrop } from '../SceneManager';
-import { createAutumnTrees } from './autumnTrees';
 import { createBigWaterfall, isNearBigWaterfall } from './bigWaterfall';
 import { createBridge, isNearBridge } from './bridge';
 import { createHuts, hutSpots } from './huts';
@@ -9,6 +8,7 @@ import { createCastle, isNearCastle } from './castle';
 import { createClouds } from './clouds';
 import { ENVIRONMENT_COLORS } from './colors';
 import { createDragon } from './dragon';
+import { createForest } from './forest';
 import { ISLANDS, createIslands } from './islands';
 import { createLights } from './lighting';
 import { createMountains } from './mountains';
@@ -24,15 +24,14 @@ import { createStatues, isNearStatue } from './statues';
 import type { GroundPoint } from './layout';
 import { createTerrain, isOnCliff, useTerraces } from './terrain';
 import { removeCopies } from './instances';
-import { createTrees } from './trees';
 import { createWaterfall } from './waterfall';
 
 /** Fixed seed: the scenery is the same on every device and every run. */
 export const ENVIRONMENT_SEED = 3110;
 const FOG_NEAR = 45;
 const FOG_FAR = 190;
-// Shadow radius per unit of scale, roughly the size of each crown or rock.
-const SHADOW_RADIUS = { trees: [1.5, 1.6, 1.2], autumn: 2.2, rocks: 0.7 };
+// Shadow radius per unit of scale: each kind of tree (pine, round, tall pine, autumn) and rocks.
+const SHADOW_RADIUS = { trees: [1.5, 1.6, 1.2, 2.2], rocks: 0.7 };
 
 /**
  * Builds the whole fantasy scenery once. Every piece comes from its own module and can be
@@ -75,21 +74,23 @@ export function createEnvironment(
   const { sky, sunDirection } = createSky();
   // Same order of random draws as before the living parts, so the old pieces stay put.
   const mountains = createMountains(random);
-  const trees = createTrees(random, isNearCastle).map(offCliffs);
+  const forest = createForest(random, {
+    avoid: isNearCastle,
+    clear: offCliffs,
+    autumnAvoid: hidden.has('arboles')
+      ? undefined
+      : (point) => isNearCastle(point) || isNearPath(point) || taken(point),
+  });
   const props = createProps(random, isNearCastle);
   props.meshes.forEach(offCliffs);
   const [rocks] = props.meshes;
-  const autumn = hidden.has('arboles')
-    ? undefined
-    : createAutumnTrees((point) => isNearCastle(point) || isNearPath(point) || taken(point));
   const islands = createIslands(random);
   const clouds = createClouds(random);
   const path = createPath(random);
   const waterfall = createWaterfall(ISLANDS[0].position, ISLANDS[0].radius);
   const dragon = createDragon();
   const shadows = createShadowDiscs([
-    ...trees.flatMap((mesh, index) => spotsUnder(mesh, SHADOW_RADIUS.trees[index])),
-    ...(autumn ? spotsUnder(autumn, SHADOW_RADIUS.autumn) : []),
+    ...forest.meshes.flatMap((mesh, index) => spotsUnder(mesh, SHADOW_RADIUS.trees[index])),
     ...spotsUnder(rocks, SHADOW_RADIUS.rocks),
   ]);
 
@@ -101,8 +102,7 @@ export function createEnvironment(
     mountains,
     path,
     shadows,
-    ...trees,
-    ...(autumn ? [autumn] : []),
+    ...forest.meshes,
     ...props.meshes,
     ...shown('castillo', [createCastle()]),
     islands,

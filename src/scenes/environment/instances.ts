@@ -2,21 +2,24 @@ import { Color, type InstancedMesh, Matrix4, Vector3 } from 'three';
 import type { GroundPoint } from './layout';
 
 /**
- * Takes out the copies of an instanced mesh that stand where `remove` says. Done after
- * placing them, so the rest of the scenery keeps exactly the places it had.
+ * Takes out the copies of an instanced mesh that stand where `remove` says (it also gets the
+ * size of each copy). Done after placing them, so the rest of the scenery keeps exactly the
+ * places it had.
  */
 export function removeCopies(
   mesh: InstancedMesh,
-  remove: (point: GroundPoint) => boolean,
+  remove: (point: GroundPoint, scale: number) => boolean,
 ): InstancedMesh {
   const matrix = new Matrix4();
   const color = new Color();
   const position = new Vector3();
+  const scale = new Vector3();
   let kept = 0;
   for (let index = 0; index < mesh.count; index++) {
     mesh.getMatrixAt(index, matrix);
     position.setFromMatrixPosition(matrix);
-    if (remove({ x: position.x, z: position.z })) {
+    scale.setFromMatrixScale(matrix);
+    if (remove({ x: position.x, z: position.z }, scale.x)) {
       continue;
     }
     mesh.setMatrixAt(kept, matrix);

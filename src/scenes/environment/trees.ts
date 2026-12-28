@@ -18,6 +18,9 @@ import { terrainHeight } from './terrain';
 
 const translate = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 
+/** How far each kind of tree spreads around its trunk at size 1: pine, round and tall pine. */
+export const TREE_CROWN_RADII = [1.3, 1.6, 1.0] as const;
+
 /** Pine: trunk and two stacked cones. Base at y = 0, about 4 m tall. */
 export function pineGeometry(): BufferGeometry {
   const [dark, light] = ENVIRONMENT_COLORS.pine;

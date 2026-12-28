@@ -63,6 +63,8 @@ export interface ScatterOptions {
   readonly maxRadius: number;
   /** Extra rule for each point; by default only the kept-clear zone is avoided. */
   readonly accept?: (point: GroundPoint) => boolean;
+  /** Smallest distance between two of the points (none by default). */
+  readonly spacing?: number;
 }
 
 const MAX_ATTEMPTS_PER_POINT = 50;
@@ -77,6 +79,7 @@ export function scatter({
   minRadius,
   maxRadius,
   accept,
+  spacing = 0,
 }: ScatterOptions): GroundPoint[] {
   const points: GroundPoint[] = [];
   for (
@@ -88,7 +91,10 @@ export function scatter({
     // sqrt keeps the density even across the ring instead of crowding the centre.
     const radius = Math.sqrt(minRadius ** 2 + random() * (maxRadius ** 2 - minRadius ** 2));
     const point = { x: Math.sin(angle) * radius, z: -Math.cos(angle) * radius };
-    if (!isKeptClear(point) && (accept?.(point) ?? true)) {
+    const crowded = points.some(
+      (other) => Math.hypot(other.x - point.x, other.z - point.z) < spacing,
+    );
+    if (!crowded && !isKeptClear(point) && (accept?.(point) ?? true)) {
       points.push(point);
     }
   }

@@ -15,6 +15,10 @@ import { plant } from './trees';
 /** Their own seed, so the trees of before keep exactly their places. */
 const AUTUMN_SEED = 2611;
 const COUNT = 80;
+const SIZE: [number, number] = [0.9, 1.4];
+/** How far the wide crown spreads around the trunk at size 1, and at the biggest size. */
+export const AUTUMN_CROWN_RADIUS = 2.9;
+export const AUTUMN_CROWN_MAX = AUTUMN_CROWN_RADIUS * SIZE[1];
 const at = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 
 /** Wide, round-topped tree: a short trunk and a crown of three lumps, about 5 m tall. */
@@ -45,8 +49,9 @@ export function createAutumnTrees(avoid: (point: GroundPoint) => boolean): Insta
     minRadius: 20,
     maxRadius: 110,
     accept: (point) => !avoid(point) && angleFromFront(point) > 55,
+    spacing: AUTUMN_CROWN_MAX * 2,
   });
-  const mesh = plant(autumnTreeGeometry(), points, random, [0.9, 1.4]);
+  const mesh = plant(autumnTreeGeometry(), points, random, SIZE);
   mesh.name = 'autumn-trees';
   const leaves = C.autumn.map((hex) => new Color(hex));
   points.forEach((_, index) => mesh.setColorAt(index, leaves[index % leaves.length]));

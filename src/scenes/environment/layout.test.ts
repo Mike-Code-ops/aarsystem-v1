@@ -70,6 +70,16 @@ describe('scatter', () => {
     }
   });
 
+  it('keeps every two points at least `spacing` apart', () => {
+    const points = scatter({ ...options(5), count: 80, spacing: 8 });
+    expect(points).toHaveLength(80);
+    points.forEach((a, i) =>
+      points
+        .slice(i + 1)
+        .forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(8)),
+    );
+  });
+
   it('stays inside the ring and returns the requested amount', () => {
     const points = scatter(options(11));
     expect(points).toHaveLength(200);
