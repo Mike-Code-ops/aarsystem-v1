@@ -12,6 +12,18 @@ export interface GroundPoint {
  */
 export const CASTLE_POSITION: GroundPoint = { x: -66, z: -63 };
 
+/**
+ * The lookout: the player's terrace ends ahead in a low stone railing on this arc (radius in
+ * meters, half its angle in degrees), and the ground drops to the valley a little behind it.
+ * Close enough that, from the eyes, the railing always shows below the targets.
+ */
+export const LOOKOUT = { radius: 8.2, halfAngleDeg: 60, edge: 9.2 } as const;
+
+/** Degrees between straight ahead and the direction of a point, on either side (0 to 180). */
+export function angleFromFront({ x, z }: GroundPoint): number {
+  return (Math.atan2(Math.abs(x), -z) * 180) / Math.PI;
+}
+
 /** Radius around the player that stays flat and empty. */
 export const PLAYER_CLEAR_RADIUS = 6;
 /** The area with the panels and the targets (which stand at z = -5), flat and empty. */

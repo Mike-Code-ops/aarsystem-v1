@@ -7,7 +7,7 @@ import {
   Vector3,
 } from 'three';
 import { ENVIRONMENT_COLORS } from './colors';
-import { CASTLE_POSITION, type GroundPoint, flatness } from './layout';
+import { CASTLE_POSITION, type GroundPoint, LOOKOUT, angleFromFront, flatness } from './layout';
 import { lowPolyMaterial, noise3 } from './lowPoly';
 import { heightShade } from './motion';
 import { PATH_HALF_WIDTH, PATH_LINE, distanceToLine } from './path';
@@ -26,6 +26,9 @@ export const CASTLE_PAD_RADIUS = 26;
 const PATH_SMOOTH = 5;
 /** Faces steeper than this are rock, not grass. */
 const ROCK_NORMAL_Y = 0.8;
+/** How far the ground drops behind the lookout railing, and over how many meters. */
+const LOOKOUT_DROP = TERRACE_STEP;
+const LOOKOUT_SLOPE = 7;
 
 let terraced = true;
 
@@ -41,16 +44,34 @@ export function useTerraces(on: boolean): void {
  */
 export function terrainHeight(x: number, z: number): number {
   const shape = 1 - flatness({ x, z });
-  if (shape === 0) {
+  if (!terraced) {
+    return shape === 0 ? 0 : (rolling(x, z) + hills(x, z)) * shape;
+  }
+  const lookout = lookoutWeight(x, z);
+  if (shape === 0 && lookout === 0) {
     return 0;
   }
-  if (!terraced) {
-    return (rolling(x, z) + hills(x, z)) * shape;
-  }
   let height = terrace(levelField(x, z) * shape);
+  height += (Math.min(height, lookoutDrop(x, z)) - height) * lookout;
   height += (pathLevel(x, z) - height) * pathWeight(x, z);
   const pad = 1 - smoothstep(CASTLE_PAD_RADIUS, CASTLE_PAD_RADIUS + 8, toCastle(x, z));
   return height + (castleLevel() - height) * pad;
+}
+
+/** Behind the lookout railing the ground falls at least a whole terrace, in a rocky slope. */
+function lookoutDrop(x: number, z: number): number {
+  return -LOOKOUT_DROP * smoothstep(LOOKOUT.edge, LOOKOUT.edge + LOOKOUT_SLOPE, Math.hypot(x, z));
+}
+
+/** 1 just behind the railing, fading out past its ends and farther away. */
+function lookoutWeight(x: number, z: number): number {
+  const distance = Math.hypot(x, z);
+  if (z >= 0 || distance <= LOOKOUT.edge) {
+    return 0;
+  }
+  const { halfAngleDeg } = LOOKOUT;
+  const wedge = 1 - smoothstep(halfAngleDeg - 10, halfAngleDeg + 2, angleFromFront({ x, z }));
+  return wedge * (1 - smoothstep(24, 32, distance));
 }
 
 /** Steps a smooth height into terraces: flat at every multiple of the step, steep between. */
@@ -154,7 +175,7 @@ function behindTargets(x: number, z: number): number {
   if (z > -6) {
     return 0;
   }
-  const angle = (Math.atan2(Math.abs(x), -z) * 180) / Math.PI;
+  const angle = angleFromFront({ x, z });
   return (1 - smoothstep(32, 52, angle)) * smoothstep(6, 12, -z);
 }
 
@@ -182,8 +203,7 @@ function frontWeight(x: number, z: number): number {
   if (z >= 0) {
     return 0;
   }
-  const angle = (Math.atan2(Math.abs(x), -z) * 180) / Math.PI;
-  return 1 - smoothstep(35, 70, angle);
+  return 1 - smoothstep(35, 70, angleFromFront({ x, z }));
 }
 
 let castleLevelCache: number | undefined;

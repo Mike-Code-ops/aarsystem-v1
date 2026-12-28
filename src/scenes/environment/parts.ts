@@ -8,6 +8,7 @@ export const SCENERY_PARTS = [
   'cascada',
   'chozas',
   'puente',
+  'mirador',
 ] as const;
 
 export type SceneryPart = (typeof SCENERY_PARTS)[number];

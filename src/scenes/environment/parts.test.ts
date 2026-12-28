@@ -15,6 +15,10 @@ describe('hiddenParts', () => {
     expect([...hiddenParts(`?ocultar=${SCENERY_PARTS.join(',')}`)]).toEqual([...SCENERY_PARTS]);
   });
 
+  it('knows the parts added after the first scenery', () => {
+    expect([...hiddenParts('?ocultar=Mirador')]).toEqual(['mirador']);
+  });
+
   it('ignores upper case, accents, spaces and unknown names', () => {
     const hidden = hiddenParts('?debug=fps&ocultar=%C3%81rboles,%20Castillo%20,nubes,,');
     expect([...hidden]).toEqual(['arboles', 'castillo']);

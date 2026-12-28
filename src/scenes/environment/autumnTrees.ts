@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { createSeededRandom } from '../../core/random';
 import { ENVIRONMENT_COLORS as C } from './colors';
-import { type GroundPoint, scatter } from './layout';
+import { type GroundPoint, angleFromFront, scatter } from './layout';
 import { merge, piece, roughen } from './lowPoly';
 import { plant } from './trees';
 
@@ -56,8 +56,4 @@ export function createAutumnTrees(avoid: (point: GroundPoint) => boolean): Insta
   const leaves = C.autumn.map((hex) => new Color(hex));
   points.forEach((_, index) => mesh.setColorAt(index, leaves[index % leaves.length]));
   return mesh;
-}
-
-function angleFromFront({ x, z }: GroundPoint): number {
-  return (Math.atan2(Math.abs(x), -z) * 180) / Math.PI;
 }

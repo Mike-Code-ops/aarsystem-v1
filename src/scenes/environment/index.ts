@@ -11,6 +11,7 @@ import { createDragon } from './dragon';
 import { createForest } from './forest';
 import { ISLANDS, createIslands } from './islands';
 import { createLights } from './lighting';
+import { createLookout, isNearLookout } from './lookout';
 import { createMountains } from './mountains';
 import { cloudDrift, steadyClock } from './motion';
 import { type SceneryPart, hiddenParts } from './parts';
@@ -51,6 +52,9 @@ export function createEnvironment(
   if (!hidden.has('escaleras')) {
     const stairs = createStairsAndPortal();
     landmarks.push({ ...stairs, isNear: isNearStairs });
+  }
+  if (!hidden.has('mirador')) {
+    landmarks.push({ object: createLookout(), isNear: isNearLookout });
   }
   if (!hidden.has('estatuas')) {
     landmarks.push({ object: createStatues(), isNear: isNearStatue });

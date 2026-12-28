@@ -15,6 +15,9 @@ export const ENVIRONMENT_COLORS = {
   snow: 0xf4f7fb,
   mountain: [0x7f8f7a, 0x8d9a86, 0x6f7f6c],
   flowers: [0xffd84a, 0xffffff, 0xb89cff, 0x8fd3ff, 0xffa94d],
+  // The bed of flowers by the lookout railing: soft white, yellow and lavender on muted leaves.
+  lookoutFlowers: [0xfaf6ea, 0xf3df8a, 0xc9b8ea],
+  lookoutLeaves: 0x7f9a62,
   stone: 0xe2d8c3,
   stoneDark: 0xb9ad96,
   roofs: [0x3a6fd8, 0x7b4fc9, 0x2aa198],

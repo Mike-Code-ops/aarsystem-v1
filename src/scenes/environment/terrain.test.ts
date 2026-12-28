@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { FRONT_VIEW, CASTLE_POSITION } from './layout';
+import { FRONT_VIEW, CASTLE_POSITION, LOOKOUT } from './layout';
 import { PATH_LINE } from './path';
 import {
   CASTLE_PAD_RADIUS,
@@ -23,7 +23,7 @@ describe('terrainHeight', () => {
     for (const x of [-2.7, -0.9, 0.9, 2.7]) {
       expect(terrainHeight(x, -5)).toBe(0);
     }
-    expect(terrainHeight(0, -10)).toBe(0);
+    expect(terrainHeight(0, -LOOKOUT.radius)).toBe(0);
   });
 
   it('has hills away from the play area', () => {
