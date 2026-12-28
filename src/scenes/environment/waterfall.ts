@@ -36,17 +36,26 @@ export function createWaterSheet(width: number, height: number, fade: [number, n
   };
 }
 
+/** Where the water of an island falls: the middle of the sheet, its turn and its size. */
+export function waterfallPlacement(islandCenter: Vector3, islandRadius: number) {
+  const turn = Math.atan2(-islandCenter.x, -islandCenter.z);
+  return {
+    x: islandCenter.x + Math.sin(turn) * islandRadius * 1.04,
+    y: islandCenter.y + 0.3 - HEIGHT / 2,
+    z: islandCenter.z + Math.cos(turn) * islandRadius * 1.04,
+    turn,
+    width: WIDTH,
+    height: HEIGHT,
+  };
+}
+
 /** Water falling from the edge of an island towards the player, fading out halfway down. */
 export function createWaterfall(islandCenter: Vector3, islandRadius: number) {
   const { mesh, update } = createWaterSheet(WIDTH, HEIGHT, [0.45, 0.8]);
   mesh.name = 'waterfall';
-  const toPlayer = Math.atan2(-islandCenter.x, -islandCenter.z);
-  mesh.position.set(
-    islandCenter.x + Math.sin(toPlayer) * islandRadius * 1.04,
-    islandCenter.y + 0.3 - HEIGHT / 2,
-    islandCenter.z + Math.cos(toPlayer) * islandRadius * 1.04,
-  );
-  mesh.rotation.y = toPlayer;
+  const { x, y, z, turn } = waterfallPlacement(islandCenter, islandRadius);
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = turn;
   return { mesh, update };
 }
 

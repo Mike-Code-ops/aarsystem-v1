@@ -10,6 +10,7 @@ import {
 } from './dragonFlight';
 import { MOUNTAINS_MAX_DISTANCE, MOUNTAINS_MAX_TOP } from './mountains';
 import { BIG_WATERFALL_SPOT, CLIFF_HEIGHT } from './bigWaterfall';
+import { FRONT_ISLANDS, ISLANDS } from './islands';
 import { CASTLE_POSITION } from './layout';
 import { PORTAL_HEIGHT, PORTAL_POSITION } from './stairs';
 import { STATUE_HEIGHT, STATUE_SPOTS } from './statues';
@@ -132,7 +133,7 @@ describe('dragonPose', () => {
     expect(Math.sign(first.x)).not.toBe(Math.sign(second.x));
   });
 
-  it('stays far from and above every landmark of the scenery', () => {
+  it('stays far from and above every landmark of the scenery, islands and tower too', () => {
     // Each landmark as a column: where it stands, how far it spreads and how high it reaches.
     // The tower stands on the foot of a mountain, higher than the ground there.
     const towerFoot = createTower(createMountains(createSeededRandom(ENVIRONMENT_SEED))).position.y;
@@ -147,6 +148,12 @@ describe('dragonPose', () => {
       onGround(PORTAL_POSITION, 6, PORTAL_HEIGHT),
       onGround(BIG_WATERFALL_SPOT, 31, CLIFF_HEIGHT),
       { spot: TOWER_POSITION, radius: 6, top: towerFoot + TOWER_HEIGHT },
+      // Floating islands: their top is the grass with its trees, about 7 m over the center.
+      ...[...ISLANDS, ...FRONT_ISLANDS].map(({ position, radius }) => ({
+        spot: { x: position.x, z: position.z },
+        radius,
+        top: position.y + 7,
+      })),
     ];
     for (const s of visibleTimes()) {
       const { x, y, z } = dragonPose(s);

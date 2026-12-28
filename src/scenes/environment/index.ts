@@ -9,7 +9,7 @@ import { createClouds } from './clouds';
 import { ENVIRONMENT_COLORS } from './colors';
 import { createDragon } from './dragon';
 import { createForest } from './forest';
-import { ISLANDS, createIslands } from './islands';
+import { FRONT_ISLANDS, ISLANDS, createFrontIslands, createIslands } from './islands';
 import { createLights } from './lighting';
 import { createLake, isNearLake } from './lake';
 import { createLookout, isNearLookout } from './lookout';
@@ -61,6 +61,9 @@ export function createEnvironment(
   }
   if (!hidden.has('lago')) {
     landmarks.push({ ...createLake(), isNear: isNearLake });
+  }
+  if (!hidden.has('islas')) {
+    landmarks.push(createFrontIslandsWithFalls());
   }
   if (!hidden.has('estatuas')) {
     landmarks.push({ object: createStatues(), isNear: isNearStatue });
@@ -157,6 +160,15 @@ export function createEnvironment(
       moving.forEach((part) => part.updateMatrixWorld());
     },
   };
+}
+
+/** The islands at the front corners, each with its small waterfall. */
+function createFrontIslandsWithFalls(): Landmark {
+  const group = new Group();
+  group.name = 'front-islands';
+  const falls = FRONT_ISLANDS.map(({ position, radius }) => createWaterfall(position, radius));
+  group.add(createFrontIslands(), ...falls.map((fall) => fall.mesh));
+  return { object: group, update: (seconds) => falls.forEach((fall) => fall.update(seconds)) };
 }
 
 /** A landmark of the scenery: what it draws, what moves in it and the ground it keeps clear. */

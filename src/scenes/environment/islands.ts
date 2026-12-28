@@ -1,4 +1,5 @@
 import { type BufferGeometry, ConeGeometry, CylinderGeometry, Matrix4, Mesh, Vector3 } from 'three';
+import { createSeededRandom } from '../../core/random';
 import type { RandomFn } from '../../core/types';
 import { ENVIRONMENT_COLORS } from './colors';
 import { glowingLowPolyMaterial, merge, piece, roughen } from './lowPoly';
@@ -11,6 +12,31 @@ export const ISLANDS = [
   { position: new Vector3(62, 24, -30), radius: 7 },
   { position: new Vector3(-58, 30, 48), radius: 9 },
 ];
+
+/** Their own seed, so the clouds and the path keep their places. */
+const FRONT_SEED = 9127;
+
+/**
+ * Two more islands at the front corners: high and far, always to the sides of the panels and
+ * the targets, never behind them. Each one has a small waterfall.
+ */
+export const FRONT_ISLANDS = [-1, 1].map((side) => {
+  const angle = (side * 42 * Math.PI) / 180;
+  return {
+    position: new Vector3(Math.sin(angle) * 78, side < 0 ? 44 : 40, -Math.cos(angle) * 78),
+    radius: side < 0 ? 7 : 6,
+  };
+});
+
+export function createFrontIslands(): Mesh {
+  const random = createSeededRandom(FRONT_SEED);
+  const parts = FRONT_ISLANDS.flatMap(({ position, radius }, index) =>
+    island(position, radius, random, ISLANDS.length + index),
+  );
+  const islands = new Mesh(merge(parts), glowingLowPolyMaterial(ISLAND_GLOW));
+  islands.name = 'front-islands';
+  return islands;
+}
 
 /** Upside-down rocky cones with a grassy top and a couple of trees, all in one mesh. */
 export function createIslands(random: RandomFn): Mesh {
