@@ -27,6 +27,8 @@ export function createWaterSheet(width: number, height: number, fade: [number, n
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
+    // A flat sheet looks the same in one pass; two (back, then front) would double its cost.
+    forceSinglePass: true,
   });
   return {
     mesh: new Mesh(new PlaneGeometry(width, height), material),
