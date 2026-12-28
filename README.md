@@ -20,9 +20,10 @@ con retroalimentación positiva después de cada disparo. Al disparar vuela una 
 acertar sale confeti. Después de la bienvenida se ofrece un tutorial opcional, un menú de pausa
 (seguir, configuración o terminar la sesión) y un menú de configuración (volúmenes, mano
 principal en RV, modo de tiro en RV, velocidad de la mira en celular y FPS) que se recuerda en el dispositivo. El escenario
-está vivo (viento, cascada, nubes y un dragón a lo lejos), con terrazas de roca, un castillo con
-puente levadizo, estatuas de arqueros, árboles de otoño, chozas y un portal, y hay música y efectos de sonido
-generados con código. El juego elige solo la entrada según el dispositivo; en los lentes
+está vivo (viento, cascadas, nubes y un dragón a lo lejos), con un mirador que da a un valle
+con un lago, terrazas de roca, un castillo con puente levadizo, estatuas de lanceros, una torre
+de mago, islas flotantes, árboles de otoño, chozas y un portal. En RV con el arco se ven las dos
+manos. Hay música, efectos y sonido ambiente (agua y pájaros) generados con código. El juego elige solo la entrada según el dispositivo; en los lentes
 solo se juega dentro de la realidad virtual.
 
 Versión en línea: se publicará en Vercel al final del desarrollo. Mientras tanto, el
@@ -62,7 +63,8 @@ Cada sesión termina sola a los 10 minutos de juego, con un reloj que no se ve. 
 probarlo sin esperar, agrega `?limite=<segundos>` a la URL (por ejemplo `?limite=30`); con
 `?debug=session` se ve el tiempo restante y cada sesión aparece en la consola al terminar.
 Para medir cuánto cuesta cada pieza del escenario, `?ocultar=estatuas,chozas` (u otros
-nombres: terreno, escaleras, castillo, arboles, cascada, puente) las apaga en esa carga.
+nombres: terreno, escaleras, castillo, arboles, cascada, puente, mirador, lago, torre, islas)
+las apaga en esa carga. `?ambiente=0` calla el agua y los pájaros.
 
 ## Scripts disponibles
 
@@ -127,7 +129,7 @@ src/
 │  │                     sombras, cascada, nubes y dragón)
 │  ├─ objects/           objetos del juego (dianas, flecha, confeti)
 │  └─ ui/                paneles, botones, menús, título y animaciones dentro de la escena
-├─ audio/                música y efectos con la Web Audio API, sin archivos
+├─ audio/                música, efectos y ambiente con la Web Audio API, sin archivos
 ├─ settings/             configuración del jugador guardada en el dispositivo
 ├─ data/                 cola local, cliente de Supabase y sincronización (desde D7)
 └─ main.ts               arma el renderer, el administrador de escenas y el bucle

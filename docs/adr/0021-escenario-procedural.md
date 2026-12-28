@@ -72,3 +72,16 @@ los complementos `Sky`, `ImprovedNoise` y `BufferGeometryUtils`.
   los lados, atrás o lejos; detrás de las dianas solo hay cielo, montañas lejanas y pasto
   de tono suave. `?ocultar=` apaga cada pieza para medir su costo. Medido: 29 draw calls y
   unos 81 mil triángulos en la bienvenida; 37 y unos 81 mil en el juego.
+- Desde el 28 dic 2026 (escenario 2.0, primer ajuste, después de probarlo en el Quest) el
+  frente deja de ser un acantilado vacío: la terraza del jugador termina en un mirador (un
+  barandal bajo de piedra con flores suaves, tan cerca y tan bajo que desde los ojos siempre
+  se ve por debajo de las dianas) que da a un valle con un lago que refleja el cielo, una
+  orilla de arena y un bosque de otoño en tonos apagados. Las estatuas pasan al frente, del
+  otro lado del lago, con lanza en lugar de arco; como el brillo de dos dianas vecinas casi
+  se toca, se alzan sobre agujas de roca para asomarse junto al panel, por encima del
+  brillo. Se agregan una torre de mago a la derecha (sobre la falda de la montaña) y dos
+  islas flotantes altas en las esquinas del frente, con cascadas pequeñas. Ningún árbol se
+  encima con otro. Esto cambia la regla de antes: detrás de las dianas ya no hay solo cielo
+  y montañas, sino decoración lejana, quieta y de tonos apagados (el valle, el lago, el
+  bosque y las agujas), y nada brillante ni rojo. Medido: 37 draw calls y unos 87 mil
+  triángulos en la bienvenida; 45 y unos 87 mil en el juego.

@@ -44,3 +44,13 @@ navegadores solo permiten reproducirlo después de un gesto del usuario.
 - El sonido no se puede probar automáticamente; se revisa a mano en escritorio, iPhone y
   Quest.
 - En iPhone, el interruptor de silencio puede apagar el audio de la página.
+- Desde el 28 dic 2026 hay también **sonido ambiente**, igual hecho con código
+  (`ambience.ts`): agua corriendo (ruido filtrado con una subida y bajada lenta) que sale de
+  la cascada grande con sonido posicional (`PannerNode`), y más bajito de las cascadas de las
+  islas, y cantos cortos de pájaros cada 4 a 12 s desde direcciones lejanas al azar. Va por
+  el canal de la música, así que le aplican su volumen y su silencio (no hay otra fila en la
+  configuración), suena en todas las escenas y se calla con la pestaña oculta. El oyente
+  sigue a la cámara en cada cuadro, así que en los lentes el agua se oye más fuerte al
+  voltear hacia la cascada. `?ambiente=0` lo apaga para probar. Los intervalos, las
+  direcciones y los cantos de los pájaros son funciones puras con pruebas; cómo suenan se
+  revisa a mano.
