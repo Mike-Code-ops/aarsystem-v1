@@ -1,4 +1,6 @@
+import { Quaternion, Vector3 } from 'three';
 import { AudioEngine } from './audio/AudioEngine';
+import { ambienceEnabled } from './audio/ambience';
 import { timeLimitFromSeconds } from './core/playTime';
 import { InputSwitch } from './input/InputSwitch';
 import { MouseInput } from './input/MouseInput';
@@ -17,7 +19,7 @@ import { FpsMeter } from './scenes/FpsMeter';
 import { SceneManager } from './scenes/SceneManager';
 import { ScreenFade } from './scenes/ScreenFade';
 import { VrSession } from './scenes/VrSession';
-import { createEnvironment } from './scenes/environment';
+import { createEnvironment, waterSounds } from './scenes/environment';
 import { createFlow } from './scenes/flow';
 import { createCamera, createPlayer, createRenderer, fitToWindow } from './scenes/viewport';
 
@@ -32,7 +34,13 @@ const player = createPlayer(camera);
 // Called every frame too, so a phone that turns never stays stretched.
 const resize = fitToWindow(renderer, camera);
 
-const audio = new AudioEngine();
+const params = new URLSearchParams(window.location.search);
+// The scenery is built once here and shared by every scene (never freed on a change).
+const backdrop = createEnvironment();
+// ?ambiente=0 silences the water and the birds, to test.
+const audio = new AudioEngine({
+  ambience: ambienceEnabled(window.location.search) ? { waters: waterSounds() } : undefined,
+});
 audio.startOnFirstGesture();
 
 const capabilities = await readCapabilities();
@@ -65,7 +73,6 @@ if (detectModality(capabilities) === 'xr') {
   });
 }
 
-const params = new URLSearchParams(window.location.search);
 const debug = params.get('debug');
 const fps = new FpsMeter(camera);
 
@@ -81,13 +88,12 @@ settings.subscribe((current) => {
 const phoneInPortrait = (): boolean =>
   onScreen === 'touch' && !renderer.xr.isPresenting && window.innerHeight > window.innerWidth;
 
-// The scenery is built once here and shared by every scene (never freed on a change).
 const scenes = new SceneManager({
   renderer,
   camera,
   player,
   input,
-  backdrop: createEnvironment(),
+  backdrop,
   mustRotate: phoneInPortrait,
   mustEnterVr: () => mustEnterVrToPlay(capabilities, renderer.xr.isPresenting),
   fader: new ScreenFade(camera),
@@ -112,11 +118,19 @@ const flow = createFlow(scenes, {
 });
 flow.showWelcome();
 
+const headTurn = new Quaternion();
+const listener = { position: new Vector3(), forward: new Vector3(), up: new Vector3() };
+
 // setAnimationLoop instead of requestAnimationFrame: WebXR requires it.
 renderer.setAnimationLoop((time, frame) => {
   resize();
   vr?.update(frame);
   xrInput?.update();
   scenes.frame(time);
+  // The water and the birds are heard from where the head is and where it looks.
+  camera.getWorldPosition(listener.position);
+  camera.getWorldDirection(listener.forward);
+  listener.up.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(headTurn));
+  audio.moveListener(listener);
   fps.tick(time);
 });

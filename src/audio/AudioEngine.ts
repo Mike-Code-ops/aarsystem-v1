@@ -1,3 +1,4 @@
+import { Ambience, type ListenerPose, type WaterSpot } from './ambience';
 import { playEffect } from './effects';
 import { MusicPlayer } from './MusicPlayer';
 import { createNoiseBuffer } from './synth';
@@ -12,16 +13,24 @@ interface Channels {
   readonly context: AudioContext;
   readonly gains: Record<VolumeChannel, GainNode>;
   readonly noise: AudioBuffer;
+  readonly ambience?: Ambience;
+}
+
+/** The sounds of the world: where its waterfalls are; without it, no ambience (`?ambiente=0`). */
+export interface AudioOptions {
+  readonly ambience?: { readonly waters: readonly WaterSpot[] };
 }
 
 /**
- * All the game's sound: music and effects made with the Web Audio API, each with its own
- * volume under a general one (ready for the settings button). Browsers only allow sound
+ * All the game's sound: music, effects and the sounds of the world made with the Web Audio
+ * API, each with its own volume under a general one. Browsers only allow sound
  * after a gesture, so it starts on the first touch, click or key, or when entering VR.
  */
 export class AudioEngine implements SoundEffects {
   private readonly volumes = { ...DEFAULT_VOLUMES };
   private channels?: Channels;
+
+  constructor(private readonly options: AudioOptions = {}) {}
 
   /** Listens for the first gesture of the user and starts the sound then. */
   startOnFirstGesture(): void {
@@ -46,10 +55,14 @@ export class AudioEngine implements SoundEffects {
       const effects = context.createGain();
       music.connect(master);
       effects.connect(master);
+      // The ambience goes with the music: its volume and its silence apply to both.
+      const ambience = this.options.ambience ? new Ambience(context, music) : undefined;
+      ambience?.start(this.options.ambience?.waters ?? []);
       this.channels = {
         context,
         gains: { master, music, effects },
         noise: createNoiseBuffer(context),
+        ambience,
       };
       (Object.keys(this.volumes) as VolumeChannel[]).forEach((channel) =>
         this.applyVolume(channel),
@@ -66,6 +79,11 @@ export class AudioEngine implements SoundEffects {
     if (channels?.context.state === 'running') {
       playEffect(name, channels.context, channels.gains.effects, channels.noise);
     }
+  }
+
+  /** Call every frame with the camera: the water and the birds are heard from the head. */
+  moveListener(pose: ListenerPose): void {
+    this.channels?.ambience?.moveListener(pose);
   }
 
   getVolume(channel: VolumeChannel): number {

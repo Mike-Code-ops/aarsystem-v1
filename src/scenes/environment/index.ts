@@ -1,7 +1,12 @@
 import { Fog, Group, type InstancedMesh, type Object3D } from 'three';
 import { createSeededRandom } from '../../core/random';
 import type { Backdrop } from '../SceneManager';
-import { createBigWaterfall, isNearBigWaterfall } from './bigWaterfall';
+import {
+  BIG_WATERFALL_SPOT,
+  CLIFF_HEIGHT,
+  createBigWaterfall,
+  isNearBigWaterfall,
+} from './bigWaterfall';
 import { createBridge, isNearBridge } from './bridge';
 import { createHuts, hutSpots } from './huts';
 import { createCastle, isNearCastle } from './castle';
@@ -25,7 +30,7 @@ import { createStairsAndPortal, isNearStairs } from './stairs';
 import { createStatues, isNearStatue } from './statues';
 import { type GroundPoint, valleyWeight } from './layout';
 import { createTower, isNearTower } from './tower';
-import { createTerrain, isOnCliff, useTerraces, useValley } from './terrain';
+import { createTerrain, isOnCliff, terrainHeight, useTerraces, useValley } from './terrain';
 import { removeCopies } from './instances';
 import { createWaterfall } from './waterfall';
 
@@ -160,6 +165,23 @@ export function createEnvironment(
       moving.forEach((part) => part.updateMatrixWorld());
     },
   };
+}
+
+/**
+ * Where the scenery's waterfalls sound from (the middle of each fall) and how loud: the big
+ * one, and softer the small ones of the islands. Parts left out by `?ocultar=` are silent.
+ */
+export function waterSounds(
+  hidden: ReadonlySet<SceneryPart> = hiddenParts(window.location.search),
+): { x: number; y: number; z: number; loudness: number }[] {
+  const { x, z } = BIG_WATERFALL_SPOT;
+  const islands = [ISLANDS[0], ...(hidden.has('islas') ? [] : FRONT_ISLANDS)];
+  return [
+    ...(hidden.has('cascada')
+      ? []
+      : [{ x, y: terrainHeight(x, z) + CLIFF_HEIGHT / 2, z, loudness: 1 }]),
+    ...islands.map(({ position }) => ({ ...position, y: position.y - 10, loudness: 0.3 })),
+  ];
 }
 
 /** The islands at the front corners, each with its small waterfall. */
