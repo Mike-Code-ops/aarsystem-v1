@@ -25,6 +25,7 @@ import {
   stepBow,
 } from './bowMechanics';
 import { BowModel } from './BowModel';
+import { Glove, drawHandPose } from './Glove';
 import { groundHeight } from '../environment/terrain';
 
 const GUIDE_POINTS = 32;
@@ -47,6 +48,9 @@ export class BowRig {
   private readonly guideLine: Line;
   private readonly guideDot: Mesh<SphereGeometry, MeshBasicMaterial>;
   private readonly model = new BowModel();
+  // Both hands are drawn as gloves: one always holds the grip, the other follows its controller.
+  private readonly bowGlove = new Glove('grip');
+  private readonly drawGlove = new Glove('open');
   private readonly guidePositions = new Float32BufferAttribute(
     new Float32Array(GUIDE_POINTS * 3),
     3,
@@ -86,6 +90,7 @@ export class BowRig {
     );
     this.guide.add(this.guideLine, this.guideDot);
     this.guide.visible = false;
+    this.model.object.add(this.bowGlove.object);
   }
 
   /** Hides the bow (and its arrow and guide) while a menu is open, and shows it again. */
@@ -94,6 +99,7 @@ export class BowRig {
     if (!shown) {
       this.setActive(false);
       this.model.object.visible = false;
+      this.drawGlove.object.visible = false;
     }
   }
 
@@ -116,13 +122,18 @@ export class BowRig {
     const bowHand = this.hands.hand(main === 'right' ? 'left' : 'right');
     const drawHand = this.hands.hand(main);
     this.model.object.visible = this.shown && bowHand !== undefined;
+    // The gloves are modelled as right hands; a right-handed child holds the bow in the left.
+    this.bowGlove.setMirrored(main === 'right');
+    this.drawGlove.setMirrored(main === 'left');
     if (!bowHand) {
+      this.drawGlove.object.visible = false;
       return {};
     }
     if (this.model.object.parent !== bowHand.space) {
       bowHand.space.add(this.model.object);
     }
     if (!this.active || !drawHand) {
+      this.placeDrawGlove(drawHand);
       return {};
     }
     bowHand.space.updateWorldMatrix(true, false);
@@ -134,6 +145,7 @@ export class BowRig {
     const drawn = this.state;
     this.state = state;
     this.model.setNock(STRING_REST_Z + state.draw * MAX_DRAW_METERS, state.phase === 'drawing');
+    this.placeDrawGlove(drawHand);
     this.vibrate(deltaSeconds, drawHand, bowHand, event);
 
     if (state.phase === 'drawing') {
@@ -145,11 +157,33 @@ export class BowRig {
   }
 
   dispose(): void {
+    this.bowGlove.dispose();
+    this.drawGlove.dispose();
     this.model.dispose();
     this.guideLine.geometry.dispose();
     this.guideMaterial.dispose();
     this.guideDot.geometry.dispose();
     this.guideDot.material.dispose();
+  }
+
+  /**
+   * The drawing glove follows its controller, open; while it holds the string it closes in a
+   * pinch on the nock, so it goes back with the string and lets go with it.
+   */
+  private placeDrawGlove(drawHand: VrHand | undefined): void {
+    const glove = this.drawGlove.object;
+    glove.visible = this.model.object.visible && drawHand !== undefined;
+    if (!drawHand) {
+      return;
+    }
+    const pose = drawHandPose(this.state.phase);
+    this.drawGlove.setPose(pose);
+    const holder = pose === 'pinch' ? this.model.object : drawHand.space;
+    if (glove.parent !== holder) {
+      holder.add(glove);
+    }
+    const nockZ = STRING_REST_Z + this.state.draw * MAX_DRAW_METERS;
+    glove.position.set(0, 0, pose === 'pinch' ? nockZ : 0);
   }
 
   /** The arrow leaves from its tip on the bow, along the bow's forward direction. */
