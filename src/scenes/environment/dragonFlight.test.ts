@@ -14,6 +14,10 @@ import { CASTLE_POSITION } from './layout';
 import { PORTAL_HEIGHT, PORTAL_POSITION } from './stairs';
 import { STATUE_HEIGHT, STATUE_SPOTS } from './statues';
 import { terrainHeight } from './terrain';
+import { TOWER_HEIGHT, TOWER_POSITION, createTower } from './tower';
+import { createSeededRandom } from '../../core/random';
+import { ENVIRONMENT_SEED } from './index';
+import { createMountains } from './mountains';
 
 // The top of the highest panel in the game ("Pregunta 1 de 10" and "Pausa"), 5 m ahead.
 const PANEL_TOP = 4.1;
@@ -130,17 +134,25 @@ describe('dragonPose', () => {
 
   it('stays far from and above every landmark of the scenery', () => {
     // Each landmark as a column: where it stands, how far it spreads and how high it reaches.
+    // The tower stands on the foot of a mountain, higher than the ground there.
+    const towerFoot = createTower(createMountains(createSeededRandom(ENVIRONMENT_SEED))).position.y;
+    const onGround = (spot: { x: number; z: number }, radius: number, top: number) => ({
+      spot,
+      radius,
+      top: terrainHeight(spot.x, spot.z) + top,
+    });
     const landmarks = [
-      ...STATUE_SPOTS.map((spot) => ({ spot, radius: 10, top: STATUE_HEIGHT })),
-      { spot: CASTLE_POSITION, radius: 22, top: 30 },
-      { spot: PORTAL_POSITION, radius: 6, top: PORTAL_HEIGHT },
-      { spot: BIG_WATERFALL_SPOT, radius: 31, top: CLIFF_HEIGHT },
+      ...STATUE_SPOTS.map((spot) => onGround(spot, 12, STATUE_HEIGHT)),
+      onGround(CASTLE_POSITION, 22, 30),
+      onGround(PORTAL_POSITION, 6, PORTAL_HEIGHT),
+      onGround(BIG_WATERFALL_SPOT, 31, CLIFF_HEIGHT),
+      { spot: TOWER_POSITION, radius: 6, top: towerFoot + TOWER_HEIGHT },
     ];
     for (const s of visibleTimes()) {
       const { x, y, z } = dragonPose(s);
       for (const { spot, radius, top } of landmarks) {
         const far = Math.hypot(x - spot.x, z - spot.z) > radius + 20;
-        const above = y > terrainHeight(spot.x, spot.z) + top + 20;
+        const above = y > top + 20;
         expect(far && above).toBe(true);
       }
     }

@@ -24,6 +24,7 @@ import { createSky } from './sky';
 import { createStairsAndPortal, isNearStairs } from './stairs';
 import { createStatues, isNearStatue } from './statues';
 import { type GroundPoint, valleyWeight } from './layout';
+import { createTower, isNearTower } from './tower';
 import { createTerrain, isOnCliff, useTerraces, useValley } from './terrain';
 import { removeCopies } from './instances';
 import { createWaterfall } from './waterfall';
@@ -83,6 +84,9 @@ export function createEnvironment(
   const { sky, sunDirection } = createSky();
   // Same order of random draws as before the living parts, so the old pieces stay put.
   const mountains = createMountains(random);
+  if (!hidden.has('torre')) {
+    landmarks.push({ object: createTower(mountains), isNear: isNearTower });
+  }
   const forest = createForest(random, {
     avoid: isNearCastle,
     clear: offCliffs,

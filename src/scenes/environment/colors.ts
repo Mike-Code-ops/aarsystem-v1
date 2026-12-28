@@ -26,6 +26,8 @@ export const ENVIRONMENT_COLORS = {
   window: 0x3a5a8c,
   gate: 0x5a3e2b,
   gateLight: 0xffcf7a,
+  // The wizard tower's window: a soft, dim warm light.
+  towerLight: 0xe9b86e,
   moat: 0x4f86b8,
   // The lake: deep water and the sky it reflects, with a sandy shore, all soft.
   lakeDeep: 0x3f6f8c,
