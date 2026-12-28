@@ -1,30 +1,32 @@
 import {
-  BoxGeometry,
   type BufferGeometry,
+  Color,
   ConeGeometry,
   CylinderGeometry,
   IcosahedronGeometry,
   Matrix4,
   Mesh,
-  TorusGeometry,
+  OctahedronGeometry,
+  BoxGeometry,
 } from 'three';
 import { ENVIRONMENT_COLORS as C } from './colors';
 import type { GroundPoint } from './layout';
-import { lowPolyMaterial, merge, piece } from './lowPoly';
+import { lowPolyMaterial, merge, noise3, paintFaces, piece, roughen } from './lowPoly';
 import { terrainHeight } from './terrain';
 
-/** Far and to both sides of the front, framing the targets without standing behind them. */
-const STATUE_ANGLE_DEG = 63;
-const STATUE_DISTANCE = 58;
-/** The archer is modelled about 21 m tall and then made bigger, so it reads as a giant. */
-const SCALE = 1.6;
-/** Height of a statue from the bottom of its pedestal to the tip of its bow. */
-export const STATUE_HEIGHT = 21 * SCALE;
-const PEDESTAL = 4;
-/** The bow is an arc of this radius; its grip is in the archer's hand. */
-const BOW_RADIUS = 8;
-const BOW_ARC = Math.PI * 0.6;
-const BOW_HAND = { x: -4.3, y: PEDESTAL + 10.2, z: 1.4 };
+/**
+ * Ahead, across the lake: seen from the eyes, each statue rises beside the question panel,
+ * over the gap between a middle target and an outer one, always above their glow.
+ */
+const STATUE_ANGLE_DEG = 21.8;
+const STATUE_DISTANCE = 100;
+/** Each guardian stands on a rock spire whose top is this high, so it shows above the targets. */
+const SPIRE_TOP = 17.6;
+const SPIRE_RADIUS = { top: 5, foot: 8.5 };
+/** The spearman is modelled about 16 m tall and then made bigger. */
+const SCALE = 1.15;
+/** Height of a statue's top (the tip of its spear) above the ground at the spire's foot. */
+export const STATUE_HEIGHT = SPIRE_TOP + 16.6 * SCALE;
 const at = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 
 export const STATUE_SPOTS: readonly GroundPoint[] = [-1, 1].map((side) => {
@@ -32,71 +34,84 @@ export const STATUE_SPOTS: readonly GroundPoint[] = [-1, 1].map((side) => {
   return { x: Math.sin(angle) * STATUE_DISTANCE, z: -Math.cos(angle) * STATUE_DISTANCE };
 });
 
-/** Trees and props keep away from the pedestals. */
+/** Trees and props keep away from the spires. */
 export function isNearStatue({ x, z }: GroundPoint): boolean {
-  return STATUE_SPOTS.some((spot) => Math.hypot(x - spot.x, z - spot.z) < 6 * SCALE);
+  return STATUE_SPOTS.some((spot) => Math.hypot(x - spot.x, z - spot.z) < SPIRE_RADIUS.foot + 3);
 }
 
 /**
- * Two giant guardian archers carved in stone, standing on pedestals and facing the player:
- * a hooded archer with a long bow upright at its side and a quiver on its back. Both are
- * one geometry, one draw call.
+ * Two giant guardians carved in stone, each on a rock spire across the lake, facing the
+ * player: a hooded figure in a long cloak holding a tall spear upright on its outer side.
+ * Both, with their spires, are one geometry: one draw call.
  */
 export function createStatues(): Mesh {
-  const parts = STATUE_SPOTS.flatMap(({ x, z }) => {
-    // The pedestal reaches down to the lowest ground under it, so it never floats.
-    const ground = Math.min(
-      terrainHeight(x, z),
-      terrainHeight(x + 4 * SCALE, z),
-      terrainHeight(x - 4 * SCALE, z),
-      terrainHeight(x, z + 4 * SCALE),
-      terrainHeight(x, z - 4 * SCALE),
-    );
-    const place = at(x, ground, z)
-      .multiply(new Matrix4().makeRotationY(Math.atan2(-x, -z)))
-      .multiply(new Matrix4().makeScale(SCALE, SCALE, SCALE));
-    return archer().map((part) => part.applyMatrix4(place));
-  });
-  const statues = new Mesh(merge(parts), lowPolyMaterial);
+  const spires = STATUE_SPOTS.map(({ x, z }) =>
+    spire().applyMatrix4(at(x, terrainHeight(x, z), z).multiply(facing(x, z))),
+  );
+  const statues = new Mesh(merge([...spires, ...statueFigures()]), lowPolyMaterial);
   statues.name = 'statues';
   return statues;
 }
 
-/** One archer, facing +Z, with its feet on top of the pedestal. */
-function archer(): BufferGeometry[] {
+/** The two carved figures in place on top of their spires (without the spires). */
+export function statueFigures(): BufferGeometry[] {
+  return STATUE_SPOTS.flatMap(({ x, z }, index) => {
+    // The left statue holds the spear in its left hand, the right one in its right.
+    const side = index === 0 ? -1 : 1;
+    const place = at(x, terrainHeight(x, z) + SPIRE_TOP, z)
+      .multiply(facing(x, z))
+      .multiply(new Matrix4().makeScale(SCALE * side, SCALE, SCALE));
+    return spearman().map((part) => part.applyMatrix4(place));
+  });
+}
+
+/** Turned to face the player. */
+function facing(x: number, z: number): Matrix4 {
+  return new Matrix4().makeRotationY(Math.atan2(-x, -z));
+}
+
+/** A rough rock spire in muted greys, from below the ground up to SPIRE_TOP, grassy on top. */
+function spire(): BufferGeometry {
+  const height = SPIRE_TOP + 3;
+  const rock = new CylinderGeometry(
+    SPIRE_RADIUS.top,
+    SPIRE_RADIUS.foot,
+    height,
+    7,
+    5,
+  ).toNonIndexed();
+  roughen(rock, 0.14, 0.12, 8.1);
+  rock.translate(0, height / 2 - 3, 0);
+  const greys = C.cliff.map((hex) => new Color(hex));
+  const top = new Color(C.softGrass);
+  paintFaces(rock, (px, py, pz) =>
+    py > SPIRE_TOP - 0.4
+      ? top
+      : greys[Math.abs(Math.floor(py / 2.5 + noise3(px * 0.2, pz * 0.2, 3.3) * 2)) % greys.length],
+  );
+  return rock;
+}
+
+/** One spearman, facing +Z, feet at the origin, the spear on its right (+X) side. */
+function spearman(): BufferGeometry[] {
   const [light, dark] = C.statue;
-  const top = PEDESTAL;
-  const hood = new ConeGeometry(1.5, 2.4, 6);
   return [
-    // Pedestal with a step.
-    piece(new BoxGeometry(8, PEDESTAL - 1, 8), dark, at(0, (PEDESTAL - 1) / 2, 0)),
-    piece(new BoxGeometry(7, 1, 7), light, at(0, PEDESTAL - 0.5, 0)),
+    // A plinth carved in the top of the spire.
+    piece(new BoxGeometry(5, 0.8, 4), dark, at(0, 0.4, 0)),
     // Legs, a long cloak and the chest.
-    piece(new CylinderGeometry(0.55, 0.7, 5, 6), dark, at(-0.9, top + 2.5, 0)),
-    piece(new CylinderGeometry(0.55, 0.7, 5, 6), dark, at(0.9, top + 2.5, 0)),
-    piece(new CylinderGeometry(1.7, 2.6, 7, 7), light, at(0, top + 5.5, -0.2)),
-    piece(new BoxGeometry(3.6, 2.6, 2), light, at(0, top + 10, 0)),
+    piece(new CylinderGeometry(0.5, 0.65, 4.5, 6), dark, at(-0.8, 3, 0)),
+    piece(new CylinderGeometry(0.5, 0.65, 4.5, 6), dark, at(0.8, 3, 0)),
+    piece(new CylinderGeometry(1.5, 2.3, 6.5, 7), light, at(0, 5, -0.2)),
+    piece(new BoxGeometry(3.2, 2.4, 1.8), light, at(0, 9.2, 0)),
     // Head under a pointed hood.
-    piece(new IcosahedronGeometry(1, 0), light, at(0, top + 12.2, 0.1)),
-    piece(hood, dark, at(0, top + 13, -0.15)),
-    // The bow arm reaches out to the side; the other hand draws the string.
-    piece(new BoxGeometry(2.6, 0.8, 0.8), light, at(-3.05, BOW_HAND.y, 0.6)),
-    piece(new BoxGeometry(2.8, 0.7, 0.7), light, at(0.5, top + 9.8, 1.2)),
-    // A tall bow upright beside the archer, bulging outwards, and its string.
-    piece(
-      new TorusGeometry(BOW_RADIUS, 0.3, 4, 10, BOW_ARC),
-      dark,
-      at(BOW_HAND.x + BOW_RADIUS, BOW_HAND.y, BOW_HAND.z).multiply(
-        new Matrix4().makeRotationZ(Math.PI - BOW_ARC / 2),
-      ),
-    ),
-    piece(
-      new CylinderGeometry(0.06, 0.06, 2 * BOW_RADIUS * Math.sin(BOW_ARC / 2), 4),
-      dark,
-      at(BOW_HAND.x + BOW_RADIUS * (1 - Math.cos(BOW_ARC / 2)), BOW_HAND.y, BOW_HAND.z),
-    ),
-    // A quiver on the back with arrow tips.
-    piece(new CylinderGeometry(0.6, 0.5, 4, 6), dark, at(0.7, top + 10, -1.4)),
-    piece(new ConeGeometry(0.7, 1, 6), light, at(0.7, top + 12.4, -1.4)),
+    piece(new IcosahedronGeometry(0.9, 0), light, at(0, 11.2, 0.1)),
+    piece(new ConeGeometry(1.35, 2.2, 6), dark, at(0, 12, -0.15)),
+    // The spear arm bent up to the shaft; the other hand rests on the chest.
+    piece(new BoxGeometry(0.75, 2.4, 0.75), light, at(1.9, 9.2, 0.3)),
+    piece(new BoxGeometry(2.2, 0.65, 0.65), light, at(-0.4, 8.8, 1)),
+    // A tall spear held upright, its butt on the plinth: shaft, a ring and a leaf-shaped head.
+    piece(new CylinderGeometry(0.16, 0.2, 14.2, 5), dark, at(2.3, 7.9, 0.4)),
+    piece(new CylinderGeometry(0.3, 0.3, 0.4, 6), light, at(2.3, 15, 0.4)),
+    piece(new OctahedronGeometry(0.55, 0).scale(1, 2.2, 0.5), light, at(2.3, 16.1, 0.4)),
   ];
 }
